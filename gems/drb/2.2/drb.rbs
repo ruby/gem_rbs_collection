@@ -1,0 +1,275 @@
+# dRuby: distributed objects for Ruby.
+module DRb
+  VERSION: String
+
+  # An ID converter (DRb::DRbIdConv, DRb::TimerIdConv or a user-defined
+  # one) installed with DRb.install_id_conv or the `:idconv` config.
+  interface _IdConv
+    def to_id: (untyped obj) -> untyped
+
+    def to_obj: (untyped ref) -> untyped
+  end
+
+  # An access control list (ACL or a user-defined one) installed with
+  # DRb.install_acl, the `:tcp_acl` config or DRbServer.new.
+  interface _ACL
+    def allow_socket?: (untyped soc) -> boolish
+  end
+
+  # Starts a server listening on `uri` (nil picks a free TCP port) and
+  # makes it the primary server.
+  def self?.start_service: (?String? uri, ?untyped front, ?(Hash[Symbol, untyped] | _ACL)? config) -> DRbServer
+
+  def self?.primary_server: () -> DRbServer?
+
+  def self?.primary_server=: (DRbServer? primary_server) -> DRbServer?
+
+  # Raises DRbServerNotFound when no server is running.
+  def self?.current_server: () -> DRbServer
+
+  def self?.stop_service: () -> nil
+
+  # Raises DRbServerNotFound when no server is running.
+  def self?.uri: () -> String
+
+  def self?.here?: (String? uri) -> bool
+
+  def self?.config: () -> Hash[Symbol, untyped]
+
+  # Raises DRbServerNotFound when no server is running.
+  def self?.front: () -> untyped
+
+  def self?.to_obj: (untyped ref) -> untyped
+
+  def self?.to_id: (untyped obj) -> untyped
+
+  def self?.thread: () -> Thread?
+
+  def self?.install_id_conv: [T < _IdConv] (T idconv) -> T
+
+  def self?.install_acl: [T < _ACL?] (T acl) -> T
+
+  def self?.regist_server: (DRbServer server) -> DRbServer?
+
+  def self?.remove_server: (DRbServer server) -> nil
+
+  def self?.fetch_server: (String uri) -> DRbServer?
+
+  class DRbError < RuntimeError
+  end
+
+  class DRbConnError < DRbError
+  end
+
+  class DRbServerNotFound < DRbError
+  end
+
+  class DRbBadURI < DRbError
+  end
+
+  class DRbBadScheme < DRbError
+  end
+
+  class DRbUnknownError < DRbError
+    def initialize: (DRbUnknown unknown) -> void
+
+    attr_reader unknown: DRbUnknown
+  end
+
+  class DRbRemoteError < DRbError
+    def initialize: (Exception error) -> void
+
+    # The class name of the remote exception.
+    attr_reader reason: String
+  end
+
+  # A marshalled object whose class is not loaded on this side.
+  class DRbUnknown
+    def initialize: (_ToS err, String buf) -> void
+
+    # The name of the unknown class, or nil when it could not be read from
+    # the error.
+    attr_reader name: String?
+
+    attr_reader buf: String
+
+    # Unmarshals the buffer again: the object, or another DRbUnknown.
+    def reload: () -> untyped
+
+    def exception: () -> DRbUnknownError
+  end
+
+  class DRbArray
+    def initialize: (Array[untyped] ary) -> void
+  end
+
+  # Objects of classes that include this module are passed by reference.
+  module DRbUndumped
+  end
+
+  class DRbIdConv
+    # Raises RangeError for an unknown reference.
+    def to_obj: (Integer ref) -> untyped
+
+    def to_id: (untyped obj) -> Integer?
+  end
+
+  module DRbProtocol
+    # A protocol class registered with DRbProtocol.add_protocol.
+    interface _Protocol
+      def open: (String uri, Hash[Symbol, untyped] config) -> untyped
+
+      def open_server: (String? uri, Hash[Symbol, untyped] config) -> untyped
+
+      def uri_option: (String uri, Hash[Symbol, untyped] config) -> [String, untyped]
+    end
+
+    def self?.add_protocol: (_Protocol prot) -> Array[untyped]
+  end
+
+  # A reference to a (usually remote) object. Calls to methods it does not
+  # define are sent to the remote object through method_missing.
+  class DRbObject
+    def self.new_with: (String? uri, untyped ref) -> instance
+
+    def self.new_with_uri: (String uri) -> instance
+
+    def initialize: (untyped obj, ?String? uri) -> void
+
+    def __drburi: () -> String?
+
+    def __drbref: () -> untyped
+
+    def respond_to?: (Symbol | String msg_id, ?boolish priv) -> bool
+  end
+
+  class DRbServer
+    def self.default_argc_limit: (Integer argc) -> Integer
+
+    def self.default_load_limit: (Integer sz) -> Integer
+
+    def self.default_acl: [T < _ACL?] (T acl) -> T
+
+    def self.default_id_conv: [T < _IdConv] (T idconv) -> T
+
+    def self.verbose=: (boolish on) -> boolish
+
+    def self.verbose: () -> boolish
+
+    def initialize: (?String? uri, ?untyped front, ?(Hash[Symbol, untyped] | _ACL)? config_or_acl) -> void
+
+    attr_reader uri: String
+
+    attr_reader thread: Thread
+
+    attr_reader front: untyped
+
+    attr_reader config: Hash[Symbol, untyped]
+
+    def verbose=: (boolish v) -> boolish
+
+    def verbose: () -> boolish
+
+    def alive?: () -> bool
+
+    def here?: (String? uri) -> bool
+
+    def stop_service: () -> void
+
+    def to_obj: (untyped ref) -> untyped
+
+    def to_id: (untyped obj) -> untyped
+
+    # Raises SecurityError or NoMethodError when `msg_id` may not be called
+    # remotely on `obj`.
+    def check_insecure_method: (untyped obj, Symbol msg_id) -> true
+  end
+
+  class TimerIdConv < DRbIdConv
+    def initialize: (?Numeric keeping) -> void
+  end
+
+  class ExtServ
+    include MonitorMixin
+    include DRbUndumped
+
+    def initialize: (String there, String name, ?DRbServer? server) -> void
+
+    # nil after stop_service.
+    attr_reader server: DRbServer?
+
+    def front: () -> DRbObject
+
+    def stop_service: () -> true
+
+    def alive?: () -> bool
+  end
+
+  class ExtServManager
+    include DRbUndumped
+    include MonitorMixin
+
+    # Service name to command (an Array of arguments or a String).
+    def self.command: () -> Hash[String, untyped]
+
+    def self.command=: (Hash[String, untyped] cmd) -> Hash[String, untyped]
+
+    def initialize: () -> void
+
+    attr_accessor uri: String?
+
+    # Starts the service if it is not running and waits for it to register.
+    def service: (String name) -> untyped
+
+    def register: (String name, untyped ro) -> self
+
+    alias regist register
+
+    def unregister: (String name) -> untyped
+
+    alias unregist unregister
+  end
+end
+
+class DRbObject = DRb::DRbObject
+
+module DRbUndumped = DRb::DRbUndumped
+
+class DRbIdConv = DRb::DRbIdConv
+
+# Access control lists (drb/acl).
+class ACL
+  VERSION: Array[String]
+
+  DENY_ALLOW: Integer
+
+  ALLOW_DENY: Integer
+
+  interface _Socket
+    def peeraddr: () -> Array[untyped]
+  end
+
+  class ACLEntry
+    def initialize: (String str) -> void
+
+    # `addr` is a Socket#peeraddr-like Array: [family, port, host, ip].
+    def match: (Array[untyped] addr) -> bool
+  end
+
+  class ACLList
+    def initialize: () -> void
+
+    def match: (Array[untyped] addr) -> bool
+
+    def add: (String str) -> Array[ACLEntry]
+  end
+
+  # `list` alternates "allow"/"deny" with an address pattern.
+  def initialize: (?Array[String]? list, ?Integer order) -> void
+
+  def allow_socket?: (_Socket soc) -> bool
+
+  def allow_addr?: (Array[untyped] addr) -> bool
+
+  def install_list: (Array[String] list) -> nil
+end
