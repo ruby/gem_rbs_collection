@@ -1,0 +1,53 @@
+# Uglifier minifies JavaScript with UglifyJS, run through ExecJS.
+#
+# Options are a Hash with Symbol keys that overrides DEFAULTS (plus
+# :comments and :mangle_properties); any other key raises ArgumentError.
+# By default (`harmony: false`) UglifyJS parses ES5 only, and ES6 syntax
+# raises Uglifier::Error; `harmony: true` switches to the ES6 parser.
+class Uglifier
+  # Source code that is read whole with `read` (IO, StringIO, ...).
+  interface _Reader
+    def read: () -> String?
+  end
+
+  # Raised when UglifyJS reports an error, such as a syntax error.
+  class Error < StandardError
+  end
+
+  VERSION: String
+
+  SourcePath: String
+
+  HarmonySourcePath: String
+
+  SourceMapPath: String
+
+  ES5FallbackPath: String
+
+  SplitFallbackPath: String
+
+  UglifyJSWrapperPath: String
+
+  DEFAULTS: Hash[Symbol, untyped]
+
+  EXTRA_OPTIONS: Array[Symbol]
+
+  MANGLE_PROPERTIES_DEFAULTS: Hash[Symbol, untyped]
+
+  SOURCE_MAP_DEFAULTS: Hash[Symbol, untyped]
+
+  def self.compile: (String | _Reader source, ?Hash[Symbol, untyped] options) -> String
+
+  # Returns the minified code and the source map (a JSON String).
+  def self.compile_with_map: (String | _Reader source, ?Hash[Symbol, untyped] options) -> [String, String]
+
+  def initialize: (?Hash[Symbol, untyped] options) -> void
+
+  # With the :source_map option, the source map is appended as a data URI.
+  def compile: (String | _Reader source) -> String
+
+  alias compress compile
+
+  # Returns the minified code and the source map (a JSON String).
+  def compile_with_map: (String | _Reader source) -> [String, String]
+end
