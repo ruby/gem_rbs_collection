@@ -1,0 +1,657 @@
+# Temple is a template compilation framework. Templates are parsed into
+# Temple expressions, transformed by filters and turned into Ruby code by
+# generators; an engine chains them together.
+module Temple
+  # A Temple expression: an Array whose first elements are Symbols, such as
+  # `[:multi, [:static, "Hello"], [:dynamic, "name"]]`.
+  type sexp = Array[untyped]
+
+  # Anything with `call`, used as a step of an engine's chain.
+  interface _Callable
+    def call: (untyped input) -> untyped
+  end
+
+  VERSION: String
+
+  # Raised when an invalid Temple expression is found.
+  class InvalidExpression < RuntimeError
+  end
+
+  # Raised when something goes wrong in a filter.
+  class FilterError < RuntimeError
+  end
+
+  # A Hash-like view over several maps; the first map that has a key wins.
+  class ImmutableMap
+    include Enumerable[[untyped, untyped]]
+
+    # A block is ignored (OptionMap passes its handler on through super).
+    def initialize: (*(Hash[untyped, untyped] | ImmutableMap)? maps) ?{ (*untyped) -> untyped } -> void
+
+    def include?: (untyped key) -> bool
+
+    def []: (untyped key) -> untyped
+
+    # Yields the key and the value as two arguments; the second overload is
+    # how Enumerable sees it.
+    def each: () { (untyped key, untyped value) -> void } -> Array[untyped]
+            | () { ([untyped, untyped]) -> void } -> Array[untyped]
+
+    def keys: () -> Array[untyped]
+
+    def values: () -> Array[untyped]
+
+    def to_hash: () -> Hash[untyped, untyped]
+  end
+
+  # An ImmutableMap whose writes go to its own (first) Hash.
+  class MutableMap < ImmutableMap
+    def initialize: (*(Hash[untyped, untyped] | ImmutableMap)? maps) ?{ (*untyped) -> untyped } -> void
+
+    def []=: (untyped key, untyped value) -> untyped
+
+    def update: (_ToHash[untyped, untyped] map) -> Hash[untyped, untyped]
+  end
+
+  # The options of a class: valid and deprecated keys, and their defaults.
+  # The block is called for each deprecated or invalid key that is set.
+  class OptionMap < MutableMap
+    def initialize: (*(Hash[untyped, untyped] | ImmutableMap)? maps) ?{ (OptionMap map, untyped key, :deprecated | :invalid what) -> void } -> void
+
+    def []=: (untyped key, untyped value) -> untyped
+
+    def update: (_ToHash[untyped, untyped] map) -> Hash[untyped, untyped]
+
+    def valid_keys: () -> Array[untyped]
+
+    def add_valid_keys: (*untyped keys) -> Array[untyped]
+
+    def add_deprecated_keys: (*untyped keys) -> Array[untyped]
+
+    def validate_map!: (_ToHash[untyped, untyped] map) -> Array[untyped]
+
+    def validate_key!: (untyped key) -> void
+
+    def deprecated_key?: (untyped key) -> bool
+
+    def valid_key?: (untyped key) -> bool
+  end
+
+  module Mixins
+    # Class methods that classes including Temple::Mixins::Options get.
+    module ClassOptions
+      def set_options: (_ToHash[untyped, untyped] opts) -> Hash[untyped, untyped]
+
+      def options: () -> OptionMap
+
+      # Declares option keys; a trailing Hash gives keys with their defaults.
+      def define_options: (*Symbol | Array[Symbol] keys, **untyped defaults) -> Array[untyped]
+                        | (*Symbol | Array[Symbol] keys, Hash[Symbol, untyped] defaults) -> Array[untyped]
+
+      def define_deprecated_options: (*Symbol | Array[Symbol] keys, **untyped defaults) -> Array[untyped]
+                                   | (*Symbol | Array[Symbol] keys, Hash[Symbol, untyped] defaults) -> Array[untyped]
+
+      def disable_option_validator!: () -> true
+    end
+
+    # Class methods that classes including Temple::Mixins::Options get.
+    module ThreadOptions
+      # Sets options for the current thread while the block runs.
+      def with_options: [T] (Hash[Symbol, untyped] options) { () -> T } -> T
+
+      def thread_options: () -> ImmutableMap?
+    end
+
+    # Options for filters, parsers, generators and engines. Including it
+    # also extends the class with ClassOptions and ThreadOptions.
+    module Options
+      attr_reader options: ImmutableMap
+
+      def initialize: (?Hash[Symbol, untyped] opts) -> void
+    end
+
+    module CoreDispatcher
+      def on_multi: (*sexp exps) -> sexp
+
+      def on_capture: (String name, sexp exp) -> sexp
+    end
+
+    module EscapeDispatcher
+      def on_escape: (boolish flag, sexp exp) -> sexp
+    end
+
+    module ControlFlowDispatcher
+      def on_if: (String condition, *sexp? cases) -> sexp
+
+      def on_case: (String? arg, *[String | :else, sexp] cases) -> sexp
+
+      def on_block: (String code, sexp content) -> sexp
+
+      def on_cond: (*[String | :else, sexp] cases) -> sexp
+    end
+
+    # Dispatches an expression `[:type, *args]` to the `on_type(*args)`
+    # method of the including class.
+    module CompiledDispatcher
+      def call: (sexp exp) -> untyped
+
+      def compile: (sexp exp) -> untyped
+    end
+
+    # Dispatches expressions to the `on_*` methods of the including class,
+    # and recurses into the core, escape and control flow expressions.
+    module Dispatcher
+      include CompiledDispatcher
+      include CoreDispatcher
+      include EscapeDispatcher
+      include ControlFlowDispatcher
+    end
+
+    # The chain DSL of Temple::Engine, on the class and on instances.
+    module EngineDSL
+      type chain_name = Class | Symbol | String | Regexp
+
+      type filter_options = Hash[Symbol, untyped]
+
+      # Adds a step at the end of the chain: a class (instantiated with the
+      # engine's options), a named class, a named callable, or a named block
+      # (taking the previous step's output, or taking nothing and returning a
+      # callable or a class; such a zero-arity proc can also be the filter).
+      def append: (Class filter, ?filter_options? options) -> nil
+                | (Symbol name, Class filter, ?filter_options? options) -> nil
+                | (Symbol name, _Callable filter) -> nil
+                | (Symbol name, ^() [self: Temple::Engine] -> untyped filter) -> nil
+                | (Symbol name) { (untyped input) [self: Temple::Engine] -> untyped } -> nil
+                | (Symbol name) { () [self: Temple::Engine] -> untyped } -> nil
+
+      alias use append
+
+      def prepend: (Class filter, ?filter_options? options) -> nil
+                 | (Symbol name, Class filter, ?filter_options? options) -> nil
+                 | (Symbol name, _Callable filter) -> nil
+                 | (Symbol name, ^() [self: Temple::Engine] -> untyped filter) -> nil
+                 | (Symbol name) { (untyped input) [self: Temple::Engine] -> untyped } -> nil
+                 | (Symbol name) { () [self: Temple::Engine] -> untyped } -> nil
+
+      def remove: (chain_name name) -> nil
+
+      def before: (chain_name name, Class filter, ?filter_options? options) -> nil
+                | (chain_name name, Symbol new_name, Class filter, ?filter_options? options) -> nil
+                | (chain_name name, Symbol new_name, _Callable filter) -> nil
+                | (chain_name name, Symbol new_name, ^() [self: Temple::Engine] -> untyped filter) -> nil
+                | (chain_name name, Symbol new_name) { (untyped input) [self: Temple::Engine] -> untyped } -> nil
+                | (chain_name name, Symbol new_name) { () [self: Temple::Engine] -> untyped } -> nil
+
+      def after: (chain_name name, Class filter, ?filter_options? options) -> nil
+               | (chain_name name, Symbol new_name, Class filter, ?filter_options? options) -> nil
+               | (chain_name name, Symbol new_name, _Callable filter) -> nil
+               | (chain_name name, Symbol new_name, ^() [self: Temple::Engine] -> untyped filter) -> nil
+               | (chain_name name, Symbol new_name) { (untyped input) [self: Temple::Engine] -> untyped } -> nil
+               | (chain_name name, Symbol new_name) { () [self: Temple::Engine] -> untyped } -> nil
+
+      def replace: (chain_name name, Class filter, ?filter_options? options) -> nil
+                 | (chain_name name, Symbol new_name, Class filter, ?filter_options? options) -> nil
+                 | (chain_name name, Symbol new_name, _Callable filter) -> nil
+                 | (chain_name name, Symbol new_name, ^() [self: Temple::Engine] -> untyped filter) -> nil
+                 | (chain_name name, Symbol new_name) { (untyped input) [self: Temple::Engine] -> untyped } -> nil
+                 | (chain_name name, Symbol new_name) { () [self: Temple::Engine] -> untyped } -> nil
+
+      # Uses Temple::Filters::<name>.
+      def filter: (Symbol name, ?filter_options? options) -> nil
+
+      # Uses Temple::Generators::<name>.
+      def generator: (Symbol name, ?filter_options? options) -> nil
+
+      # Uses Temple::HTML::<name>.
+      def html: (Symbol name, ?filter_options? options) -> nil
+    end
+
+    # Class methods of Temple::Templates::Tilt and Temple::Templates::Rails.
+    module Template
+      include ClassOptions
+
+      # Compiles the code with the engine in `options[:engine]`.
+      def compile: (String code, Hash[Symbol, untyped] options) -> String
+
+      # Returns a new template class for the engine. The `:register_as`
+      # option registers it for those file extensions.
+      def create: (singleton(Temple::Engine) engine, Hash[Symbol, untyped] options) -> Class
+    end
+
+    # Defines expression grammars such as Temple::Grammar.
+    module GrammarDSL
+      type rule = Rule | Symbol | Class | bool | nil | Array[untyped]
+
+      class Rule
+        def match?: (untyped exp) -> bool
+
+        alias === match?
+
+        alias =~ match?
+
+        def |: (rule rule) -> Or
+      end
+
+      class Or < Rule
+        def <<: (rule rule) -> self
+
+        alias | <<
+      end
+
+      class Root < Or
+        def validate!: (untyped exp) -> nil
+      end
+
+      def match?: (untyped exp) -> bool
+
+      alias === match?
+
+      alias =~ match?
+
+      def validate!: (untyped exp) -> nil
+    end
+  end
+
+  # Helpers available in filters, parsers and generators, and as
+  # `Temple::Utils.escape_html` and so on.
+  module Utils
+    extend Utils
+
+    interface _HTMLSafe
+      def to_s: () -> String
+
+      def html_safe?: () -> boolish
+    end
+
+    # Escapes the String unless it is html_safe? (which ActiveSupport or
+    # `temple/html/safe` defines).
+    def escape_html_safe: (_HTMLSafe html) -> String
+
+    def escape_html: (_ToS html) -> String
+
+    # Returns a new variable name for generated code.
+    def unique_name: (?String? prefix) -> String
+
+    def empty_exp?: (sexp exp) -> bool
+
+    # Used by the code Temple::HTML::Pretty generates.
+    def indent_dynamic: (_ToS text, boolish indent_next, String indent, ?Regexp? pre_tags) -> String
+  end
+
+  # The grammar of Temple expressions.
+  module Grammar
+    extend Mixins::GrammarDSL
+
+    Expression: Mixins::GrammarDSL::Root
+
+    EmptyExp: Mixins::GrammarDSL::Root
+
+    HTMLAttr: Mixins::GrammarDSL::Root
+
+    HTMLIdentifier: Mixins::GrammarDSL::Root
+
+    Case: Mixins::GrammarDSL::Root
+
+    Condition: Mixins::GrammarDSL::Root
+
+    Bool: Mixins::GrammarDSL::Root
+  end
+
+  # Checks whether Ruby code is a static expression (needs Prism or Ripper).
+  module StaticAnalyzer
+    def self.available?: () -> bool
+
+    def self.static?: (String? code) -> bool
+
+    def self.syntax_error?: (String code) -> bool
+  end
+
+  # Base class of parsers: they turn a template into a Temple expression.
+  class Parser
+    include Utils
+    include Mixins::Options
+    extend Mixins::ClassOptions
+    extend Mixins::ThreadOptions
+  end
+
+  # Base class of filters: `call` dispatches the expression to the `on_*`
+  # methods and returns the new expression.
+  class Filter
+    include Utils
+    include Mixins::Dispatcher
+    include Mixins::Options
+    extend Mixins::ClassOptions
+    extend Mixins::ThreadOptions
+
+    def call: (sexp exp) -> sexp
+
+    def compile: (sexp exp) -> sexp
+  end
+
+  # Base class of generators: they compile the core expressions to Ruby code.
+  class Generator
+    include Utils
+    include Mixins::CompiledDispatcher
+    include Mixins::Options
+    extend Mixins::ClassOptions
+    extend Mixins::ThreadOptions
+
+    def call: (sexp exp) -> String
+
+    def compile: (sexp exp) -> String
+
+    def preamble: () -> Array[String?]
+
+    def postamble: () -> Array[String?]
+
+    def save_buffer: () -> String?
+
+    def restore_buffer: () -> String?
+
+    def create_buffer: () -> String?
+
+    def return_buffer: () -> String
+
+    def on_multi: (*sexp exps) -> String
+
+    def on_newline: () -> String
+
+    def on_capture: (String name, sexp exp) -> String
+
+    def on_static: (String text) -> String
+
+    def on_dynamic: (String code) -> String
+
+    def on_code: (String code) -> String
+  end
+
+  # A chain of a parser, filters and a generator.
+  class Engine
+    include Mixins::Options
+    include Mixins::EngineDSL
+    extend Mixins::EngineDSL
+    extend Mixins::ClassOptions
+    extend Mixins::ThreadOptions
+
+    def self.chain: () -> Array[[Symbol, Proc]]
+
+    attr_reader chain: Array[[Symbol, Proc]]
+
+    def initialize: (?Hash[Symbol, untyped] opts) -> void
+
+    # Passes the input through every step of the chain.
+    def call: (untyped input) -> untyped
+  end
+
+  module Generators
+    # Generates code that collects the output in an Array.
+    class Array < Generator
+      def create_buffer: () -> String
+
+      def return_buffer: () -> String
+    end
+
+    # Like Array, but joins the Array into a String.
+    class ArrayBuffer < Array
+      def call: (sexp exp) -> String
+
+      def return_buffer: () -> String
+    end
+
+    # Generates code that appends the output to a String.
+    class StringBuffer < ArrayBuffer
+      def create_buffer: () -> String
+
+      def return_buffer: () -> String
+
+      def on_dynamic: (String code) -> String
+    end
+
+    # Generates code for Rails' output buffer (`@output_buffer.safe_concat`).
+    class RailsOutputBuffer < StringBuffer
+      def call: (sexp exp) -> String
+
+      def create_buffer: () -> String
+    end
+
+    # Generates an ERB template.
+    class ERB < Generator
+      def call: (sexp exp) -> String
+
+      def on_multi: (*sexp exps) -> String
+
+      def on_capture: (String name, sexp exp) -> String
+
+      def on_static: (String text) -> String
+
+      def on_dynamic: (String code) -> String
+
+      def on_code: (String code) -> String
+    end
+  end
+
+  module Filters
+    # Adds the `:preamble` and `:postamble` options as static text.
+    class Ambles < Filter
+      def initialize: (?Hash[Symbol, untyped] opts) -> void
+
+      def call: (sexp ast) -> sexp
+    end
+
+    # Merges consecutive :code expressions.
+    class CodeMerger < Filter
+      def on_multi: (*sexp exps) -> sexp
+    end
+
+    # Compiles :if, :case, :cond and :block expressions to :code.
+    class ControlFlow < Filter
+      def on_if: (String condition, sexp yes, ?sexp? no) -> sexp
+
+      def on_case: (String? arg, *[String | :else, sexp] cases) -> sexp
+
+      def on_cond: (*[String | :else, sexp] cases) -> sexp
+
+      def on_block: (String code, sexp exp) -> sexp
+    end
+
+    # Inlines several :static and :dynamic expressions into one :dynamic.
+    class DynamicInliner < Filter
+      def on_multi: (*sexp exps) -> sexp
+    end
+
+    # Merges :static and :dynamic expressions into one interpolated String.
+    class DynamicMerger < Filter
+      def on_multi: (*sexp exps) -> sexp
+    end
+
+    # Forces the `:encoding` option on the template source.
+    class Encoding < Parser
+      def call: (String source) -> String
+    end
+
+    # Erases expressions of the types in `:erase` (keeping `:keep`).
+    class Eraser < Filter
+      def compile: (sexp exp) -> sexp
+    end
+
+    # Compiles :escape expressions with Temple::Utils.escape_html or the
+    # `:escape_code` option.
+    class Escapable < Filter
+      def initialize: (?Hash[Symbol, untyped] opts) -> void
+
+      def on_escape: (boolish flag, sexp exp) -> sexp
+
+      def on_static: (String value) -> sexp
+
+      def on_dynamic: (String value) -> sexp
+    end
+
+    # Flattens nested :multi expressions.
+    class MultiFlattener < Filter
+      def on_multi: (*sexp exps) -> sexp
+    end
+
+    # Removes a byte order mark from the template source.
+    class RemoveBOM < Parser
+      def call: (String source) -> String
+    end
+
+    # Turns :dynamic expressions with static Ruby code into :static.
+    class StaticAnalyzer < Filter
+      def call: (sexp exp) -> sexp
+
+      def on_dynamic: (String code) -> sexp
+    end
+
+    # Merges consecutive :static expressions.
+    class StaticMerger < Filter
+      def on_multi: (*sexp exps) -> sexp
+    end
+
+    # Splits :dynamic string literals into :static and :dynamic parts.
+    class StringSplitter < Filter
+      # Splits a string literal; raises Temple::FilterError for other code.
+      def self.compile: (String code) -> ::Array[[:static | :dynamic, String]]
+
+      def on_dynamic: (String code) -> sexp
+    end
+
+    # Validates the expression with the `:grammar` option.
+    class Validator < Filter
+      def compile: (sexp exp) -> sexp
+    end
+  end
+
+  module ERB
+    # The ERB engine.
+    class Engine < Temple::Engine
+    end
+
+    class Parser < Temple::Parser
+      ERB_PATTERN: Regexp
+
+      def call: (String input) -> sexp
+    end
+
+    # Trims spaces around `<% %>` like Erubis.
+    class Trimming < Filter
+      def on_multi: (*sexp exps) -> sexp
+    end
+
+    Template: singleton(Temple::Templates::Tilt)
+  end
+
+  module HTML
+    module Dispatcher
+      def on_html_attrs: (*sexp attrs) -> sexp
+
+      def on_html_attr: (String | Symbol name, sexp content) -> sexp
+
+      def on_html_comment: (sexp content) -> sexp
+
+      def on_html_condcomment: (String condition, sexp content) -> sexp
+
+      def on_html_js: (sexp content) -> sexp
+
+      def on_html_tag: (String | Symbol name, sexp attrs, ?sexp? content) -> sexp
+    end
+
+    # Base class of the HTML filters.
+    class Filter < Temple::Filter
+      include Dispatcher
+
+      def contains_nonempty_static?: (sexp exp) -> bool
+    end
+
+    # Compiles the HTML expressions to :static and :dynamic.
+    class Fast < Filter
+      DOCTYPES: Hash[Symbol, Hash[String, String]]
+
+      HTML_VOID_ELEMENTS: ::Array[String]
+
+      def initialize: (?Hash[Symbol, untyped] opts) -> void
+
+      def on_html_doctype: (String | Symbol type) -> sexp
+
+      def on_html_comment: (sexp content) -> sexp
+
+      def on_html_condcomment: (String condition, sexp content) -> sexp
+
+      def on_html_tag: (String | Symbol name, sexp attrs, ?sexp? content) -> sexp
+
+      def on_html_attrs: (*sexp attrs) -> sexp
+
+      def on_html_attr: (String | Symbol name, sexp value) -> sexp
+
+      def on_html_js: (sexp content) -> sexp
+    end
+
+    # Like Fast, but indents the generated HTML.
+    class Pretty < Fast
+      def initialize: (?Hash[Symbol, untyped] opts) -> void
+
+      def call: (sexp exp) -> sexp
+
+      def on_static: (String content) -> sexp
+
+      def on_dynamic: (String code) -> sexp
+
+      def on_html_doctype: (String | Symbol type) -> sexp
+
+      def on_html_comment: (sexp content) -> sexp
+
+      def on_html_tag: (String | Symbol name, sexp attrs, ?sexp? content) -> sexp
+    end
+
+    # Merges attributes with the same name (`:merge_attrs` option).
+    class AttributeMerger < Filter
+      def on_html_attrs: (*sexp attrs) -> sexp
+    end
+
+    # Removes the attributes in `:remove_empty_attrs` when they are empty.
+    class AttributeRemover < Filter
+      def initialize: (?Hash[Symbol, untyped] opts) -> void
+
+      def on_html_attrs: (*sexp attrs) -> sexp
+
+      def on_html_attr: (String | Symbol name, sexp value) -> sexp
+    end
+
+    # Sorts attributes by name.
+    class AttributeSorter < Filter
+      def call: (sexp exp) -> sexp
+
+      def on_html_attrs: (*sexp attrs) -> sexp
+    end
+  end
+
+  # Template classes for Tilt and Rails: `Temple::Templates::Tilt(MyEngine)`.
+  module Templates
+    def self.Tilt: (singleton(Temple::Engine) engine, ?Hash[Symbol, untyped] options) -> singleton(Templates::Tilt)
+
+    def self.Rails: (singleton(Temple::Engine) engine, ?Hash[Symbol, untyped] options) -> singleton(Templates::Rails)
+
+    # A Tilt template class for an engine.
+    class Tilt < ::Tilt::Template
+      extend Mixins::Template
+
+      def self.register_as: (*String | Symbol names) -> void
+
+      def prepare: () -> void
+
+      def precompiled_template: (?untyped locals) -> String
+    end
+
+    # A Rails template handler for an engine.
+    class Rails
+      extend Mixins::Template
+
+      # Registers the handler for the extensions (needs Rails 5 or later).
+      def self.register_as: (*String | Symbol names) -> ::Array[String | Symbol]
+
+      def call: (untyped template, ?String? source) -> String
+
+      def supports_streaming?: () -> boolish
+    end
+  end
+end
