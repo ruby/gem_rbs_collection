@@ -1,0 +1,103 @@
+module FactoryBotRails
+  # Defined by factory_bot_rails/version, which require "factory_bot_rails"
+  # does not load.
+  VERSION: String
+
+  # Sets up factory_bot in a Rails application: the generators'
+  # fixture replacement, FactoryBot.definition_file_paths (relative to
+  # Rails.root), a reloader for the definition files, the validators of
+  # config.factory_bot.validator and file_fixture support in factories.
+  class Railtie < ::Rails::Railtie
+  end
+
+  # Configures the application's generators to use factory_bot as the
+  # fixture replacement. The Railtie runs it from an initializer.
+  class Generator
+    def initialize: (::Rails::Railtie::Configuration config) -> void
+
+    # The value of the generator class's #run: nil when factory_bot is
+    # disabled in the generators, else the generators' option Hash that
+    # was updated.
+    def run: () -> Hash[Symbol, untyped]?
+
+    def generator: () -> (singleton(Generators::NullGenerator) | singleton(Generators::RSpecGenerator) | singleton(Generators::NonRSpecGenerator))
+
+    # The :test_framework option of the Rails generators (a Symbol such as
+    # :test_unit or :rspec, or nil when it is not set).
+    def test_framework: () -> untyped
+
+    def factory_bot_disabled?: () -> bool
+
+    def rails_options: () -> Hash[Symbol, untyped]
+  end
+
+  module Generators
+    class NullGenerator
+      def initialize: (*untyped) -> void
+
+      def run: () -> nil
+    end
+
+    class RSpecGenerator
+      def initialize: (::Rails::Configuration::Generators generators) -> void
+
+      # Sets the fixture replacement and its directory (spec/factories by
+      # default) and returns the option Hash of the fixture replacement.
+      def run: () -> Hash[Symbol, untyped]
+    end
+
+    class NonRSpecGenerator
+      def initialize: (::Rails::Configuration::Generators generators) -> void
+
+      # Sets factory_bot as the test framework's fixture replacement and
+      # returns the test framework's option Hash.
+      def run: () -> Hash[Symbol, untyped]
+    end
+  end
+
+  # The files (path + ".rb") and directories of the definition file paths
+  # that exist, in the form ActiveSupport::FileUpdateChecker takes.
+  class DefinitionFilePaths
+    def initialize: (Array[String | Pathname] definition_file_paths) -> void
+
+    def directories: () -> Hash[String, Array[Symbol]]
+
+    def files: () -> Array[String]
+
+    def any?: () -> bool
+  end
+
+  # Reloads the factory definitions when their files change.
+  class Reloader
+    def initialize: (::Rails::Application app) -> void
+
+    # nil when none of FactoryBot.definition_file_paths exists, else the
+    # application's reloaders, with the new file watcher appended.
+    def run: () -> Array[untyped]?
+  end
+
+  # config.factory_bot.validator: runs each validator on the payload of
+  # every "factory_bot.compile_factory" notification.
+  class FactoryValidator
+    interface _Validator
+      # The payload has :name, :attributes, :traits and :class.
+      def validate!: (Hash[Symbol, untyped] payload) -> untyped
+    end
+
+    def initialize: (?_Validator | Array[_Validator] validators) -> void
+
+    # Returns the list of validators.
+    def add_validator: (_Validator validator) -> Array[_Validator]
+
+    # Subscribes to "factory_bot.compile_factory" and returns the
+    # subscriber from ActiveSupport::Notifications.subscribe.
+    def run: () -> untyped
+  end
+
+  # Included into FactoryBot::SyntaxRunner when
+  # config.factory_bot.file_fixture_support is true (the default): it adds
+  # a file_fixture_support class attribute and delegates file_fixture to it.
+  module FileFixtureSupport
+    def self.included: (Module klass) -> void
+  end
+end
