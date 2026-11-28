@@ -1,0 +1,250 @@
+module CLAide
+  # Defined in claide/gem_version, which `require "claide"` does not load.
+  VERSION: String
+
+  # Provides support for ANSI escape sequences.
+  class ANSI
+    extend Cursor
+    extend Graphics
+
+    # Whether String#ansi returns the string unchanged. nil until set.
+    attr_accessor self.disabled: bool?
+
+    TEXT_ATTRIBUTES: Hash[Symbol, Integer]
+    TEXT_DISABLE_ATTRIBUTES: Hash[Symbol, Integer]
+    RESET_SEQUENCE: String
+    COLORS: Hash[Symbol, Integer]
+    DEFAULT_FOREGROUND_COLOR: String
+    DEFAULT_BACKGROUND_COLOR: String
+
+    # Raises ArgumentError when the key is missing from the map.
+    def self.code_for_key: (Symbol key, Hash[Symbol, Integer] map) -> Integer
+
+    module Cursor
+      def self.set_cursor_position: (?Integer line, ?Integer column) -> String
+      def self.move_cursor: (Integer lines, ?Integer columns) -> String
+      def self.save_cursor_position: () -> String
+      def self.restore_cursor_position: () -> String
+      def self.erase_display: () -> String
+      def self.erase_line: () -> String
+    end
+
+    module Graphics
+      # Raises ArgumentError for an unknown key.
+      def self.text_attribute: (Symbol key) -> String
+      def self.foreground_color: (Symbol key) -> String
+      def self.background_color: (Symbol key) -> String
+      def self.foreground_color_256: (Integer color) -> String
+      def self.background_color_256: (Integer color) -> String
+      def self.graphics_mode: (Integer | Array[Integer] codes) -> String
+    end
+
+    # The wrapping methods modify the receiver and return it.
+    class StringEscaper < String
+      def initialize: (String string) -> void
+      def wrap_in_ansi_sequence: (String open, String close) -> self
+      def apply: (*Symbol | Array[Symbol] keys) -> self
+
+      def black: () -> self
+      def red: () -> self
+      def green: () -> self
+      def yellow: () -> self
+      def blue: () -> self
+      def magenta: () -> self
+      def cyan: () -> self
+      def white: () -> self
+
+      def on_black: () -> self
+      def on_red: () -> self
+      def on_green: () -> self
+      def on_yellow: () -> self
+      def on_blue: () -> self
+      def on_magenta: () -> self
+      def on_cyan: () -> self
+      def on_white: () -> self
+
+      def bold: () -> self
+      def underline: () -> self
+      def blink: () -> self
+      def reverse: () -> self
+      def hidden: () -> self
+    end
+  end
+
+  class ARGV
+    def self.coerce: (Array[_ToS] | ARGV argv) -> ARGV
+
+    def initialize: (Array[_ToS] argv) -> void
+    def empty?: () -> bool
+    def remainder: () -> Array[String]
+    def remainder!: () -> Array[String]
+    def options: () -> Hash[String, String | bool]
+    def arguments: () -> Array[String]
+    def arguments!: () -> Array[String]
+    def shift_argument: () -> String?
+    def flag?: (String name, ?nil default) -> bool?
+             | (String name, bool default) -> bool
+    def option: (String name, ?nil default) -> String?
+              | (String name, String default) -> String
+    def all_options: (String name) -> Array[String]
+  end
+
+  class Argument
+    ELLIPSIS: String
+
+    attr_reader names: Array[String]
+    attr_accessor required: bool
+    alias required? required
+    attr_accessor repeatable: bool
+    alias repeatable? repeatable
+
+    def initialize: (String | Array[String] names, bool required, ?bool repeatable) -> void
+    def ==: (untyped other) -> bool
+  end
+
+  class Command
+    attr_accessor self.abstract_command: bool?
+    alias self.abstract_command? self.abstract_command
+
+    attr_reader self.ignore_in_command_lookup: bool?
+    alias self.ignore_in_command_lookup? self.ignore_in_command_lookup
+    # Also sets abstract_command.
+    def self.ignore_in_command_lookup=: (bool? flag) -> bool?
+
+    attr_accessor self.default_subcommand: String?
+    attr_accessor self.summary: String?
+    attr_accessor self.description: String?
+
+    def self.plugin_prefixes: () -> Array[String]
+    attr_writer self.plugin_prefixes: Array[String]
+
+    # Deprecated: prints a warning and appends to plugin_prefixes.
+    def self.plugin_prefix=: (String prefix) -> Array[String]
+
+    def self.arguments: () -> Array[Argument]
+    # The Array of [name, :required | :optional] pairs and the String forms
+    # are deprecated: they print a warning and are converted to Arguments.
+    def self.arguments=: (Array[Argument] arguments) -> Array[Argument]
+                       | (Array[[String, Symbol]] arguments) -> Array[[String, Symbol]]
+                       | (String arguments) -> String
+
+    # Defaults to STDOUT.tty? while unset or set to nil.
+    def self.ansi_output: () -> bool
+    attr_writer self.ansi_output: bool?
+    alias self.ansi_output? self.ansi_output
+
+    def self.command: () -> String
+    attr_writer self.command: String
+
+    attr_accessor self.version: String?
+
+    def self.full_command: () -> String
+    def self.root_command?: () -> bool
+    def self.subcommands: () -> Array[singleton(Command)]
+    def self.subcommands_for_command_lookup: () -> Array[singleton(Command)]
+    def self.find_subcommand: (String name) -> singleton(Command)?
+
+    DEFAULT_ROOT_OPTIONS: Array[Array[String]]
+    DEFAULT_OPTIONS: Array[Array[String]]
+
+    # Option name and description pairs. Subclasses override it and
+    # concatenate the result of super.
+    def self.options: () -> Array[Array[String]]
+
+    # Adds an option to the result of options.
+    private def self.option: (String name, String description) -> self
+
+    def self.run: (?Array[_ToS] | ARGV argv) -> void
+    def self.parse: (Array[_ToS] | ARGV argv) -> instance
+    # Raises RuntimeError when default_subcommand names no subcommand.
+    def self.load_default_subcommand: (Array[_ToS] | ARGV argv) -> instance
+    # Exits for an InformativeError, otherwise calls report_error.
+    def self.handle_exception: (Command? command, Exception exception) -> void
+    # Re-raises the exception unless overridden.
+    def self.report_error: (Exception exception) -> void
+    # Always raises help_class.
+    def self.help!: (?String? error_message, ?singleton(Help) help_class) -> bot
+    def self.banner: (?singleton(Banner) banner_class) -> String
+    # Prints the banner and exits.
+    def self.banner!: () -> bot
+    def self.invoke: (*String | Array[String] args) -> void
+
+    attr_accessor verbose: bool?
+    alias verbose? verbose
+    attr_accessor ansi_output: bool
+    alias ansi_output? ansi_output
+    attr_accessor help_arg: bool?
+    alias help? help_arg
+    attr_accessor invoked_as_default: bool?
+    alias invoked_as_default? invoked_as_default
+
+    def initialize: (Array[_ToS] | ARGV argv) -> void
+    def handle_root_options: (ARGV argv) -> bool
+    def print_version: () -> void
+    def validate!: () -> void
+    # Raises RuntimeError unless overridden.
+    def run: () -> void
+
+    # Protected in the gem.
+    private def invoked_command_class: () -> singleton(Command)
+    private def help!: (?String? error_message) -> bot
+    private def banner!: () -> bot
+
+    class ArgumentSuggester
+      def initialize: (String argument, singleton(Command) command_class) -> void
+      def possibilities: () -> Array[String]
+      def suggested_argument: () -> String?
+      def suggestion: () -> String
+      # nil for an argument type other than :option, :flag and :arg.
+      def self.prettify_suggestion: (String suggestion, Symbol argument_type) -> ANSI::StringEscaper?
+      def self.levenshtein_distance: (String a, String b) -> Integer
+    end
+
+    class Banner
+      attr_accessor command: singleton(Command)
+
+      def initialize: (singleton(Command) command) -> void
+      def formatted_banner: () -> String
+
+      module TextWrapper
+        def self.wrap_formatted_text: (String string, ?Integer indent, ?Integer max_width) -> String
+        def self.wrap_with_indent: (String string, ?Integer indent, ?Integer max_width) -> String
+        def self.word_wrap: (String line, Integer line_width) -> String
+        def self.strip_heredoc: (String string) -> String
+        # 0 when STDOUT is not a TTY.
+        def self.terminal_width: () -> Integer
+      end
+    end
+
+    class PluginManager
+      def self.loaded_plugins: () -> Hash[String, Array[Gem::Specification]]
+      def self.load_plugins: (String plugin_prefix) -> Array[Gem::Specification]
+      def self.specifications: () -> Array[Gem::Specification]
+      def self.installed_specifications_for_prefix: (String plugin_prefix) -> Array[Gem::Specification]
+      def self.plugins_involved_in_exception: (Exception exception) -> Array[String]
+      def self.plugin_gems_for_prefix: (String prefix) -> Array[[Gem::Specification, Array[String]]]
+      def self.safe_require: (Array[String] paths) -> bool
+    end
+  end
+
+  class Help < StandardError
+    include InformativeError
+
+    attr_reader banner: String
+    attr_reader error_message: String?
+
+    def initialize: (String banner, ?String? error_message) -> void
+    def formatted_error_message: () -> String?
+    def prettify_error_message: (String message) -> String
+    def message: () -> String
+  end
+
+  module InformativeError
+    attr_writer exit_status: Integer
+    def exit_status: () -> Integer
+  end
+end
+
+class String
+  def ansi: () -> CLAide::ANSI::StringEscaper
+end
