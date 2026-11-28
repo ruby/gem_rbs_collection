@@ -1,0 +1,207 @@
+module HTTP
+  module Accept
+    VERSION: String
+
+    TOKEN: Regexp
+    QUOTED_STRING: Regexp
+
+    class ParseError < ArgumentError
+    end
+
+    module QuotedString
+      # Removes the surrounding quotes and backslash escapes of a quoted-string.
+      def self.unquote: (String value, ?boolish normalize_whitespace) -> String
+
+      # Quotes the value when it contains a double quote, or when `force` is truthy.
+      def self.quote: (String value, ?boolish force) -> String
+    end
+
+    module Sort
+      interface _QualityFactor
+        def quality_factor: () -> Float
+      end
+
+      # Sorts by descending quality factor, keeping the order of equal items.
+      def self.by_quality_factor: [T < _QualityFactor] (Enumerable[T] items) -> Array[T]
+    end
+
+    module MediaTypes
+      MIME_TYPE: Regexp
+      PARAMETER: Regexp
+      HTTP_ACCEPT: String
+      WILDCARD_MEDIA_RANGE: MediaRange
+
+      # Raises HTTP::Accept::ParseError for a malformed header.
+      def self.parse: (String text, ?boolish normalize_whitespace) -> Array[MediaRange]
+
+      # Raises HTTP::Accept::ParseError for a malformed header.
+      def self.browser_preferred_media_types: (Hash[String, untyped] env) -> Array[MediaRange]
+
+      class MediaRange < Struct[untyped]
+        attr_accessor type: String
+        attr_accessor subtype: String
+
+        # The parser gives String keys and values; a range built by hand keeps the Hash it was given.
+        attr_accessor parameters: Hash[untyped, untyped]
+
+        # Declared because RBS would otherwise resolve new to Struct.new.
+        def self.new: (String type, ?String subtype, ?Hash[untyped, untyped] parameters) -> instance
+
+        def initialize: (String type, ?String subtype, ?Hash[untyped, untyped] parameters) -> void
+
+        def parameters_string: () -> String
+
+        def ===: (untyped other) -> bool
+
+        def mime_type: () -> String
+
+        def to_s: () -> String
+
+        alias to_str to_s
+
+        def quality_factor: () -> Float
+
+        def split: (*untyped) -> [String, String]
+
+        # Raises HTTP::Accept::ParseError when the scanner is not at the end afterwards.
+        def self.parse: (StringScanner scanner, ?boolish normalize_whitespace) { (instance) -> void } -> nil
+                      | (StringScanner scanner, ?boolish normalize_whitespace) -> Enumerator[instance, nil]
+      end
+
+      class Map
+        interface _MediaType
+          def split: (String separator, Integer limit) -> Array[String]
+        end
+
+        WILDCARD: String
+
+        def initialize: () -> void
+
+        # Returns nil when the map is already frozen.
+        def freeze: () -> self?
+
+        def for: [T < MediaRange | String] (_Each[T] media_types) -> [untyped, T]?
+
+        def []=: [T] (String media_range, T object) -> T
+
+        def []: (String media_range) -> untyped
+
+        def <<: (_MediaType object) -> self
+      end
+    end
+
+    # A media range without wildcards. Raises ArgumentError when type or subtype contains "*".
+    class ContentType < MediaTypes::MediaRange
+      def self.new: (String type, String subtype, ?Hash[untyped, untyped] parameters) -> instance
+
+      def initialize: (String type, String subtype, ?Hash[untyped, untyped] parameters) -> void
+    end
+
+    module Charsets
+      QVALUE: Regexp
+      CHARSETS: Regexp
+      HTTP_ACCEPT_CHARSET: String
+      WILDCARD_CHARSET: Charset
+
+      # Raises HTTP::Accept::ParseError for a malformed header.
+      def self.parse: (String text) -> Array[Charset]
+
+      # Raises HTTP::Accept::ParseError for a malformed or empty header.
+      def self.browser_preferred_charsets: (Hash[String, untyped] env) -> Array[Charset]
+
+      class Charset < Struct[untyped]
+        attr_accessor charset: String
+        attr_accessor q: String?
+
+        def self.new: (String charset, ?String? q) -> instance
+
+        def initialize: (String charset, ?String? q) -> void
+
+        def quality_factor: () -> Float
+
+        # Raises HTTP::Accept::ParseError when the scanner is not at the end afterwards.
+        def self.parse: (StringScanner scanner) { (instance) -> void } -> nil
+                      | (StringScanner scanner) -> Enumerator[instance, nil]
+      end
+    end
+
+    module Encodings
+      CONTENT_CODING: Regexp
+      QVALUE: Regexp
+      CODINGS: Regexp
+      HTTP_ACCEPT_ENCODING: String
+      WILDCARD_CONTENT_CODING: ContentCoding
+      IDENTITY_CONTENT_CODING: ContentCoding
+
+      # Raises HTTP::Accept::ParseError for a malformed header.
+      def self.parse: (String text) -> Array[ContentCoding]
+
+      # Raises HTTP::Accept::ParseError for a malformed header.
+      def self.browser_preferred_content_codings: (Hash[String, untyped] env) -> Array[ContentCoding]
+
+      class ContentCoding < Struct[untyped]
+        attr_accessor encoding: String
+        attr_accessor q: String?
+
+        def self.new: (String encoding, ?String? q) -> instance
+
+        def initialize: (String encoding, ?String? q) -> void
+
+        def quality_factor: () -> Float
+
+        # Raises HTTP::Accept::ParseError when the scanner is not at the end afterwards.
+        def self.parse: (StringScanner scanner) { (instance) -> void } -> nil
+                      | (StringScanner scanner) -> Enumerator[instance, nil]
+      end
+    end
+
+    module Languages
+      LOCALE: Regexp
+      QVALUE: Regexp
+      LANGUAGE_RANGE: Regexp
+
+      # Raises HTTP::Accept::ParseError for a malformed header.
+      def self.parse: (String text) -> Array[LanguageRange]
+
+      class Locales
+        def initialize: (Array[String] names) -> void
+
+        def freeze: () -> self
+
+        def each: () { (String) -> void } -> Array[String]
+                | () -> Enumerator[String, Array[String]]
+
+        attr_reader names: Array[String]
+
+        # Maps every locale and each of its prefixes ("en" for "en-us") to the first name that has it.
+        attr_reader patterns: Hash[String, String]
+
+        # The available names matching the requested languages, in the order requested.
+        def &: (Enumerable[LanguageRange] languages) -> Array[String]
+
+        def include?: (String locale_name) -> bool
+
+        def join: (?string? separator) -> String
+
+        def +: (_ToA[String] others) -> Locales
+
+        def to_a: () -> Array[String]
+      end
+
+      class LanguageRange < Struct[untyped]
+        attr_accessor locale: String
+        attr_accessor q: String?
+
+        def self.new: (String locale, ?String? q) -> instance
+
+        def initialize: (String locale, ?String? q) -> void
+
+        def quality_factor: () -> Float
+
+        # Raises HTTP::Accept::ParseError when the scanner is not at the end afterwards.
+        def self.parse: (StringScanner scanner) { (instance) -> void } -> nil
+                      | (StringScanner scanner) -> Enumerator[instance, nil]
+      end
+    end
+  end
+end
