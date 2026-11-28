@@ -1,0 +1,212 @@
+module EtOrbi
+  VERSION: String
+
+  RWEEK_REF_DEFAULT: String
+
+  ZONE_ALIASES: Hash[String, String]
+
+  # An object that carries a TZInfo time zone, such as
+  # ActiveSupport::TimeZone.
+  interface _TZInfoZone
+    def tzinfo: () -> TZInfo::Timezone
+  end
+
+  # What EtOrbi.get_tzone turns into a time zone: a TZInfo zone, a zone
+  # name, abbreviation or offset ("Europe/Paris", "CET", "+08:00", "Z"),
+  # an offset in seconds, :local, or an object responding to #tzinfo.
+  type zone = TZInfo::Timezone | String | :local | Numeric | _TZInfoZone
+
+  # What EtOrbi.make_time turns into an EoTime. A Numeric is a number of
+  # seconds from now, an Array the arguments of Time.utc.
+  type time = Time | Date | String | Numeric | EoTime | Array[Integer | String | Numeric]
+
+  def self.now: (?zone? zone) -> EoTime
+
+  # Raises ArgumentError when the string holds no time information.
+  def self.parse: (String str, ?zone: TZInfo::Timezone?, ?enable_chronic: boolish, **untyped) -> EoTime
+                | (String str, Hash[Symbol, untyped] opts) -> EoTime
+
+  # The last of several arguments is taken as a zone when it is one, as
+  # in make_time(2017, 1, 31, 12, "Europe/Moscow").
+  def self.make_time: (time time, ?zone zone) -> EoTime
+                    | (Integer year, *Integer | zone month_day_hour_min_sec_and_zone) -> EoTime
+
+  alias self.make self.make_time
+
+  def self.get_tzone: (zone? zone) -> TZInfo::Timezone?
+
+  def self.determine_local_tzone: () -> TZInfo::Timezone?
+
+  alias self.zone self.determine_local_tzone
+
+  def self.platform_info: () -> String
+
+  def self.chronic_enabled?: () -> bool
+
+  def self.chronic_enabled=: (bool enabled) -> bool
+
+  def self.rweek_ref: () -> String
+
+  def self.rweek_ref=: (String | :saturday | :sunday | :us | :monday | :default | :iso ref) -> String
+
+  def self.list_iso8601_zones: (String str) -> Array[String]
+
+  def self.extract_zone: (String str) -> [String, String?]
+
+  def self.tweak_zone_name: (String name) -> String
+
+  def self.windows_zone_name: (String zone_name, Time time) -> String
+
+  def self.zone_abbreviation: (String zone_name, Time time) -> String
+
+  def self.render_nozone_time: (Float | Integer seconds) -> String
+
+  def self.os_tz: () -> String?
+
+  def self.debian_tz: () -> String?
+
+  def self.centos_tz: () -> String?
+
+  def self.osx_tz: () -> String?
+
+  def self.gather_tzs: () -> Hash[Symbol, String?]
+
+  class EoTime
+    DAY_S: Integer
+
+    WEEK_S: Integer
+
+    def self.now: (?zone? zone) -> EoTime
+
+    def self.parse: (String str, ?zone: TZInfo::Timezone?, ?enable_chronic: boolish, **untyped) -> EoTime
+                  | (String str, Hash[Symbol, untyped] opts) -> EoTime
+
+    def self.get_tzone: (zone? zone) -> TZInfo::Timezone?
+
+    def self.local_tzone: () -> TZInfo::Timezone?
+
+    def self.platform_info: () -> String
+
+    def self.make: (time time) -> EoTime
+
+    def self.utc: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> EoTime
+
+    def self.local: (Integer year, ?Integer | String month, ?Integer day, ?Integer hour, ?Integer min, ?Numeric sec, ?Numeric usec_with_frac) -> EoTime
+
+    attr_reader seconds: Float
+
+    attr_reader zone: TZInfo::Timezone
+
+    # A nil zone means the local time zone. Raises ArgumentError when the
+    # zone cannot be determined.
+    def initialize: (_ToF seconds, zone? zone) -> void
+
+    def touch: () -> nil
+
+    def seconds=: (Float seconds) -> Float
+
+    def ambiguous?: () -> bool
+
+    def utc: () -> Time
+
+    def utc?: () -> bool
+
+    alias getutc utc
+
+    alias getgm utc
+
+    alias to_utc_time utc
+
+    def to_f: () -> Float
+
+    def to_i: () -> Integer
+
+    def strftime: (String format) -> String
+
+    def to_local_time: () -> Time
+
+    alias to_t to_local_time
+
+    def to_date: () -> Date
+
+    def is_dst?: () -> bool
+
+    alias isdst is_dst?
+
+    def to_debug_s: () -> String
+
+    def utc_offset: () -> Integer
+
+    def year: () -> Integer
+
+    def month: () -> Integer
+
+    def day: () -> Integer
+
+    def wday: () -> Integer
+
+    def yday: () -> Integer
+
+    def hour: () -> Integer
+
+    def min: () -> Integer
+
+    def sec: () -> Integer
+
+    def usec: () -> Integer
+
+    def asctime: () -> String
+
+    def ==: (untyped other) -> bool
+
+    def >: (_ToF other) -> bool
+
+    def >=: (_ToF other) -> bool
+
+    def <: (_ToF other) -> bool
+
+    def <=: (_ToF other) -> bool
+
+    def <=>: (_ToF other) -> Integer?
+
+    def add: (_ToF seconds) -> self
+
+    def subtract: (_ToF seconds) -> self
+
+    # Raises ArgumentError for a Time, an EoTime or a String.
+    def +: (_ToF | _ToI seconds) -> EoTime
+
+    def -: (Time | EoTime time) -> Float
+         | (_ToF | _ToI seconds) -> EoTime
+
+    def monthdays: () -> [String, String]
+
+    def to_s: () -> String
+
+    def to_zs: () -> String
+
+    def iso8601: (?Integer? fraction_digits) -> String
+
+    def to_utc_comparison_s: () -> String
+
+    def to_time_s: () -> String
+
+    def localtime: (?zone? zone) -> EoTime
+
+    alias translate localtime
+
+    alias in_time_zone localtime
+
+    def wday_in_month: () -> [Integer, Integer]
+
+    def rday: () -> Integer
+
+    def rweek: () -> Integer
+
+    def rr: () -> [String, Integer, Integer]
+
+    def reach: (Hash[Symbol, Integer] points) -> EoTime
+
+    def clone: () -> EoTime
+  end
+end
