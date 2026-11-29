@@ -1,0 +1,66 @@
+class CustomConfirmationsController < Devise::ConfirmationsController
+end
+
+class CustomOmniauthCallbacksController < Devise::OmniauthCallbacksController
+end
+
+class CustomPasswordsController < Devise::PasswordsController
+end
+
+class CustomRegistrationsController < Devise::RegistrationsController
+end
+
+class CustomSessionsController < Devise::SessionsController
+end
+
+class CustomUnlocksController < Devise::UnlocksController
+end
+
+class User < ActiveRecord::Base
+  include Devise::Models::DatabaseAuthenticatable
+  include Devise::Models::Omniauthable
+  include Devise::Models::Confirmable
+  include Devise::Models::Recoverable
+  include Devise::Models::Registerable
+  include Devise::Models::Rememberable
+  include Devise::Models::Trackable
+  include Devise::Models::Timeoutable
+  include Devise::Models::Validatable
+  include Devise::Models::Lockable
+end
+
+class ApplicationController < ActionController::Base
+  def configure_permitted_parameters: () -> void
+  def after_sign_in_path_for: (untyped resource) -> String
+  def after_sign_out_path_for: (untyped resource_or_scope) -> String
+  def create: () -> void
+  def destroy: () -> void
+  def format_info: () -> void
+  def links: () -> void
+end
+
+class ApiController < ActionController::API
+  def create: () -> void
+end
+
+class CustomView < ActionView::Base
+  def sign_up_link: () -> String
+end
+
+class User
+  extend Devise::Models::Authenticatable::ClassMethods
+  extend Devise::Models::DatabaseAuthenticatable::ClassMethods
+  extend Devise::Models::Confirmable::ClassMethods
+  extend Devise::Models::Recoverable::ClassMethods
+  extend Devise::Models::Lockable::ClassMethods
+end
+
+class SessionsHelperController < ActionController::Base
+  def sign_in_user: () -> bool
+end
+
+class UserIntegrationTest
+  include Devise::Test::IntegrationHelpers
+
+  def run_test: () -> void
+end

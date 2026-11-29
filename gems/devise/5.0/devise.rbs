@@ -1,0 +1,813 @@
+module Devise
+  VERSION: String
+
+  # Configuration for extensions, filled by `Devise.add_module`.
+  ALL: Array[Symbol]
+  CONTROLLERS: Hash[Symbol, Symbol]
+  ROUTES: Hash[Symbol, Symbol]
+  STRATEGIES: Hash[Symbol, Symbol]
+  URL_HELPERS: Hash[Symbol, Array[Symbol?]]
+  NO_INPUT: Array[Symbol]
+  TRUE_VALUES: Array[bool | Integer | String]
+
+  # Configuration (`mattr_accessor`), usually set in `Devise.setup`.
+  # `secret_key` and `token_generator` are set from the application's
+  # `secret_key_base` when the engine initializes.
+  attr_accessor self.secret_key: String?
+  attr_accessor self.rememberable_options: Hash[Symbol, untyped]
+  attr_accessor self.stretches: Integer
+  attr_accessor self.http_authentication_key: Symbol?
+  attr_accessor self.authentication_keys: Array[Symbol] | Hash[Symbol, bool]
+  attr_accessor self.request_keys: Array[Symbol] | Hash[Symbol, bool]
+  attr_accessor self.case_insensitive_keys: Array[Symbol]
+  attr_accessor self.strip_whitespace_keys: Array[Symbol]
+  attr_accessor self.http_authenticatable: bool | Array[Symbol]
+  attr_accessor self.http_authenticatable_on_xhr: bool
+  attr_accessor self.params_authenticatable: bool | Array[Symbol]
+  attr_accessor self.http_authentication_realm: String
+  attr_accessor self.email_regexp: Regexp
+  attr_accessor self.password_length: Range[Integer]
+  attr_accessor self.remember_for: ActiveSupport::Duration
+  attr_accessor self.extend_remember_period: bool
+  attr_accessor self.expire_all_remember_me_on_sign_out: bool
+  attr_accessor self.allow_unconfirmed_access_for: ActiveSupport::Duration?
+  attr_accessor self.confirm_within: ActiveSupport::Duration?
+  attr_accessor self.confirmation_keys: Array[Symbol]
+  attr_accessor self.reconfirmable: bool
+  attr_accessor self.timeout_in: ActiveSupport::Duration?
+  attr_accessor self.pepper: String?
+  attr_accessor self.send_email_changed_notification: bool
+  attr_accessor self.send_password_change_notification: bool
+  attr_accessor self.scoped_views: bool
+  attr_accessor self.lock_strategy: Symbol
+  attr_accessor self.unlock_keys: Array[Symbol]
+  attr_accessor self.unlock_strategy: Symbol
+  attr_accessor self.maximum_attempts: Integer
+  attr_accessor self.unlock_in: ActiveSupport::Duration
+  attr_accessor self.reset_password_keys: Array[Symbol]
+  attr_accessor self.reset_password_within: ActiveSupport::Duration
+  attr_accessor self.sign_in_after_reset_password: bool
+  attr_accessor self.default_scope: Symbol?
+  # A String, or a Proc evaluated in the mailer instance.
+  attr_accessor self.mailer_sender: (String | Proc)?
+  attr_accessor self.skip_session_storage: Array[Symbol]
+  attr_accessor self.navigational_formats: Array[String | Symbol]
+  attr_accessor self.responder: singleton(ActionController::Responder)
+  attr_accessor self.sign_out_all_scopes: bool
+  attr_accessor self.sign_out_via: Symbol | Array[Symbol]
+  attr_accessor self.parent_controller: String
+  attr_accessor self.parent_mailer: String
+  attr_accessor self.router_name: Symbol?
+  attr_accessor self.omniauth_path_prefix: String?
+  attr_accessor self.clean_up_csrf_token_on_authentication: bool
+  attr_accessor self.reload_routes: bool
+  attr_accessor self.warden_config: Warden::Config?
+  attr_accessor self.paranoid: bool
+  attr_accessor self.last_attempt_warning: bool
+  attr_accessor self.token_generator: Devise::TokenGenerator?
+  attr_accessor self.sign_in_after_change_password: bool
+  attr_reader self.omniauth_configs: Hash[Symbol, Devise::OmniAuth::Config]
+  attr_reader self.helpers: Set[Module]
+
+  # Loads the routes first (they are lazy in Rails 8 test and development).
+  def self.mappings: () -> Hash[Symbol, Devise::Mapping]
+
+  def self.setup: () { (singleton(Devise) config) -> void } -> void
+
+  def self.ref: (String arg) -> Devise::Getter
+
+  def self.available_router_name: () -> Symbol
+
+  def self.omniauth_providers: () -> Array[Symbol]
+
+  # The mailer class (`Devise::Mailer` unless configured).
+  def self.mailer: () -> untyped
+
+  def self.mailer=: (String class_name) -> void
+
+  def self.add_mapping: (Symbol | String resource, Hash[Symbol, untyped] options) -> Devise::Mapping
+
+  def self.add_module: (Symbol module_name, ?strategy: bool | Symbol, ?model: bool | String, ?controller: bool | Symbol, ?route: bool | Symbol | Hash[Symbol, Array[Symbol?]], ?no_input: bool, ?insert_at: Integer) -> void
+                     | (Symbol module_name, Hash[Symbol, untyped] options) -> void
+
+  def self.warden: () { (Warden::Config warden_config) -> void } -> void
+
+  # The arguments after the provider are passed on to the OmniAuth strategy.
+  def self.omniauth: (Symbol provider, *untyped args) -> Devise::OmniAuth::Config
+
+  def self.include_helpers: (Module scope) -> void
+
+  def self.regenerate_helpers!: () -> void
+
+  def self.friendly_token: (?Integer length) -> String
+
+  def self.secure_compare: (String? a, String? b) -> bool
+
+  def self.deprecator: () -> ActiveSupport::Deprecation
+
+  class Getter
+    def initialize: (String name) -> void
+
+    # The constant named by the reference.
+    def get: () -> untyped
+  end
+
+  # One mapping per `devise_for` in the routes, e.g. `Devise.mappings[:user]`.
+  class Mapping
+    attr_reader singular: Symbol
+    attr_reader scoped_path: String
+    attr_reader path: String
+    attr_reader controllers: Hash[Symbol, String]
+    attr_reader path_names: Hash[Symbol, String]
+    attr_reader class_name: String
+    attr_reader sign_out_via: Symbol | Array[Symbol]
+    attr_reader format: bool?
+    attr_reader used_routes: Array[Symbol]
+    attr_reader used_helpers: Array[Symbol]
+    # A Rack application (Devise::FailureApp unless configured).
+    attr_reader failure_app: untyped
+    attr_reader router_name: Symbol?
+
+    alias name singular
+
+    # Raises RuntimeError when no mapping matches.
+    def self.find_scope!: (untyped obj) -> Symbol
+
+    def self.find_by_path!: (String path, ?Symbol path_type) -> Devise::Mapping
+
+    def self.add_module: (Symbol m) -> void
+
+    def initialize: (Symbol | String name, Hash[Symbol, untyped] options) -> void
+
+    def modules: () -> Array[Symbol]
+
+    # The model class.
+    def to: () -> untyped
+
+    def strategies: () -> Array[Symbol]
+
+    def no_input_strategies: () -> Array[Symbol]
+
+    def routes: () -> Array[Symbol]
+
+    def authenticatable?: () -> bool
+
+    def fullpath: () -> String
+
+    # Defined by `Devise::Mapping.add_module` for each module.
+    def database_authenticatable?: () -> bool
+
+    def rememberable?: () -> bool
+
+    def omniauthable?: () -> bool
+
+    def recoverable?: () -> bool
+
+    def registerable?: () -> bool
+
+    def validatable?: () -> bool
+
+    def confirmable?: () -> bool
+
+    def lockable?: () -> bool
+
+    def timeoutable?: () -> bool
+
+    def trackable?: () -> bool
+  end
+
+  class TokenGenerator
+    interface _KeyGenerator
+      def generate_key: (String salt) -> String
+    end
+
+    def initialize: (_KeyGenerator key_generator, ?String digest) -> void
+
+    # false for a blank value.
+    def digest: (untyped klass, Symbol column, untyped value) -> (String | false)
+
+    # [raw token, digested token]
+    def generate: (untyped klass, Symbol column) -> [String, String]
+  end
+
+  module Encryptor
+    def self.digest: (untyped klass, String password) -> String
+
+    def self.compare: (untyped klass, String? hashed_password, String? password) -> bool
+  end
+
+  module OmniAuth
+    class StrategyNotFound < NameError[untyped]
+      def initialize: (String strategy) -> void
+    end
+
+    class Config
+      # The OmniAuth strategy instance, set when the middleware is built.
+      attr_accessor strategy: untyped
+      attr_reader args: Array[untyped]
+      attr_reader options: Hash[Symbol, untyped]
+      attr_reader provider: Symbol
+      attr_reader strategy_name: Symbol | String
+
+      def initialize: (Symbol provider, Array[untyped] args) -> void
+
+      def strategy_class: () -> Class
+
+      def find_strategy: () -> Class?
+
+      # Raises Devise::OmniAuth::StrategyNotFound when there is no such strategy.
+      def autoload_strategy: () -> Class
+    end
+
+    # Included into controllers and views only when an OmniAuth provider is
+    # configured (`Devise.omniauth`).
+    module UrlHelpers
+      def omniauth_authorize_path: (untyped resource_or_scope, Symbol | String provider, *untyped args) -> String
+
+      def omniauth_authorize_url: (untyped resource_or_scope, Symbol | String provider, *untyped args) -> String
+
+      def omniauth_callback_path: (untyped resource_or_scope, Symbol | String provider, *untyped args) -> String
+
+      def omniauth_callback_url: (untyped resource_or_scope, Symbol | String provider, *untyped args) -> String
+    end
+  end
+
+  module Test
+    module ControllerHelpers
+      def sign_in: (untyped resource, ?scope: Symbol?) -> void
+
+      def sign_out: (untyped resource_or_scope) -> void
+    end
+
+    module IntegrationHelpers
+      def sign_in: (untyped resource, ?scope: Symbol?) -> void
+
+      def sign_out: (untyped resource_or_scope) -> void
+    end
+  end
+end
+
+module Devise
+  class ConfirmationsController < ::DeviseController
+  end
+
+  class OmniauthCallbacksController < ::DeviseController
+  end
+
+  class PasswordsController < ::DeviseController
+  end
+
+  class RegistrationsController < ::DeviseController
+  end
+
+  class SessionsController < ::DeviseController
+  end
+
+  class UnlocksController < ::DeviseController
+  end
+end
+
+# NOTE: `DeviseController` was not defined under the `Devise` module.
+# https://github.com/heartcombo/devise/blob/fec67f98f26fcd9a79072e4581b1bd40d0c7fa1d/app/controllers/devise_controller.rb#L4
+class DeviseController
+end
+
+module Devise
+  module Models
+    interface _DeviseClassMethod
+      def devise: (*(::Symbol | ::Hash[::Symbol, untyped])) -> void
+    end
+
+    class MissingAttribute < StandardError
+      def initialize: (Array[Symbol] attributes) -> void
+
+      def message: () -> String
+    end
+
+    # Raises Devise::Models::MissingAttribute when the model lacks a field
+    # its devise modules need.
+    def self.check_fields!: (Class klass) -> nil
+
+    def devise: (*(Symbol | Hash[Symbol, untyped]) modules) -> void
+
+    def devise_modules_hook!: () { () -> void } -> void
+
+    module Authenticatable
+      UNSAFE_ATTRIBUTES_FOR_SERIALIZATION: Array[Symbol]
+
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def valid_for_authentication?: () -> bool
+                                   | [T] () { () -> T } -> (T | bool)
+
+      def unauthenticated_message: () -> Symbol
+
+      def active_for_authentication?: () -> bool
+
+      def inactive_message: () -> Symbol
+
+      def authenticatable_salt: () -> String?
+
+      def serializable_hash: (?Hash[Symbol, untyped]? options) -> Hash[String, untyped]
+
+      def inspect: () -> String
+
+      module ClassMethods
+        attr_accessor authentication_keys: Array[Symbol] | Hash[Symbol, bool]
+        attr_accessor request_keys: Array[Symbol] | Hash[Symbol, bool]
+        attr_accessor strip_whitespace_keys: Array[Symbol]
+        attr_accessor case_insensitive_keys: Array[Symbol]
+        attr_accessor http_authenticatable: bool | Array[Symbol]
+        attr_accessor params_authenticatable: bool | Array[Symbol]
+        attr_accessor skip_session_storage: Array[Symbol]
+        attr_accessor http_authentication_key: Symbol?
+
+        # [record.to_key, record.authenticatable_salt]
+        def serialize_into_session: (untyped record) -> Array[untyped]
+
+        def serialize_from_session: (untyped key, untyped salt) -> untyped
+
+        def params_authenticatable?: (Symbol strategy) -> bool
+
+        def http_authenticatable?: (Symbol strategy) -> bool
+
+        def find_for_authentication: (Hash[untyped, untyped] tainted_conditions) -> untyped
+
+        def find_first_by_auth_conditions: (Hash[untyped, untyped] tainted_conditions, ?Hash[untyped, untyped] opts) -> untyped
+      end
+    end
+
+    module DatabaseAuthenticatable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def skip_email_changed_notification!: () -> void
+
+      def skip_password_change_notification!: () -> void
+
+      def password=: (String? new_password) -> String?
+
+      def valid_password?: (String? password) -> bool
+
+      def clean_up_passwords: () -> void
+
+      def update_with_password: (Hash[untyped, untyped] | ActionController::Parameters params) -> bool
+
+      def update_without_password: (Hash[untyped, untyped] | ActionController::Parameters params) -> bool
+
+      # The destroyed record, or false when the password is wrong.
+      def destroy_with_password: (String? current_password) -> (self | bool)
+
+      def after_database_authentication: () -> void
+
+      def authenticatable_salt: () -> String?
+
+      def send_email_changed_notification: () -> void
+
+      def send_password_change_notification: () -> void
+
+      module ClassMethods
+        attr_accessor pepper: String?
+        attr_accessor stretches: Integer
+        attr_accessor send_email_changed_notification: bool
+        attr_accessor send_password_change_notification: bool
+
+        def find_for_database_authentication: (Hash[untyped, untyped] conditions) -> untyped
+      end
+    end
+
+    module Omniauthable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      module ClassMethods
+        attr_accessor omniauth_providers: Array[Symbol]
+      end
+    end
+
+    module Confirmable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def confirm: (?ensure_valid: bool) -> bool
+                 | (Hash[Symbol, untyped] args) -> bool
+
+      def confirmed?: () -> bool
+
+      def pending_reconfirmation?: () -> bool
+
+      def send_confirmation_instructions: () -> void
+
+      def send_reconfirmation_instructions: () -> void
+
+      def resend_confirmation_instructions: () -> void
+
+      def active_for_authentication?: () -> bool?
+
+      def inactive_message: () -> Symbol
+
+      def skip_confirmation!: () -> void
+
+      def skip_confirmation_notification!: () -> void
+
+      def skip_reconfirmation!: () -> void
+
+      module ClassMethods
+        attr_accessor allow_unconfirmed_access_for: ActiveSupport::Duration?
+        attr_accessor confirmation_keys: Array[Symbol]
+        attr_accessor reconfirmable: bool
+        attr_accessor confirm_within: ActiveSupport::Duration?
+
+        def send_confirmation_instructions: (?Hash[untyped, untyped] | ActionController::Parameters attributes) -> untyped
+
+        def confirm_by_token: (String? confirmation_token) -> untyped
+
+        def find_by_unconfirmed_email_with_errors: (?Hash[untyped, untyped] | ActionController::Parameters attributes) -> untyped
+      end
+    end
+
+    module Recoverable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def reset_password: (String? new_password, String? new_password_confirmation) -> bool
+
+      # The raw reset password token.
+      def send_reset_password_instructions: () -> String
+
+      # nil when no reset was requested.
+      def reset_password_period_valid?: () -> bool?
+
+      module ClassMethods
+        attr_accessor reset_password_keys: Array[Symbol]
+        attr_accessor reset_password_within: ActiveSupport::Duration
+        attr_accessor sign_in_after_reset_password: bool
+
+        def with_reset_password_token: (String? token) -> untyped
+
+        def send_reset_password_instructions: (?Hash[untyped, untyped] | ActionController::Parameters attributes) -> untyped
+
+        def reset_password_by_token: (?Hash[untyped, untyped] | ActionController::Parameters attributes) -> untyped
+      end
+    end
+
+    module Registerable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      module ClassMethods
+        attr_accessor sign_in_after_change_password: bool
+
+        def new_with_session: (untyped params, untyped session) -> untyped
+      end
+    end
+
+    module Rememberable
+      attr_accessor remember_me: (bool | Integer | String)?
+
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def remember_me!: () -> void
+
+      def forget_me!: () -> void
+
+      def remember_expires_at: () -> (ActiveSupport::TimeWithZone | Time)
+
+      def extend_remember_period: () -> bool
+
+      # remember_token when the model has that column; nil after forget_me!.
+      def rememberable_value: () -> String?
+
+      def rememberable_options: () -> Hash[Symbol, untyped]
+
+      def after_remembered: () -> void
+
+      def remember_me?: (String? token, (String | Time | ActiveSupport::TimeWithZone)? generated_at) -> bool
+
+      module ClassMethods
+        attr_accessor remember_for: ActiveSupport::Duration
+        attr_accessor extend_remember_period: bool
+        attr_accessor rememberable_options: Hash[Symbol, untyped]
+        attr_accessor expire_all_remember_me_on_sign_out: bool
+
+        # [record.to_key, record.rememberable_value, generated_at]
+        def serialize_into_cookie: (untyped record) -> Array[untyped]
+
+        def serialize_from_cookie: (*untyped args) -> untyped
+      end
+    end
+
+    module Trackable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def update_tracked_fields: (ActionDispatch::Request request) -> void
+
+      # nil for a new record.
+      def update_tracked_fields!: (ActionDispatch::Request request) -> bool?
+    end
+
+    module Timeoutable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def timedout?: ((Time | ActiveSupport::TimeWithZone)? last_access) -> bool?
+
+      def timeout_in: () -> ActiveSupport::Duration?
+
+      module ClassMethods
+        attr_accessor timeout_in: ActiveSupport::Duration?
+      end
+    end
+
+    module Validatable
+      VALIDATIONS: Array[Symbol]
+
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      module ClassMethods
+        attr_accessor email_regexp: Regexp
+        attr_accessor password_length: Range[Integer]
+      end
+    end
+
+    module Lockable
+      def self.required_fields: (untyped klass) -> Array[Symbol]
+
+      def lock_strategy_enabled?: (Symbol strategy) -> bool
+
+      def unlock_strategy_enabled?: (Symbol strategy) -> bool
+
+      def lock_access!: (?send_instructions: bool) -> void
+                      | (Hash[Symbol, untyped] opts) -> void
+
+      def unlock_access!: () -> bool
+
+      # nil when there are no failed attempts to reset.
+      def reset_failed_attempts!: () -> bool?
+
+      def access_locked?: () -> bool
+
+      # The raw unlock token.
+      def send_unlock_instructions: () -> String
+
+      # false when the account is not locked.
+      def resend_unlock_instructions: () -> (String | false)
+
+      def active_for_authentication?: () -> bool?
+
+      def inactive_message: () -> Symbol
+
+      def valid_for_authentication?: () -> bool
+                                   | [T] () { () -> T } -> (T | bool)
+
+      def increment_failed_attempts: () -> void
+
+      def unauthenticated_message: () -> Symbol
+
+      module ClassMethods
+        BOTH_STRATEGIES: Array[Symbol]
+
+        attr_accessor maximum_attempts: Integer
+        attr_accessor lock_strategy: Symbol
+        attr_accessor unlock_strategy: Symbol
+        attr_accessor unlock_in: ActiveSupport::Duration
+        attr_accessor unlock_keys: Array[Symbol]
+        attr_accessor last_attempt_warning: bool
+
+        def send_unlock_instructions: (?Hash[untyped, untyped] | ActionController::Parameters attributes) -> untyped
+
+        def unlock_access_by_token: (String? unlock_token) -> untyped
+
+        def unlock_strategy_enabled?: (Symbol strategy) -> bool
+
+        def lock_strategy_enabled?: (Symbol strategy) -> bool
+      end
+    end
+  end
+end
+
+# NOTE: For type checking, we represent the `devise` class method from Devise::Models
+# being available to ActiveRecord models by extending the base class with the interface.
+# See: https://github.com/heartcombo/devise/blob/v5.0.4/lib/devise/models.rb#L79
+module ActiveRecord
+  class Base
+    extend Devise::Models::_DeviseClassMethod
+  end
+end
+
+module Devise
+  class MissingWarden < StandardError
+    def initialize: () -> void
+  end
+
+  class ParameterSanitizer
+    DEFAULT_PERMITTED_ATTRIBUTES: Hash[Symbol, Array[Symbol]]
+
+    def initialize: (untyped resource_class, Symbol | String resource_name, ActionController::Parameters params) -> void
+
+    def sanitize: (Symbol action) -> ActiveSupport::HashWithIndifferentAccess[String, untyped]
+
+    def permit: (Symbol action, ?keys: Array[Symbol | Hash[Symbol, untyped]]?, ?except: Array[Symbol]?) ?{ (ActionController::Parameters) -> untyped } -> void
+  end
+
+  module Controllers
+    module SignInOut
+      def signed_in?: (?(Symbol | String)? scope) -> bool
+
+      def sign_in: (untyped resource_or_scope, *untyped args, **untyped options) -> void
+
+      def bypass_sign_in: (untyped resource, ?scope: (Symbol | String)?) -> void
+
+      def sign_out: (?untyped resource_or_scope) -> bool
+
+      def sign_out_all_scopes: (?bool lock) -> bool
+    end
+
+    module StoreLocation
+      def stored_location_for: (untyped resource_or_scope) -> String?
+
+      def store_location_for: (untyped resource_or_scope, String? location) -> String?
+    end
+
+    # Remember-me cookies, e.g. `remember_me(user)` in an OmniAuth callback.
+    module Rememberable
+      def self.cookie_values: () -> Hash[Symbol, untyped]
+
+      def remember_me_is_active?: (untyped resource) -> bool
+
+      def remember_me: (untyped resource) -> void
+
+      def forget_me: (untyped resource) -> void
+    end
+
+    module ScopedViews
+      module ClassMethods
+        def scoped_views?: () -> bool
+
+        def scoped_views=: (bool value) -> bool
+      end
+    end
+
+    class Responder < ActionController::Responder
+    end
+
+    module Helpers
+      include SignInOut
+      include StoreLocation
+
+      module ClassMethods
+        def devise_group: (Symbol | String group_name, contains: Array[Symbol]) -> void
+                        | (Symbol | String group_name, Hash[Symbol, untyped] opts) -> void
+
+        def log_process_action: (untyped payload) -> untyped
+      end
+
+      # Raises Devise::MissingWarden when the Warden middleware did not run.
+      def warden: () -> Warden::Proxy
+
+      def devise_controller?: () -> bool
+
+      def devise_parameter_sanitizer: () -> Devise::ParameterSanitizer
+
+      def allow_params_authentication!: () -> void
+
+      def signed_in_root_path: (untyped resource_or_scope) -> String
+
+      def after_sign_in_path_for: (untyped resource_or_scope) -> String
+
+      def after_sign_out_path_for: (untyped resource_or_scope) -> String
+
+      def sign_in_and_redirect: (untyped resource_or_scope, *untyped args, **untyped options) -> void
+
+      def sign_out_and_redirect: (untyped resource_or_scope) -> void
+
+      def handle_unverified_request: () -> void
+
+      def request_format: () -> (Symbol | String)?
+
+      def is_navigational_format?: () -> bool
+
+      def is_flashing_format?: () -> bool
+    end
+
+    # Proxies to the scoped devise routes, generated from `Devise::URL_HELPERS`,
+    # e.g. `new_session_path(:user)` calls `new_user_session_path`.
+    # See: https://github.com/heartcombo/devise/blob/v5.0.4/lib/devise/controllers/url_helpers.rb
+    module UrlHelpers
+      def session_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def session_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_session_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_session_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def destroy_session_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def destroy_session_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def password_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def password_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_password_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_password_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def edit_password_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def edit_password_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def registration_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def registration_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_registration_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_registration_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def edit_registration_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def edit_registration_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def cancel_registration_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def cancel_registration_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def confirmation_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def confirmation_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_confirmation_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_confirmation_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def unlock_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def unlock_url: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_unlock_path: (untyped resource_or_scope, *untyped args) -> String
+
+      def new_unlock_url: (untyped resource_or_scope, *untyped args) -> String
+    end
+  end
+end
+
+# NOTE: Devise includes its controller helpers into every controller through
+# `ActiveSupport.on_load(:action_controller)`, which runs for both
+# `ActionController::Base` and `ActionController::API`, and its URL helpers
+# into views through `ActiveSupport.on_load(:action_view)`.
+# See: https://github.com/heartcombo/devise/blob/v5.0.4/lib/devise/rails.rb#L24-L26
+# See: https://github.com/heartcombo/devise/blob/v5.0.4/lib/devise.rb#L467-L476
+module ActionController
+  class Base
+    include Devise::Controllers::Helpers
+    include Devise::Controllers::UrlHelpers
+    extend Devise::Controllers::Helpers::ClassMethods
+  end
+
+  class API
+    include Devise::Controllers::Helpers
+    include Devise::Controllers::UrlHelpers
+    extend Devise::Controllers::Helpers::ClassMethods
+  end
+end
+
+module ActionView
+  class Base
+    include Devise::Controllers::UrlHelpers
+  end
+end
+
+# Routing helpers Devise adds to `config/routes.rb`.
+module ActionDispatch
+  module Routing
+    class Mapper
+      # Raises RuntimeError when `Devise.secret_key` is not set.
+      def devise_for: (*(Symbol | String) resources,
+                       ?class_name: String,
+                       ?controllers: Hash[Symbol, String | Symbol],
+                       ?path: String | Symbol,
+                       ?path_names: Hash[Symbol, String],
+                       ?path_prefix: String,
+                       ?singular: Symbol | String,
+                       ?skip: Symbol | Array[Symbol],
+                       ?only: Symbol | Array[Symbol],
+                       ?skip_helpers: bool | Symbol | Array[Symbol],
+                       ?format: bool,
+                       ?constraints: Hash[Symbol, untyped],
+                       ?defaults: Hash[Symbol, untyped],
+                       ?sign_out_via: Symbol | Array[Symbol],
+                       ?failure_app: untyped,
+                       ?module: String | Symbol,
+                       ?as: String | Symbol,
+                       ?router_name: Symbol) -> Array[Symbol]
+
+      # The optional block gets the signed in resource and decides whether the
+      # routes match.
+      def authenticate: (?Symbol? scope, ?(^(untyped resource) -> boolish)? block) { () -> void } -> self
+
+      def authenticated: (?Symbol? scope, ?(^(untyped resource) -> boolish)? block) { () -> void } -> self
+
+      def unauthenticated: (?Symbol? scope) { () -> void } -> self
+
+      def devise_scope: (Symbol scope) { () -> void } -> self
+
+      alias as devise_scope
+    end
+  end
+end
