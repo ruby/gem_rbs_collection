@@ -1,0 +1,243 @@
+# General plist error. All exceptions the gem raises itself derive from it.
+class CFPlistError < StandardError
+end
+
+class CFFormatError < CFPlistError
+end
+
+class CFTypeError < CFPlistError
+end
+
+module CFPropertyList
+  # The node builder an XML backend (libxml, nokogiri or REXML) passes to
+  # CFType#to_xml. Nodes are the backend's own objects.
+  interface _XMLParser
+    def new_node: (String name) -> untyped
+    def new_text: (String val) -> untyped
+    def append_node: (untyped parent, untyped child) -> untyped
+  end
+
+  # Builds the CFType hierarchy for a Ruby value. Raises CFTypeError for
+  # objects it cannot convert, unless options[:convert_unknown_to_string]
+  # or options[:converter_method] says how to.
+  def self?.guess: (untyped object, ?Hash[Symbol, untyped] options) -> CFType
+
+  # Converts a CFType hierarchy back to Ruby values (String, Integer, Float,
+  # Time, bool, Blob, Array, Hash). Returns nil for nil.
+  def self?.native_types: (CFType? object, ?boolish keys_as_symbols) -> untyped
+
+  # A String that guess turns into CFData instead of CFString.
+  class Blob < String
+  end
+
+  class CFType
+    attr_accessor value: untyped
+
+    def initialize: (?untyped value) -> void
+
+    # The base class returns nil; the subclasses return the backend's node.
+    def to_xml: (_XMLParser parser) -> untyped
+
+    # Adds the value to the object table of a binary plist being written
+    # and returns its index (nil for the base class).
+    def to_binary: (Binary bplist) -> Integer?
+
+    def to_plain: (untyped plist) -> String?
+  end
+
+  class CFString < CFType
+    # The binary writer also builds CFStrings from raw dictionary keys (an
+    # Integer key, for example), which it converts with to_s.
+    attr_accessor value: String?
+
+    def initialize: (?_ToS? value) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFInteger < CFType
+    attr_accessor value: Integer
+
+    def initialize: (Integer value) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFReal < CFType
+    # Float when read from a plist; guess also stores BigDecimal values.
+    attr_accessor value: Numeric
+
+    def initialize: (Numeric value) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFDate < CFType
+    TIMESTAMP_APPLE: Integer
+    TIMESTAMP_UNIX: Integer
+    DATE_DIFF_APPLE_UNIX: Integer
+
+    def self.date_string: (Time val) -> String
+
+    def self.parse_date: (String val) -> Time
+
+    attr_accessor value: Time
+
+    # nil means now; a number is a timestamp in +format+.
+    def initialize: (?(Time | Date | Numeric)? value, ?Integer format) -> void
+
+    def set_value: (Numeric value, ?Integer format) -> Time
+
+    def get_value: () -> Integer
+                 | (Integer format) -> (Integer | Float)
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFBoolean < CFType
+    attr_accessor value: bool
+
+    def initialize: (bool value) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFData < CFType
+    DATA_BASE64: Integer
+    DATA_RAW: Integer
+
+    # The Base64 text; nil for raw data until encoded_value has run.
+    attr_accessor value: String?
+
+    def initialize: (?String? value, ?Integer format) -> void
+
+    def encoded_value: () -> String
+
+    def decoded_value: () -> String
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFArray < CFType
+    attr_accessor value: Array[CFType]
+
+    def initialize: (?Array[CFType] val) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  class CFDictionary < CFType
+    # Keys are written with to_s: CFPropertyList.guess turns only Symbol
+    # keys into Strings and keeps the others.
+    attr_accessor value: Hash[untyped, CFType]
+
+    def initialize: (?Hash[untyped, CFType] value) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  # The XML parsers make any one-key {"CF$UID" => x} dict a CFUid without
+  # checking x, so a malformed plist can give it a non-Integer value.
+  class CFUid < CFType
+    attr_accessor value: Integer
+
+    def initialize: (Integer value) -> void
+
+    def to_xml: (_XMLParser parser) -> untyped
+
+    def to_binary: (Binary bplist) -> Integer
+
+    def to_plain: (untyped plist) -> String
+  end
+
+  # The binary plist reader and writer; List uses it internally.
+  class Binary
+  end
+
+  class List
+    FORMAT_BINARY: Integer
+    FORMAT_XML: Integer
+    FORMAT_PLAIN: Integer
+    FORMAT_AUTO: Integer
+
+    # Whatever was passed as :file or to filename=, a Pathname included.
+    attr_accessor filename: (String | _ToPath)?
+
+    attr_accessor format: Integer
+
+    # nil until a plist is loaded or a value is assigned.
+    attr_accessor value: CFType?
+
+    attr_accessor formatted: boolish
+
+    def initialize: (?file: (String | _ToPath)?, ?data: String?, ?format: Integer?, ?formatted: boolish) -> void
+                  | (Hash[Symbol, untyped] opts) -> void
+
+    def load: (?(String | _ToPath)? file, ?Integer? format) -> nil
+
+    def load_xml: (?(String | _ToPath)? filename) -> nil
+
+    def load_binary: (?(String | _ToPath)? filename) -> nil
+
+    def load_plain: (?(String | _ToPath)? filename) -> nil
+
+    # Returns the loaded value; nil for a format that is not one of the
+    # FORMAT_* constants.
+    def load_str: (?String? str, ?Integer? format) -> CFType?
+
+    def load_xml_str: (?String? str) -> CFType?
+
+    def load_binary_str: (?String? str) -> CFType?
+
+    def load_plain_str: (?String? str) -> CFType?
+
+    # Returns the number of bytes written.
+    def save: (?(String | _ToPath)? file, ?Integer? format, ?Hash[Symbol, untyped] opts) -> Integer
+
+    def to_str: (?Integer format, ?Hash[Symbol, untyped] opts) -> String
+  end
+end
+
+class Array[unchecked out Elem]
+  def to_plist: (?Hash[Symbol, untyped] options) -> String
+end
+
+class Enumerator[unchecked out E, out R = void]
+  def to_plist: (?Hash[Symbol, untyped] options) -> String
+end
+
+class Hash[unchecked out K, unchecked out V]
+  def to_plist: (?Hash[Symbol, untyped] options) -> String
+end
