@@ -1,0 +1,160 @@
+# `require 'colored2'` decorates String (through colored2/strings).
+# colored2/numbers and colored2/object decorate Integer, Float and Object
+# only when required explicitly, so their methods are not declared here.
+module Colored2
+  COLORS: Hash[Symbol, Integer]
+
+  EFFECTS: Hash[Symbol, Integer]
+
+  # Defined in colored2/version, which `require 'colored2'` does not load.
+  VERSION: String
+
+  # Adds the color and effect methods to `a_class` (by including Colored2).
+  def self.decorate: [T < Module] (T a_class) -> T
+
+  def self.enable!: () -> bool
+
+  def self.disable!: () -> bool
+
+  def self.background_next!: () -> bool
+
+  def self.foreground_next!: () -> bool
+
+  def self.background_next?: () -> bool
+
+  class Code
+    attr_accessor name: Symbol | String | nil
+
+    # nil when the name is nil.
+    attr_accessor escape: Integer?
+
+    # Raises ArgumentError for a name that is not in #codes.
+    def initialize: (Symbol | String | nil name) -> void
+
+    def value: (?Integer? shift) -> String
+
+    def to_s: () -> String
+  end
+
+  class Effect < Code
+    def codes: () -> Hash[Symbol, Integer]
+  end
+
+  class TextColor < Code
+    def codes: () -> Hash[Symbol, Integer]
+  end
+
+  class BackgroundColor < TextColor
+    def value: () -> String
+  end
+
+  class AsciiDecorator
+    def self.enable!: () -> bool
+
+    def self.enabled?: () -> bool
+
+    def self.disable!: () -> bool
+
+    def self.background_next!: () -> bool
+
+    def self.foreground_next!: () -> bool
+
+    def self.background_next?: () -> bool
+
+    attr_accessor string: String
+
+    attr_accessor my_class: singleton(AsciiDecorator)
+
+    def initialize: (_ToS a_string) -> void
+
+    def enable!: () -> bool
+
+    def disable!: () -> bool
+
+    # Options: :foreground, :background and :effect name a color or
+    # effect (Symbol or String; nil for none), :beginning and :end are
+    # :on or :off. Returns the string unchanged while colors are disabled.
+    def decorate: (?Hash[Symbol, untyped] options) -> String
+
+    def un_decorate: () -> String
+  end
+end
+
+class String
+  include Colored2
+
+  # A color or effect method colors the receiver; its bang form opens the
+  # color for what follows instead. The argument and the block's value are
+  # appended in the same color. While colors are disabled, the receiver
+  # itself is returned with them appended in place.
+  def black: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def black!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def red: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def red!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def green: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def green!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def yellow: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def yellow!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def blue: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def blue!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def magenta: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def magenta!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def cyan: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def cyan!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def white: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def white!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def no_color: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def no_color!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def bold: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def bold!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def dark: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def dark!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def italic: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def italic!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def underlined: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def underlined!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def reversed: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def reversed!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def plain: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def plain!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def normal: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  def normal!: (?_ToS? string) ?{ () -> _ToS } -> String
+
+  # Makes the next color method set the background color.
+  def on: () -> self
+
+  def to_eol: () -> String
+
+  def to_bol: () -> String
+end
