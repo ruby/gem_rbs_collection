@@ -1,0 +1,39 @@
+module Trailblazer
+  # Wraps `value` with Option.build.
+  def self.Option: (untyped value) -> Trailblazer::Option::evaluator
+
+  # Turns a Symbol (an instance method of `exec_context`), a Proc (run with
+  # `exec_context` as self) or any other callable into a lambda that runs it
+  # when called.
+  class Option
+    VERSION: String
+
+    # The lambda returned by Option.build. It forwards its positional
+    # arguments and a block to the wrapped value, and `keyword_arguments`
+    # as keyword arguments. `exec_context` is required for a Symbol or a
+    # Proc (RuntimeError "No :exec_context given." otherwise) and ignored
+    # for a callable. Other keywords are ignored.
+    type evaluator = ^(*untyped args, ?exec_context: untyped, ?keyword_arguments: hash[Symbol, untyped], ?signal: interned, **untyped) ?{ (?) -> untyped } -> untyped
+
+    # Calls `value.public_send(signal, *args, **keyword_arguments, &block)`
+    # and returns its result. Other keywords are ignored. Subclasses
+    # override it to change how the value is called.
+    def self.call!: (untyped value, *untyped args, ?signal: interned, ?keyword_arguments: hash[Symbol, untyped], **untyped) ?{ (?) -> untyped } -> untyped
+
+    # Calls the value itself with call!.
+    def self.evaluate_callable: (untyped value, *untyped args, **untyped options) ?{ (?) -> untyped } -> untyped
+
+    # Runs `value` as a block of `exec_context.public_send(signal, ...)`
+    # (instance_exec by default). A block given to it is ignored.
+    # `exec_context` is required: its default raises "No :exec_context given."
+    def self.evaluate_proc: (^(?) -> untyped value, *untyped args, ?signal: interned, ?exec_context: untyped, **untyped options) ?{ (?) -> untyped } -> untyped
+
+    # Calls `exec_context.method(value)` with call!.
+    # `exec_context` is required: its default raises "No :exec_context given."
+    def self.evaluate_method: (interned value, *untyped args, ?exec_context: untyped, **untyped options) ?{ (?) -> untyped } -> untyped
+
+    # A Symbol is evaluated with evaluate_method, a Proc with
+    # evaluate_proc, anything else with evaluate_callable.
+    def self.build: (untyped value) -> evaluator
+  end
+end
