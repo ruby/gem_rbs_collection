@@ -207,7 +207,7 @@ module Temple
     end
 
     # Class methods of Temple::Templates::Tilt and Temple::Templates::Rails.
-    module Template
+    module Template : Class
       include ClassOptions
 
       # Compiles the code with the engine in `options[:engine]`.
@@ -223,6 +223,8 @@ module Temple
       type rule = Rule | Symbol | Class | bool | nil | Array[untyped]
 
       class Rule
+        def initialize: (GrammarDSL grammar) -> void
+
         def match?: (untyped exp) -> bool
 
         alias === match?
@@ -233,12 +235,16 @@ module Temple
       end
 
       class Or < Rule
+        def initialize: (GrammarDSL grammar, *rule children) -> void
+
         def <<: (rule rule) -> self
 
         alias | <<
       end
 
       class Root < Or
+        def initialize: (GrammarDSL grammar, Symbol | String name) -> void
+
         def validate!: (untyped exp) -> nil
       end
 
