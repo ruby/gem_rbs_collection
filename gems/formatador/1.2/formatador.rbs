@@ -1,0 +1,102 @@
+# Formats terminal output: `[red]...[/]` style markup, indentation, tables
+# and progress bars.
+#
+# The class methods create a Formatador per thread
+# (`Thread.current[:formatador]`) and forward to it.
+class Formatador
+  VERSION: String
+
+  # Markup names (`:red`, `:_red_` for the background, `:/` to reset, ...)
+  # mapped to ANSI SGR codes.
+  STYLES: Hash[Symbol, String]
+
+  # Matches `[style]` markup for the names in STYLES.
+  PARSE_REGEX: Regexp
+
+  # Matches `[indent]`.
+  INDENT_REGEX: Regexp
+
+  def self.display: (?_ToS string) -> nil
+
+  def self.display_line: (?_ToS string) -> nil
+
+  def self.display_lines: (?Array[_ToS] | String lines) -> nil
+
+  # Only numeric_rjust: (boolish) is read; other keywords are ignored.
+  def self.display_table: (Array[Hash[untyped, untyped]] hashes, ?Array[untyped]? keys, **untyped options) ?{ (untyped, untyped) -> Integer } -> nil
+
+  # Only numeric_rjust: (boolish) is read; other keywords are ignored.
+  def self.display_compact_table: (Array[Hash[untyped, untyped] | Symbol] hashes, ?Array[untyped]? keys, **untyped options) ?{ (untyped, untyped) -> Integer } -> nil
+
+  def self.indent: [T] () { () -> T } -> T
+
+  def self.parse: (String string) -> String
+
+  def self.redisplay: (?_ToS string, ?Integer width) -> nil
+
+  def self.redisplay_line: (?_ToS string, ?Integer width) -> nil
+
+  def self.redisplay_progressbar: (Numeric current, Numeric total, ?Hash[Symbol, untyped] options) -> nil
+
+  def self.new_line: () -> nil
+
+  def self.set_title: (_ToS title) -> nil
+
+  def initialize: () -> void
+
+  # Prints the string after `parse("[indent]" + string)`.
+  def display: (?_ToS string) -> nil
+
+  def display_line: (?_ToS string) -> nil
+
+  # Prints each element of `[*lines]` on its own line.
+  def display_lines: (?Array[_ToS] | String lines) -> nil
+
+  # Rows are Hashes; `keys` picks and orders the columns (a key such as
+  # `:"meal.drink"` reads a nested Hash). The block sorts the headers.
+  # Only numeric_rjust: (boolish) is read; other keywords are ignored.
+  def display_table: (Array[Hash[untyped, untyped]] hashes, ?Array[untyped]? keys, **untyped options) ?{ (untyped, untyped) -> Integer } -> nil
+
+  # Like display_table, with a separator line only where a row is `:split`.
+  # Only numeric_rjust: (boolish) is read; other keywords are ignored.
+  def display_compact_table: (Array[Hash[untyped, untyped] | Symbol] hashes, ?Array[untyped]? keys, **untyped options) ?{ (untyped, untyped) -> Integer } -> nil
+
+  # Replaces markup with ANSI escapes when $stdout is a TTY (or on GitHub
+  # Actions), and strips it otherwise.
+  def parse: (String string) -> String
+
+  # Runs the block with one more level of indentation and returns its value.
+  def indent: [T] () { () -> T } -> T
+
+  def indentation: () -> String
+
+  def redisplay: (?_ToS string, ?Integer width) -> nil
+
+  def redisplay_line: (?_ToS string, ?Integer width) -> nil
+
+  # Options: :color, :width (Integer), :new_line, :label and :started_at
+  # (a Time).
+  def redisplay_progressbar: (Numeric current, Numeric total, ?Hash[Symbol, untyped] options) -> nil
+
+  def new_line: () -> nil
+
+  def set_title: (_ToS title) -> nil
+
+  # Removes markup and replaces `[indent]` with the indentation.
+  def strip: (String string) -> String
+
+  class ProgressBar
+    attr_accessor current: Integer
+
+    attr_accessor total: Integer
+
+    # Passed to Formatador.redisplay_progressbar on each increment.
+    attr_accessor opts: Hash[Symbol, untyped]
+
+    # `opts[:start]` (removed from opts) is the starting value. The block is
+    # called with the bar when it completes.
+    def initialize: (_ToI total, ?Hash[Symbol, untyped] opts) ?{ (self bar) -> void } -> void
+
+    def increment: (?_ToI increment) -> nil
+  end
+end
