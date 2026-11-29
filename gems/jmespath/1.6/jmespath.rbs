@@ -8,7 +8,10 @@ module JMESPath
   # JSON file, and an IO or StringIO is read and parsed as JSON.
   #
   # Raises JMESPath::Errors::SyntaxError for an invalid expression.
-  def self.search: (String expression, untyped data, ?Hash[Symbol, untyped] runtime_options) -> untyped
+  #
+  # The options are those of Runtime.new, as keywords or as a Hash.
+  def self.search: (String expression, untyped data, ?cache_expressions: bool, ?disable_visit_errors: bool, ?parser: Parser | CachingParser, ?lexer: untyped) -> untyped
+                 | (String expression, untyped data, Hash[Symbol, untyped] runtime_options) -> untyped
 
   # Reads and parses the JSON file at `path`.
   def self.load_json: (path path) -> untyped
@@ -20,7 +23,9 @@ module JMESPath
     # - `disable_visit_errors` (bool, default false): when true, unexpected
     #   data during evaluation returns nil instead of raising.
     # - `parser` (Parser or CachingParser): the parser to use.
-    def initialize: (?Hash[Symbol, untyped] options) -> void
+    # - `lexer`: passed on to the Parser (JMESPath::Lexer, internal).
+    def initialize: (?cache_expressions: bool, ?disable_visit_errors: bool, ?parser: Parser | CachingParser, ?lexer: untyped) -> void
+                  | (Hash[Symbol, untyped] options) -> void
 
     attr_reader parser: Parser | CachingParser
 
@@ -28,14 +33,23 @@ module JMESPath
   end
 
   class Parser
-    def initialize: (?Hash[Symbol, untyped] options) -> void
+    # Options:
+    # - `disable_visit_errors` (bool): passed on to the function nodes.
+    # - `lexer`: the lexer to use (JMESPath::Lexer, internal).
+    def initialize: (?disable_visit_errors: bool, ?lexer: untyped) -> void
+                  | (Hash[Symbol, untyped] options) -> void
 
     # Returns the parsed expression tree.
     def parse: (String expression) -> untyped
   end
 
   class CachingParser
-    def initialize: (?Hash[Symbol, untyped] options) -> void
+    # Options:
+    # - `parser` (Parser or CachingParser): the parser whose results are
+    #   cached; without it a Parser is built from the other options.
+    # - `disable_visit_errors`, `lexer`: passed on to that Parser.
+    def initialize: (?parser: Parser | CachingParser, ?disable_visit_errors: bool, ?lexer: untyped) -> void
+                  | (Hash[Symbol, untyped] options) -> void
 
     # Returns the parsed expression tree, cached by expression.
     def parse: (String expression) -> untyped
