@@ -1,0 +1,21 @@
+module Faraday
+  class Adapter
+    # Sends requests to a Rack app in-process, through rack-test.
+    class Rack < Faraday::Adapter
+      # Request headers that are not prefixed with "HTTP_" in the Rack env.
+      SPECIAL_HEADERS: Array[String]
+
+      # `faraday_app` is passed on to Faraday::Adapter#initialize, which
+      # ignores it (RackBuilder builds adapters with nil).
+      def initialize: (untyped faraday_app, ::Rack::_Application rack_app) -> void
+
+      # Raises Faraday::TimeoutError when the request's open or read timeout
+      # expires.
+      def call: (Faraday::Env env) -> Faraday::Response
+    end
+  end
+
+  module Rack
+    VERSION: String
+  end
+end
