@@ -25,10 +25,12 @@ module Trailblazer
 
     # Runs `value` as a block of `exec_context.public_send(signal, ...)`
     # (instance_exec by default). A block given to it is ignored.
-    def self.evaluate_proc: (^(?) -> untyped value, *untyped args, ?signal: interned, exec_context: untyped, **untyped options) ?{ (?) -> untyped } -> untyped
+    # `exec_context` is required: its default raises "No :exec_context given."
+    def self.evaluate_proc: (^(?) -> untyped value, *untyped args, ?signal: interned, ?exec_context: untyped, **untyped options) ?{ (?) -> untyped } -> untyped
 
     # Calls `exec_context.method(value)` with call!.
-    def self.evaluate_method: (interned value, *untyped args, exec_context: untyped, **untyped options) ?{ (?) -> untyped } -> untyped
+    # `exec_context` is required: its default raises "No :exec_context given."
+    def self.evaluate_method: (interned value, *untyped args, ?exec_context: untyped, **untyped options) ?{ (?) -> untyped } -> untyped
 
     # A Symbol is evaluated with evaluate_method, a Proc with
     # evaluate_proc, anything else with evaluate_callable.
