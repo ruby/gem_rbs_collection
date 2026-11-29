@@ -1,0 +1,46 @@
+module Sidekiq
+  class RedisClientAdapter
+    class BaseError = RedisClient::Error
+
+    class CommandError = RedisClient::CommandError
+
+    DEPRECATED_COMMANDS: Set[Symbol]
+
+    # Redis commands Sidekiq adds to the connection. Any other command goes
+    # through method_missing to #call.
+    module CompatMethods
+      def info: () -> Hash[String, String]
+
+      def evalsha: (String sha, Array[untyped] keys, Array[untyped] argv) -> untyped
+
+      USED_COMMANDS: Array[String]
+    end
+
+    # A RedisClient::Decorator::Client subclass (redis-client's RBS does not
+    # declare the decorator, so it is not named as the superclass here).
+    class CompatClient
+      include CompatMethods
+
+      def call: (*untyped command, **untyped kwargs) ?{ (untyped reply) -> untyped } -> untyped
+
+      def close: () -> void
+
+      def config: () -> (RedisClient::Config | RedisClient::SentinelConfig)
+
+      # With watch:, nil when a watched key changed and the transaction was
+      # aborted.
+      def multi: (?watch: nil) { (untyped transaction) -> void } -> Array[untyped]
+               | (watch: Array[String]) { (untyped transaction) -> void } -> Array[untyped]?
+
+      def pipelined: (?exception: bool) { (untyped pipeline) -> void } -> Array[untyped]
+    end
+
+    def new_client: () -> CompatClient
+
+    private
+
+    def client_opts: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+    def initialize: (Hash[Symbol, untyped] options) -> void
+  end
+end

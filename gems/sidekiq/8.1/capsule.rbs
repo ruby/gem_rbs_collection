@@ -1,0 +1,55 @@
+module Sidekiq
+  class Capsule
+    include Sidekiq::Component
+    extend Forwardable
+
+    attr_reader name: String
+    attr_reader queues: Array[String]
+    attr_accessor concurrency: Integer
+    attr_reader mode: Symbol
+    attr_reader weights: Hash[String, Integer]
+
+    def []: (Symbol) -> untyped
+
+    def []=: (Symbol key, untyped value) -> untyped
+
+    def has_key?: (Symbol) -> bool
+
+    def key?: (Symbol) -> bool
+
+    def dig: (Symbol key, *untyped keys) -> untyped
+
+    def fetch: (Symbol key, ?untyped default) ?{ (Symbol key) -> untyped } -> untyped
+
+    def merge!: (Hash[Symbol, untyped] other) ?{ (Symbol key, untyped oldval, untyped newval) -> void } -> Hash[Symbol, untyped]
+
+    def thread_priority: () -> Integer?
+
+    def client_middleware: () ?{ (Middleware::Chain chain) -> void } -> Middleware::Chain
+
+    def fetcher: () -> untyped
+
+    def local_redis_pool: () -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+    def logger: () -> ::Logger
+
+    def lookup: (String | Symbol name) -> untyped
+
+    # "name" or "name,weight" strings, or [name, weight] pairs.
+    def queues=: (String | Array[String | Array[untyped]] val) -> void
+
+    def redis: [T] () { (RedisClientAdapter::CompatClient conn) -> T } -> T
+
+    def redis_pool: () -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+    def server_middleware: () ?{ (Middleware::Chain chain) -> void } -> Middleware::Chain
+
+    def stop: () -> void
+
+    def to_h: () -> Hash[Symbol, untyped]
+
+    private
+
+    def initialize: (String name, Config config) -> void
+  end
+end

@@ -1,0 +1,91 @@
+module Sidekiq
+  module Job
+    def self.included: (untyped base) -> void
+
+    # Sidekiq sets the job ID before #perform runs.
+    attr_reader jid: String
+
+    def jid=: (String? jid) -> String?
+
+    def logger: () -> ::Logger
+
+    # Whether the process running this job is shutting down (nil outside of a Sidekiq process).
+    def interrupted?: () -> bool?
+
+    module ClassMethods
+      # Client, or the client_class job option (TransactionAwareClient after Sidekiq.transactional_push!).
+      def build_client: () -> (Client | TransactionAwareClient)
+
+      def client_push: (Hash[String, untyped] item) -> String?
+
+      def perform_async: (*untyped args) -> String?
+
+      alias perform_at perform_in
+
+      # +at+ is a timestamp (or seconds from now) for every job, or one per job.
+      def perform_bulk: (Array[Array[untyped]] | Enumerator::Lazy[Array[untyped], untyped] args, ?batch_size: Integer, ?at: Numeric | Array[Numeric], ?spread_interval: Numeric) -> Array[String?]
+
+      def perform_in: (Client::interval interval, *untyped args) -> String?
+
+      # true when the job ran, nil when a middleware stopped it.
+      def perform_inline: (*untyped args) -> bool?
+
+      alias perform_sync perform_inline
+
+      def queue_as: (string | Symbol q) -> void
+
+      def set: (Hash[Symbol | string, untyped] options) -> Setter
+
+      def sidekiq_options: (?Hash[Symbol | string, untyped] opts) -> void
+    end
+
+    module Options
+      def self.included: (untyped base) -> void
+
+      module ClassMethods
+        def get_sidekiq_options: () -> Hash[String, untyped]
+
+        def sidekiq_class_attribute: (*Symbol | String attrs) -> void
+
+        def sidekiq_options: (?Hash[Symbol | string, untyped] opts) -> void
+
+        # The block may return :discard to skip the Dead set.
+        def sidekiq_retries_exhausted: () { (Hash[String, untyped] job, Exception ex) -> void } -> void
+
+        # The block returns the delay in seconds (anything with #to_i), or
+        # :discard, :kill or :default; nil (or anything else) uses the default delay.
+        def sidekiq_retry_in: () { (Integer count, Exception ex, Hash[String, untyped] job) -> (_ToI | Symbol)? } -> void
+
+        ACCESSOR_MUTEX: ::Thread::Mutex
+      end
+    end
+
+    class Setter
+      include Sidekiq::JobUtil
+
+      # Returns the job ID (nil when a middleware stopped the push), or, with
+      # the "sync" option, what perform_inline returns.
+      def perform_async: (*untyped args) -> (String | bool)?
+
+      alias perform_at perform_in
+
+      def perform_bulk: (Array[Array[untyped]] | Enumerator::Lazy[Array[untyped], untyped] args, ?batch_size: Integer, ?at: Numeric | Array[Numeric], ?spread_interval: Numeric) -> Array[String?]
+
+      def perform_in: (Client::interval interval, *untyped args) -> (String | bool)?
+
+      def perform_inline: (*untyped args) -> bool?
+
+      alias perform_sync perform_inline
+
+      def set: (Hash[Symbol | string, untyped] options) -> self
+
+      private
+
+      def at: (_ToF interval) -> self
+
+      def initialize: (Class klass, Hash[Symbol | string, untyped] opts) -> void
+    end
+  end
+
+  module Worker = Job
+end

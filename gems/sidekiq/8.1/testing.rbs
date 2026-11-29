@@ -1,0 +1,74 @@
+# The testing API, loaded by Sidekiq.testing! (or the deprecated
+# require "sidekiq/testing").
+module Sidekiq
+  class Testing
+    class TestModeAlreadySetError < RuntimeError
+    end
+
+    # Without a block these set the global mode and return it; with a block
+    # the mode applies to the current thread for the block only (nesting
+    # raises TestModeAlreadySetError).
+    def self.disable!: () -> Symbol
+                     | [T] () { () -> T } -> T
+
+    def self.fake!: () -> Symbol
+                  | [T] () { () -> T } -> T
+
+    def self.inline!: () -> Symbol
+                    | [T] () { () -> T } -> T
+
+    def self.enabled?: () -> bool
+
+    def self.disabled?: () -> bool
+
+    def self.fake?: () -> bool
+
+    def self.inline?: () -> bool
+
+    def self.server_middleware: () ?{ (Middleware::Chain chain) -> void } -> Middleware::Chain
+  end
+
+  class EmptyQueueError < RuntimeError
+  end
+
+  module Queues
+    def self.[]: (String queue) -> Array[Hash[String, untyped]]
+
+    def self.push: (String queue, String klass, Hash[String, untyped] job) -> Array[Hash[String, untyped]]
+
+    def self.jobs_by_queue: () -> Hash[String, Array[Hash[String, untyped]]]
+
+    def self.jobs_by_class: () -> Hash[String, Array[Hash[String, untyped]]]
+
+    def self.jobs_by_worker: () -> Hash[String, Array[Hash[String, untyped]]]
+
+    def self.delete_for: (String jid, String | Symbol queue, String klass) -> Array[Hash[String, untyped]]
+
+    def self.clear_for: (String | Symbol queue, String klass) -> Array[Hash[String, untyped]]
+
+    def self.clear_all: () -> Hash[String, Array[Hash[String, untyped]]]
+  end
+
+  module Job
+    def self.clear_all: () -> Hash[String, Array[Hash[String, untyped]]]
+
+    def self.drain_all: () -> void
+
+    module ClassMethods
+      def queue: () -> (String | Symbol)
+
+      def jobs: () -> Array[Hash[String, untyped]]
+
+      def clear: () -> Array[Hash[String, untyped]]
+
+      def drain: () -> void
+
+      # Raises EmptyQueueError when there is no job.
+      def perform_one: () -> untyped
+
+      def process_job: (Hash[String, untyped] job) -> untyped
+
+      def execute_job: (untyped worker, Array[untyped] args) -> untyped
+    end
+  end
+end

@@ -1,0 +1,73 @@
+module Sidekiq
+  def self.configure_client: () { (Config config) -> void } -> void
+
+  def self.configure_embed: () { (Config config) -> void } -> Embedded
+
+  def self.configure_server: () { (Config config) -> void } -> void
+
+  def self.default_configuration: () -> Config
+
+  def self.default_job_options: () -> Hash[String, untyped]
+
+  def self.default_job_options=: (Hash[String | Symbol, untyped] hash) -> void
+
+  def self.dump_json: (untyped object) -> String
+
+  def self.ent?: () -> boolish
+
+  def self.freeze!: () -> void
+
+  def self.gem_version: () -> Gem::Version
+
+  # JSON.parse: a job payload gives a Hash, other JSON documents other values.
+  def self.load_json: (string string) -> untyped
+
+  def self.loader: () -> Loader
+
+  def self.logger: () -> ::Logger
+
+  def self.pro?: () -> boolish
+
+  def self.redis: [T] () { (RedisClientAdapter::CompatClient redis_conn) -> T } -> T
+
+  def self.redis_pool: () -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+  def self.server?: () -> boolish
+
+  # +false+ disables the check, +:warn+ only warns, +:raise+ (the default) raises.
+  def self.strict_args!: () -> Symbol
+                       | [T < Symbol | false] (T mode) -> T
+
+  # Enables the testing API (Sidekiq::Testing) in the given mode, for the
+  # block only when one is given. Raises for other modes.
+  def self.testing!: (?(:fake | :disable | :inline) mode) ?{ () -> void } -> void
+
+  def self.transactional_push!: () -> bool
+
+  def self.`❨╯°□°❩╯︵┻━┻`: () -> void
+
+  DEFAULT_THREAD_PRIORITY: Integer
+
+  LICENSE: ::String
+
+  MAJOR: ::Integer
+
+  NAME: ::String
+
+  VERSION: ::String
+
+  class Shutdown < ::Interrupt
+  end
+
+  class Loader
+    include Sidekiq::Component
+
+    def on_load: (Symbol name) { () -> void } -> nil
+
+    def run_load_hooks: (Symbol name) -> void
+
+    private
+
+    def initialize: (?Config cfg) -> void
+  end
+end

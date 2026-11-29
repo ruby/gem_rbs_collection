@@ -1,0 +1,15 @@
+module Sidekiq
+  class TransactionAwareClient
+    def batching?: () -> boolish
+
+    # The job ID is allocated before the transaction commits; inside a batch
+    # this is Client#push, which returns nil when a middleware stops the job.
+    def push: (Hash[string, untyped] item) -> String?
+
+    def push_bulk: (Hash[Symbol | String, untyped] items) -> Array[String?]
+
+    private
+
+    def initialize: (?pool: ConnectionPool[untyped]?, ?config: Config?) -> void
+  end
+end

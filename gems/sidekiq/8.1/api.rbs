@@ -1,0 +1,364 @@
+module Sidekiq
+  class Stats
+    class QueueSummary < Data
+      attr_reader name: String
+      attr_reader size: Integer
+      attr_reader latency: Float
+      attr_reader paused: bool
+
+      def paused?: () -> bool
+    end
+
+    def processed: () -> Integer
+
+    def failed: () -> Integer
+
+    def scheduled_size: () -> Integer
+
+    def retry_size: () -> Integer
+
+    def dead_size: () -> Integer
+
+    def enqueued: () -> Integer
+
+    def processes_size: () -> Integer
+
+    def workers_size: () -> Integer
+
+    def default_queue_latency: () -> Float
+
+    def queues: () -> Hash[String, Integer]
+
+    def queue_summaries: () -> Array[QueueSummary]
+
+    private
+
+    def initialize: () -> void
+
+    class History
+      def processed: () -> Hash[String, Integer]
+
+      def failed: () -> Hash[String, Integer]
+
+      private
+
+      # Raises ArgumentError unless days_previous is between 1 and 5 years.
+      def initialize: (Integer days_previous, ?Date? start_date) -> void
+    end
+  end
+
+  class Queue
+    include Enumerable[JobRecord]
+
+    def self.all: () -> Array[Queue]
+
+    attr_reader name: String
+
+    alias id name
+
+    def size: () -> Integer
+
+    def paused?: () -> bool
+
+    def latency: () -> Float
+
+    def each: () { (JobRecord job) -> void } -> nil
+
+    def find_job: (String jid) -> JobRecord?
+
+    def clear: () -> bool
+
+    alias `💣` clear
+
+    private
+
+    def initialize: (?String | Symbol name) -> void
+  end
+
+  class JobRecord
+    attr_reader item: Hash[String, untyped]
+
+    attr_reader value: String | Hash[String, untyped]
+
+    # The queue, class and jid are nil when the payload is not valid JSON
+    # (the Web UI still lists such jobs).
+    attr_reader queue: String?
+
+    def klass: () -> String?
+
+    def display_class: () -> String?
+
+    def display_args: () -> Array[untyped]
+
+    def args: () -> Array[untyped]
+
+    def jid: () -> String?
+
+    def iterable_state: () -> IterableJobQuery::State?
+
+    def bid: () -> String?
+
+    def failed_at: () -> Time?
+
+    def retried_at: () -> Time?
+
+    def enqueued_at: () -> Time?
+
+    def created_at: () -> Time
+
+    def tags: () -> Array[String]
+
+    def error_backtrace: () -> Array[String]?
+
+    def latency: () -> Float
+
+    def delete: () -> bool
+
+    def []: (String name) -> untyped
+
+    private
+
+    def initialize: (String | Hash[String, untyped] item, ?String? queue_name) -> void
+  end
+
+  class SortedEntry < JobRecord
+    attr_reader parent: SortedSet?
+
+    def score: () -> Float
+
+    def id: () -> String
+
+    def at: () -> Time
+
+    def delete: () -> Integer
+
+    def reschedule: (Time | Numeric at) -> Float
+
+    def add_to_queue: () -> void
+
+    def retry: () -> void
+
+    def kill: () -> void
+
+    def error?: () -> bool
+
+    private
+
+    # The Web UI and TUI build entries without a parent set.
+    def initialize: (SortedSet? parent, Float | String score, String item) -> void
+  end
+
+  # Enumerable is included here, but only JobSet defines #each.
+  class SortedSet
+    attr_reader name: String
+
+    def size: () -> Integer
+
+    def scan: (String match, ?Integer count) { (SortedEntry entry) -> void } -> void
+            | (String match, ?Integer count) -> Enumerator[SortedEntry, void]
+
+    def clear: () -> bool
+
+    alias `💣` clear
+
+    private
+
+    def initialize: (String name) -> void
+  end
+
+  class JobSet < SortedSet
+    include Enumerable[SortedEntry]
+
+    def schedule: (Time | Numeric timestamp, Hash[String, untyped] job) -> Integer
+
+    # Yields and removes the jobs, lowest score first; nil when the set
+    # emptied before the initial size was reached.
+    def pop_each: () { (String job, Float score) -> void } -> Integer?
+
+    def retry_all: () -> Integer?
+
+    def kill_all: (?notify_failure: bool, ?ex: Exception?) -> Integer?
+
+    def each: () { (SortedEntry entry) -> void } -> nil
+
+    def fetch: (Numeric | String | Range[Numeric | String] score, ?String? jid) -> Array[SortedEntry]
+
+    def find_job: (String jid) -> SortedEntry?
+
+    def remove_job: (SortedEntry entry) { (String message) -> void } -> void
+
+    # Integer when the job was found, else the entries with that score.
+    def delete: (Float | String score, String jid) -> (Integer | Array[String])
+  end
+
+  class ScheduledSet < JobSet
+    private
+
+    def initialize: () -> void
+  end
+
+  class RetrySet < JobSet
+    private
+
+    def initialize: () -> void
+  end
+
+  class DeadSet < JobSet
+    def trim: () -> Array[Integer]
+
+    # opts: :notify_failure and :trim (both default true), :ex for the death handlers.
+    def kill: (String message, ?Hash[Symbol, untyped] opts) -> bool
+
+    private
+
+    def initialize: () -> void
+  end
+
+  class ProcessSet
+    include Enumerable[Process]
+
+    def self.[]: (String identity) -> Process?
+
+    def each: () { (Process process) -> void } -> void
+
+    def size: () -> Integer
+
+    def total_concurrency: () -> Integer
+
+    def total_rss_in_kb: () -> Integer
+
+    alias total_rss total_rss_in_kb
+
+    # "" when there is no leader (always in Sidekiq without Enterprise).
+    def leader: () -> String
+
+    private
+
+    def initialize: (?bool clean_plz) -> void
+  end
+
+  class Process
+    def tag: () -> String
+
+    def labels: () -> Array[String]
+
+    def []: (String key) -> untyped
+
+    def identity: () -> String
+
+    alias id identity
+
+    def queues: () -> Array[String]
+
+    # An Array of per-capsule weights for processes of Sidekiq < 8.0.8.
+    def weights: () -> (Hash[String, Integer] | Array[Hash[String, Integer]])
+
+    # nil for processes of Sidekiq < 8.0.8.
+    def capsules: () -> Hash[String, Hash[String, untyped]]?
+
+    # nil for processes of older Sidekiq versions.
+    def version: () -> String?
+
+    def embedded?: () -> bool?
+
+    def quiet!: () -> void
+
+    def stop!: () -> void
+
+    def dump_threads: () -> void
+
+    def stopping?: () -> bool
+
+    def leader?: () -> bool
+
+    private
+
+    def initialize: (Hash[String, untyped] hash) -> void
+  end
+
+  class WorkSet
+    include Enumerable[[String, String, Work]]
+
+    def each: () { ([String, String, Work]) -> void } -> Array[[String, String, Work]]
+            | () -> Enumerator[[String, String, Work], Array[[String, String, Work]]]
+
+    def size: () -> Integer
+
+    def find_work: (String jid) -> Work?
+
+    alias find_work_by_jid find_work
+  end
+
+  class Workers = WorkSet
+
+  class Work
+    attr_reader process_id: String
+
+    attr_reader thread_id: String
+
+    def queue: () -> String
+
+    def run_at: () -> Time
+
+    def job: () -> JobRecord
+
+    # The job's JSON.
+    def payload: () -> String
+
+    private
+
+    def initialize: (String pid, String tid, Hash[String, untyped] hsh) -> void
+  end
+
+  class ProfileSet
+    include Enumerable[ProfileRecord]
+
+    def size: () -> Integer
+
+    def each: () { (ProfileRecord record) -> void } -> Array[ProfileRecord]
+            | () -> Enumerator[ProfileRecord, Array[ProfileRecord]]
+
+    private
+
+    def initialize: () -> void
+  end
+
+  class ProfileRecord
+    attr_reader started_at: Time
+    attr_reader jid: String
+    attr_reader type: String
+    attr_reader token: String
+    attr_reader size: Integer
+    attr_reader elapsed: Float
+
+    def key: () -> String
+
+    def data: () -> String?
+
+    private
+
+    def initialize: (Array[String] arr) -> void
+  end
+
+  class IterableJobQuery
+    def []: (String? jid) -> State?
+
+    private
+
+    def initialize: (String | Array[String?] jids) -> void
+
+    class State < Struct[untyped]
+      attr_accessor jid: String
+
+      attr_accessor raw: Hash[String, String]
+
+      def executions: () -> Integer
+
+      def runtime: () -> Float
+
+      def cursor: () -> untyped
+
+      def cancelled: () -> Integer?
+    end
+  end
+end
