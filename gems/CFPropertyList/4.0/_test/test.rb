@@ -33,7 +33,9 @@ written.succ
 # @type var loaded: CFPropertyList::List
 loaded = CFPropertyList::List.new(file: path)
 loaded.format.succ
-loaded.filename&.upcase
+# @type var filename: (String | _ToPath)?
+filename = loaded.filename
+loaded.filename = filename
 CFPropertyList.native_types(loaded.value)
 CFPropertyList.native_types(loaded.value, true)
 
