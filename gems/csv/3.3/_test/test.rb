@@ -87,3 +87,13 @@ instance_with_headers = CSV.instance("a,b\n1,2", headers: true)
 # @type var instance_row: CSV::Row?
 instance_row = CSV.instance("a,b\n1,2", headers: true) { |csv| csv.shift }
 CSV.instance { |csv| csv << ["a", "b"] }
+
+# @type var parsed_row: CSV::Row?
+parsed_row = "a,b\n1,2".parse_csv(headers: true)
+# @type var parsed_array: Array[String?]?
+parsed_array = "a,b".parse_csv(col_sep: ",")
+
+# @type var table: CSV::Table[CSV::Row]
+table = CSV.readlines("example.csv", headers: true)
+table = CSV.table("example.csv")
+table = CSV.table("example.csv", header_converters: nil)
