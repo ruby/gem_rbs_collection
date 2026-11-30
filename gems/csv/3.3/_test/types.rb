@@ -48,3 +48,18 @@ CSV.parse("1,2", nil_value: 0) { |row| row.___error___ }
 CSV.read("example.csv", converters: :numeric).___error___
 CSV.foreach("example.csv", empty_value: 0).___error___
 CSV.foreach("example.csv", converters: :all) { |row| row.___error___ }
+
+# CSV.parse_line
+CSV.parse_line("a,b", headers: true).___error___
+CSV.parse_line("a,b", headers: false).___error___
+CSV.parse_line("a,b").___error___
+CSV.parse_line("a,b", **opts).___error___
+CSV.parse_line("1,2", converters: :numeric).___error___
+
+# CSV.instance
+CSV.instance("a,b", headers: true).___error___
+CSV.instance("a,b", headers: false).___error___
+CSV.instance("a,b").___error___
+CSV.instance.___error___
+CSV.instance("a,b", headers: true) { |csv| csv }.___error___
+CSV.instance("a,b", headers: false, converters: :numeric).___error___
