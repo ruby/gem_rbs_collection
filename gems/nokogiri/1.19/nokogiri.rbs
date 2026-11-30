@@ -1,52 +1,79 @@
 class Object
-  def Nokogiri: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML4::Document | Nokogiri::XML::Document)
-              | () { (Nokogiri::HTML4::Builder) -> untyped } -> Nokogiri::XML::Node
+  private def Nokogiri: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML4::Document | Nokogiri::XML::Document)
+                      | () { (Nokogiri::HTML4::Builder) -> untyped } -> Nokogiri::XML::Node?
 end
 
 module Nokogiri
-  def self.HTML: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) ?{ (*untyped) -> untyped } -> HTML4::Document
+  alias self.HTML self.HTML4
 
-  def self.Slop: (*untyped args) { (*untyped) -> untyped } -> (XML::Document & Nokogiri::Decorators::Slop)
+  def self.HTML4: (untyped thing, ?String? url, ?String? encoding, ?(Integer | XML::ParseOptions) options, ?url: String?, ?encoding: String?, ?options: Integer | XML::ParseOptions) ?{ (XML::ParseOptions) -> void } -> HTML4::Document
 
-  def self.XML: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) ?{ (*untyped) -> untyped } -> XML::Document
+  def self.HTML5: (untyped thing, ?String? url, ?(String | Encoding)? encoding, ?url: String?, ?encoding: (String | Encoding)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) ?{ (Hash[Symbol, untyped]) -> void } -> HTML5::Document
 
-  def self.XSLT: (untyped stylesheet, ?untyped modules) -> untyped
+  def self.Slop: (*untyped args) -> (XML::Document & Nokogiri::Decorators::Slop)
+
+  def self.XML: (untyped thing, ?String? url, ?String? encoding, ?(Integer | XML::ParseOptions) options, ?url: String?, ?encoding: String?, ?options: Integer | XML::ParseOptions) ?{ (XML::ParseOptions) -> void } -> XML::Document
+
+  def self.XSLT: (untyped stylesheet, ?Hash[String, Class] modules) -> XSLT::Stylesheet
 
   def self.install_default_aliases: () -> untyped
 
   def self.jruby?: () -> boolish
 
-  def self.make: (?untyped input, ?untyped opts) { (*untyped) -> untyped } -> untyped
+  def self.libxml2_patches: () -> Array[String]
 
-  def self.parse: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML4::Document | Nokogiri::XML::Document)
+  def self.make: (untyped input, ?untyped opts) -> Nokogiri::XML::Node?
+               | (?nil input, ?untyped opts) { (Nokogiri::HTML4::Builder) -> untyped } -> Nokogiri::XML::Node?
 
-  def self.uses_libxml?: () -> boolish
+  def self.parse: (untyped string, ?String? url, ?String? encoding, ?(Integer | XML::ParseOptions)? options) ?{ (XML::Document) -> void } -> (Nokogiri::HTML4::Document | Nokogiri::XML::Document)
+
+  def self.uses_gumbo?: () -> boolish
+
+  def self.uses_libxml?: (?(String | Array[String])? requirement) -> boolish
 end
+
+Nokogiri::LIBXML2_PATCHES: Array[String]?
+
+Nokogiri::LIBXML_COMPILED_VERSION: String
+
+Nokogiri::LIBXML_HTTP_ENABLED: bool
 
 Nokogiri::LIBXML_ICONV_ENABLED: bool
 
-Nokogiri::LIBXML_PARSER_VERSION: String
+Nokogiri::LIBXML_LOADED_VERSION: String
 
-Nokogiri::LIBXML_VERSION: String
+Nokogiri::LIBXML_MEMORY_MANAGEMENT: String
 
-Nokogiri::NOKOGIRI_LIBXML2_PATCHES: Array[untyped]
+Nokogiri::LIBXML_ZLIB_ENABLED: bool
 
-Nokogiri::NOKOGIRI_LIBXML2_PATH: String
+Nokogiri::LIBXSLT_COMPILED_VERSION: String
 
-Nokogiri::NOKOGIRI_LIBXSLT_PATCHES: Array[untyped]
+Nokogiri::LIBXSLT_DATETIME_ENABLED: bool
 
-Nokogiri::NOKOGIRI_LIBXSLT_PATH: String
+Nokogiri::LIBXSLT_LOADED_VERSION: String
 
-Nokogiri::NOKOGIRI_USE_PACKAGED_LIBRARIES: bool
+Nokogiri::LIBXSLT_PATCHES: Array[String]?
+
+Nokogiri::PACKAGED_LIBRARIES: bool
+
+Nokogiri::PRECOMPILED_LIBRARIES: bool
 
 Nokogiri::VERSION: String
 
 Nokogiri::VERSION_INFO: Hash[untyped, untyped]
 
+module Nokogiri::ClassResolver
+  public
+
+  def related_class: (String class_name) -> untyped
+end
+
+Nokogiri::ClassResolver::VALID_NAMESPACES: Set[String]
+
 module Nokogiri::CSS
   def self.parse: (untyped selector) -> untyped
 
-  def self.xpath_for: (untyped selector, ?untyped options) -> untyped
+  def self.xpath_for: (String selector, ?Hash[Symbol, untyped]? options, ?prefix: String?, ?visitor: Nokogiri::CSS::XPathVisitor?, ?ns: Hash[untyped, untyped]?, ?cache: bool) -> Array[String]
 end
 
 class Nokogiri::CSS::Node
@@ -60,7 +87,7 @@ class Nokogiri::CSS::Node
 
   def to_type: () -> untyped
 
-  def to_xpath: (?untyped prefix, ?untyped visitor) -> untyped
+  def to_xpath: (Nokogiri::CSS::XPathVisitor visitor) -> String
 
   def type: () -> untyped
 
@@ -78,31 +105,11 @@ end
 Nokogiri::CSS::Node::ALLOW_COMBINATOR_ON_SELF: Array[untyped]
 
 class Nokogiri::CSS::Parser < Racc::Parser
-  def self.[]: (untyped string) -> untyped
-
-  def self.[]=: (untyped string, untyped value) -> untyped
-
-  def self.cache_on: () -> untyped
-
-  def self.cache_on=: (untyped) -> untyped
-
-  alias self.cache_on? self.cache_on
-
-  def self.clear_cache: () -> untyped
-
-  def self.parse: (untyped selector) -> untyped
-
-  alias self.set_cache self.cache_on=
-
-  def self.without_cache: () { (*untyped) -> untyped } -> untyped
-
   public
 
   def _reduce_1: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_11: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_12: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_13: (untyped val, untyped _values, untyped result) -> untyped
 
@@ -110,25 +117,17 @@ class Nokogiri::CSS::Parser < Racc::Parser
 
   def _reduce_15: (untyped val, untyped _values, untyped result) -> untyped
 
-  def _reduce_16: (untyped val, untyped _values, untyped result) -> untyped
-
   def _reduce_18: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_2: (untyped val, untyped _values, untyped result) -> untyped
 
-  def _reduce_20: (untyped val, untyped _values, untyped result) -> untyped
-
   def _reduce_21: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_22: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_23: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_25: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_26: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_27: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_28: (untyped val, untyped _values, untyped result) -> untyped
 
@@ -141,8 +140,6 @@ class Nokogiri::CSS::Parser < Racc::Parser
   def _reduce_31: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_32: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_33: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_34: (untyped val, untyped _values, untyped result) -> untyped
 
@@ -160,10 +157,6 @@ class Nokogiri::CSS::Parser < Racc::Parser
 
   def _reduce_42: (untyped val, untyped _values, untyped result) -> untyped
 
-  def _reduce_43: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_44: (untyped val, untyped _values, untyped result) -> untyped
-
   def _reduce_45: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_48: (untyped val, untyped _values, untyped result) -> untyped
@@ -176,19 +169,9 @@ class Nokogiri::CSS::Parser < Racc::Parser
 
   def _reduce_51: (untyped val, untyped _values, untyped result) -> untyped
 
-  def _reduce_52: (untyped val, untyped _values, untyped result) -> untyped
-
   def _reduce_58: (untyped val, untyped _values, untyped result) -> untyped
 
-  def _reduce_59: (untyped val, untyped _values, untyped result) -> untyped
-
   def _reduce_6: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_60: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_61: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_63: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_64: (untyped val, untyped _values, untyped result) -> untyped
 
@@ -197,8 +180,6 @@ class Nokogiri::CSS::Parser < Racc::Parser
   def _reduce_66: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_67: (untyped val, untyped _values, untyped result) -> untyped
-
-  def _reduce_68: (untyped val, untyped _values, untyped result) -> untyped
 
   def _reduce_69: (untyped val, untyped _values, untyped result) -> untyped
 
@@ -218,15 +199,11 @@ class Nokogiri::CSS::Parser < Racc::Parser
 
   def parse: (untyped string) -> untyped
 
-  def unescape_css_identifier: (untyped identifier) -> untyped
-
-  def unescape_css_string: (untyped str) -> untyped
-
-  def xpath_for: (untyped string, ?untyped options) -> untyped
+  def xpath_for: (String selector, Nokogiri::CSS::XPathVisitor visitor) -> Array[String]
 
   private
 
-  def initialize: (?untyped namespaces) -> untyped
+  def initialize: () -> untyped
 end
 
 Nokogiri::CSS::Parser::Racc_arg: Array[untyped]
@@ -234,6 +211,16 @@ Nokogiri::CSS::Parser::Racc_arg: Array[untyped]
 Nokogiri::CSS::Parser::Racc_debug_parser: bool
 
 Nokogiri::CSS::Parser::Racc_token_to_s_table: Array[untyped]
+
+module Nokogiri::CSS::SelectorCache
+  def self.[]: ([String, Hash[Symbol, untyped]] key) -> Array[String]?
+
+  def self.[]=: ([String, Hash[Symbol, untyped]] key, Array[String] value) -> Array[String]
+
+  def self.clear_cache: (?boolish create_new_object) -> void
+
+  def self.key: (selector: String, visitor: Nokogiri::CSS::XPathVisitor) -> [String, Hash[Symbol, untyped]]
+end
 
 class Nokogiri::CSS::SyntaxError < Nokogiri::SyntaxError
 end
@@ -243,7 +230,7 @@ class Nokogiri::CSS::Tokenizer
 
   def _next_token: () -> untyped
 
-  def action: () -> untyped
+  def action: () { () -> untyped } -> untyped
 
   def filename: () -> untyped
 
@@ -272,42 +259,78 @@ end
 class Nokogiri::CSS::XPathVisitor
   public
 
-  def accept: (untyped node) -> untyped
+  def accept: (Nokogiri::CSS::Node node) -> String
 
-  def visit_attribute_condition: (untyped node) -> untyped
+  def builtins: () -> Symbol
 
-  def visit_child_selector: (untyped node) -> untyped
+  def config: () -> Hash[Symbol, untyped]
 
-  def visit_class_condition: (untyped node) -> untyped
+  def doctype: () -> Symbol
 
-  def visit_combinator: (untyped node) -> untyped
+  def namespaces: () -> Hash[untyped, untyped]?
 
-  def visit_conditional_selector: (untyped node) -> untyped
+  def prefix: () -> String
 
-  def visit_descendant_selector: (untyped node) -> untyped
+  def visit_attrib_name: (Nokogiri::CSS::Node node) -> String
 
-  def visit_direct_adjacent_selector: (untyped node) -> untyped
+  def visit_attribute_condition: (Nokogiri::CSS::Node node) -> String
 
-  def visit_element_name: (untyped node) -> untyped
+  def visit_child_selector: (Nokogiri::CSS::Node node) -> String
 
-  def visit_following_selector: (untyped node) -> untyped
+  def visit_class_condition: (Nokogiri::CSS::Node node) -> String
 
-  def visit_function: (untyped node) -> untyped
+  def visit_combinator: (Nokogiri::CSS::Node node) -> String
 
-  def visit_id: (untyped node) -> untyped
+  def visit_conditional_selector: (Nokogiri::CSS::Node node) -> String
 
-  def visit_not: (untyped node) -> untyped
+  def visit_descendant_selector: (Nokogiri::CSS::Node node) -> String
 
-  def visit_pseudo_class: (untyped node) -> untyped
+  def visit_direct_adjacent_selector: (Nokogiri::CSS::Node node) -> String
+
+  def visit_element_name: (Nokogiri::CSS::Node node) -> String
+
+  def visit_following_selector: (Nokogiri::CSS::Node node) -> String
+
+  def visit_function: (Nokogiri::CSS::Node node) -> String
+
+  def visit_id: (Nokogiri::CSS::Node node) -> String
+
+  def visit_not: (Nokogiri::CSS::Node node) -> String
+
+  def visit_pseudo_class: (Nokogiri::CSS::Node node) -> String
 
   private
 
-  def is_of_type_pseudo_class?: (untyped node) -> untyped
+  def initialize: (?builtins: Symbol, ?doctype: Symbol, ?prefix: String, ?namespaces: Hash[untyped, untyped]?) -> void
+
+  def is_of_type_pseudo_class?: (untyped node) -> Integer?
 
   def nth: (untyped node, ?untyped options) -> untyped
 
   def read_a_and_positive_b: (untyped values) -> untyped
 end
+
+module Nokogiri::CSS::XPathVisitor::BuiltinsConfig
+end
+
+Nokogiri::CSS::XPathVisitor::BuiltinsConfig::ALWAYS: Symbol
+
+Nokogiri::CSS::XPathVisitor::BuiltinsConfig::NEVER: Symbol
+
+Nokogiri::CSS::XPathVisitor::BuiltinsConfig::OPTIMAL: Symbol
+
+Nokogiri::CSS::XPathVisitor::BuiltinsConfig::VALUES: Array[Symbol]
+
+module Nokogiri::CSS::XPathVisitor::DoctypeConfig
+end
+
+Nokogiri::CSS::XPathVisitor::DoctypeConfig::HTML4: Symbol
+
+Nokogiri::CSS::XPathVisitor::DoctypeConfig::HTML5: Symbol
+
+Nokogiri::CSS::XPathVisitor::DoctypeConfig::VALUES: Array[Symbol]
+
+Nokogiri::CSS::XPathVisitor::DoctypeConfig::XML: Symbol
 
 module Nokogiri::Decorators
 end
@@ -315,35 +338,39 @@ end
 module Nokogiri::Decorators::Slop
   public
 
-  def method_missing: (untyped name, *untyped args) { (*untyped) -> untyped } -> untyped
+  def method_missing: (untyped name, *untyped args) ?{ (*untyped) -> untyped } -> untyped
 
   private
 
-  def respond_to_missing?: (untyped name, ?untyped include_private) -> untyped
+  def respond_to_missing?: (untyped name, ?untyped include_private) -> bool
 end
 
 Nokogiri::Decorators::Slop::XPATH_PREFIX: String
 
 class Nokogiri::EncodingHandler
-  def self.[]: (untyped) -> untyped
+  def self.[]: (String) -> Nokogiri::EncodingHandler?
 
-  def self.alias: (untyped, untyped) -> untyped
+  def self.alias: (String, String) -> String
 
-  def self.clear_aliases!: () -> untyped
+  def self.clear_aliases!: () -> self
 
-  def self.delete: (untyped) -> untyped
+  def self.delete: (String) -> true?
+
+  def self.install_default_aliases: () -> void
 
   public
 
-  def name: () -> untyped
+  def name: () -> String
 end
+
+Nokogiri::EncodingHandler::USEFUL_ALIASES: Hash[String, String]
 
 module Nokogiri::HTML = Nokogiri::HTML4
 
 module Nokogiri::HTML4
-  def self.fragment: (String string, ?untyped encoding) -> Nokogiri::HTML4::DocumentFragment
+  def self.fragment: (untyped input, ?String? encoding_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::HTML4::DocumentFragment
 
-  def self.parse: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) { (*untyped) -> untyped } -> untyped
+  def self.parse: (untyped input, ?String? url_, ?String? encoding_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?url: String?, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::HTML4::Document
 end
 
 Nokogiri::HTML4::NamedCharacters: Nokogiri::HTML4::EntityLookup
@@ -351,63 +378,61 @@ Nokogiri::HTML4::NamedCharacters: Nokogiri::HTML4::EntityLookup
 class Nokogiri::HTML4::Builder < Nokogiri::XML::Builder
   public
 
-  def to_html: () -> untyped
+  def to_html: () -> String
 end
 
 class Nokogiri::HTML4::Document < Nokogiri::XML::Document
-  def self.new: (*untyped) -> untyped
+  def self.new: (?String? uri, ?String? external_id) -> instance
 
-  def self.parse: (untyped string_or_io, ?untyped url, ?untyped encoding, ?untyped options) -> untyped
+  def self.parse: (untyped input, ?String? url_, ?String? encoding_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?url: String?, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> instance
 
-  def self.read_io: (untyped, untyped, untyped, untyped) -> untyped
+  def self.read_io: (untyped, String?, String?, Integer) -> instance
 
-  def self.read_memory: (untyped, untyped, untyped, untyped) -> untyped
+  def self.read_memory: (String, String?, String?, Integer) -> instance
 
   public
 
-  def fragment: (?untyped tags) -> untyped
+  def fragment: (?String? tags) -> Nokogiri::HTML4::DocumentFragment
 
-  def meta_encoding: () -> untyped
+  def meta_encoding: () -> String?
 
-  def meta_encoding=: (untyped encoding) -> untyped
+  def meta_encoding=: (String encoding) -> String
 
-  def serialize: (?untyped options) -> untyped
+  def serialize: (?Hash[Symbol, untyped] options) ?{ (Nokogiri::XML::Node::SaveOptions) -> void } -> String
 
-  def title: () -> untyped
+  def title: () -> String?
 
-  def title=: (untyped text) -> untyped
+  def title=: (String text) -> (String | Nokogiri::XML::Node)
 
-  def type: () -> untyped
+  def type: () -> Integer
+
+  def xpath_doctype: () -> Symbol
 
   private
 
-  def meta_content_type: () -> untyped
+  def meta_content_type: () -> Nokogiri::XML::Node?
 
-  def set_metadata_element: (untyped element) -> untyped
+  def set_metadata_element: (Nokogiri::XML::Node element) -> Nokogiri::XML::Node
 end
 
 class Nokogiri::HTML4::EncodingReader::EncodingFound < StandardError
   public
 
-  def found_encoding: () -> untyped
+  def found_encoding: () -> String
 
   private
 
-  def initialize: (untyped encoding) -> untyped
+  def initialize: (String encoding) -> void
 end
 
 class Nokogiri::HTML4::EncodingReader
-  def self.detect_encoding: (untyped chunk) -> untyped
-
-  def self.detect_encoding_for_jruby_without_fix: (untyped chunk) -> untyped
-
-  def self.is_jruby_without_fix?: () -> untyped
+  def self.detect_encoding: (String chunk) -> String?
 
   public
 
-  def encoding_found: () -> untyped
+  def encoding_found: () -> Nokogiri::HTML4::EncodingReader::EncodingFound?
 
-  def read: (untyped len) -> untyped
+  def read: (Integer len) -> String?
 
   private
 
@@ -417,7 +442,7 @@ end
 class Nokogiri::HTML4::EncodingReader::JumpSAXHandler < Nokogiri::HTML4::EncodingReader::SAXHandler
   public
 
-  def start_element: (untyped name, ?untyped attrs) -> untyped
+  def start_element: (String name, ?Array[[String, String?]] attrs) -> void
 
   private
 
@@ -427,9 +452,9 @@ end
 class Nokogiri::HTML4::EncodingReader::SAXHandler < Nokogiri::XML::SAX::Document
   public
 
-  def encoding: () -> untyped
+  def encoding: () -> String?
 
-  def start_element: (untyped name, ?untyped attrs) -> untyped
+  def start_element: (String name, ?Array[[String, String?]] attrs) -> void
 
   private
 
@@ -437,49 +462,49 @@ class Nokogiri::HTML4::EncodingReader::SAXHandler < Nokogiri::XML::SAX::Document
 end
 
 class Nokogiri::HTML4::DocumentFragment < Nokogiri::XML::DocumentFragment
-  def self.parse: (untyped tags, ?untyped encoding) -> untyped
+  def self.parse: (untyped input, ?String? encoding_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> instance
 
   private
 
-  def initialize: (untyped document, ?untyped tags, ?untyped ctx) -> untyped
+  def initialize: (Nokogiri::HTML4::Document document, ?String? input, ?Nokogiri::XML::Node? context_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?context: Nokogiri::XML::Node?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> void
 end
 
 class Nokogiri::HTML4::ElementDescription
-  def self.[]: (untyped) -> untyped
+  def self.[]: (String) -> Nokogiri::HTML4::ElementDescription?
 
   public
 
-  def block?: () -> untyped
+  def block?: () -> bool
 
-  def default_sub_element: () -> untyped
+  def default_sub_element: () -> String?
 
-  def deprecated?: () -> untyped
+  def deprecated?: () -> bool
 
-  def deprecated_attributes: () -> untyped
+  def deprecated_attributes: () -> Array[String]
 
-  def description: () -> untyped
+  def description: () -> String
 
-  def empty?: () -> untyped
+  def empty?: () -> bool
 
-  def implied_end_tag?: () -> untyped
+  def implied_end_tag?: () -> bool
 
-  def implied_start_tag?: () -> untyped
+  def implied_start_tag?: () -> bool
 
-  def inline?: () -> untyped
+  def inline?: () -> bool
 
-  def inspect: () -> untyped
+  def inspect: () -> String
 
-  def name: () -> untyped
+  def name: () -> String
 
-  def optional_attributes: () -> untyped
+  def optional_attributes: () -> Array[String]
 
-  def required_attributes: () -> untyped
+  def required_attributes: () -> Array[String]
 
-  def save_end_tag?: () -> untyped
+  def save_end_tag?: () -> bool
 
-  def sub_elements: () -> untyped
+  def sub_elements: () -> Array[String]
 
-  def to_s: () -> untyped
+  def to_s: () -> String
 
   private
 
@@ -702,40 +727,34 @@ Nokogiri::HTML4::ElementDescription::VERSION_ATTR: Array[untyped]
 
 Nokogiri::HTML4::ElementDescription::WIDTH_ATTR: Array[untyped]
 
-class Nokogiri::HTML4::EntityDescription
+class Nokogiri::HTML4::EntityDescription < Struct[untyped]
+  def self.new: (Integer value, String name, String description) -> instance
+
+  attr_accessor value: Integer
+
+  attr_accessor name: String
+
+  attr_accessor description: String
 end
 
 class Nokogiri::HTML4::EntityLookup
   public
 
-  def []: (untyped name) -> untyped
+  def []: (String name) -> Integer?
 
-  def get: (untyped) -> untyped
+  def get: (String) -> Nokogiri::HTML4::EntityDescription?
 end
 
 module Nokogiri::HTML4::SAX
 end
 
 class Nokogiri::HTML4::SAX::Parser < Nokogiri::XML::SAX::Parser
-  public
-
-  def parse_file: (untyped filename, ?untyped encoding) -> untyped
-
-  def parse_io: (untyped io, ?untyped encoding) -> untyped
-
-  def parse_memory: (untyped data, ?untyped encoding) -> untyped
 end
 
 class Nokogiri::HTML4::SAX::ParserContext < Nokogiri::XML::SAX::ParserContext
-  def self.file: (untyped, untyped) -> untyped
-
-  def self.memory: (untyped, untyped) -> untyped
-
-  def self.new: (untyped thing, ?untyped encoding) -> untyped
-
   public
 
-  def parse_with: (untyped) -> untyped
+  def parse_with: (Nokogiri::XML::SAX::Parser) -> nil
 end
 
 class Nokogiri::HTML4::SAX::PushParser < Nokogiri::XML::SAX::PushParser
@@ -743,62 +762,164 @@ class Nokogiri::HTML4::SAX::PushParser < Nokogiri::XML::SAX::PushParser
 
   alias << write
 
-  def document: () -> untyped
+  def document: () -> Nokogiri::XML::SAX::Document
 
-  def document=: (untyped) -> untyped
+  def document=: (Nokogiri::XML::SAX::Document) -> Nokogiri::XML::SAX::Document
 
-  def finish: () -> untyped
+  def finish: () -> self
 
-  def write: (untyped chunk, ?untyped last_chunk) -> untyped
+  def write: (String? chunk, ?bool last_chunk) -> self
 
   private
 
-  def initialize: (?untyped doc, ?untyped file_name, ?untyped encoding) -> untyped
+  # doc is required: its default, HTML4::SAX::Document.new, raises NameError.
+  def initialize: (Nokogiri::XML::SAX::Document doc, ?String? file_name, ?String? encoding) -> void
 
   def initialize_native: (untyped, untyped, untyped) -> untyped
 
   def native_write: (untyped, untyped) -> untyped
 end
 
+module Nokogiri::HTML5
+  def self.fragment: (untyped input, ?(Encoding | String)? encoding_, ?Hash[Symbol, untyped]? positional_options_hash, ?encoding: (Encoding | String)?, ?context: (String | Nokogiri::XML::Node)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) -> Nokogiri::HTML5::DocumentFragment
+
+  def self.parse: (untyped string_or_io, ?String? url_, ?(Encoding | String)? encoding_, ?url: String?, ?encoding: (Encoding | String)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) ?{ (Hash[Symbol, untyped]) -> void } -> Nokogiri::HTML5::Document
+end
+
+class Nokogiri::HTML5::Builder < Nokogiri::XML::Builder
+  public
+
+  def to_html: () -> String
+end
+
+class Nokogiri::HTML5::Document < Nokogiri::HTML4::Document
+  def self.parse: (untyped string_or_io, ?String? url_, ?(Encoding | String)? encoding_, ?url: String?, ?encoding: (Encoding | String)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) ?{ (Hash[Symbol, untyped]) -> void } -> instance
+
+  def self.read_io: (untyped io, ?String? url_, ?(Encoding | String)? encoding_, ?url: String?, ?encoding: (Encoding | String)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) -> instance
+
+  def self.read_memory: (string string, ?String? url_, ?(Encoding | String)? encoding_, ?url: String?, ?encoding: (Encoding | String)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) -> instance
+
+  public
+
+  def fragment: (?String? markup) -> Nokogiri::HTML5::DocumentFragment
+
+  def quirks_mode: () -> Integer?
+
+  def url: () -> String?
+
+  def xpath_doctype: () -> Symbol
+end
+
+class Nokogiri::HTML5::DocumentFragment < Nokogiri::HTML4::DocumentFragment
+  def self.parse: (untyped input, ?(Encoding | String)? encoding_, ?Hash[Symbol, untyped]? positional_options_hash, ?encoding: (Encoding | String)?, ?context: (String | Nokogiri::XML::Node)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) -> instance
+
+  public
+
+  def document: () -> Nokogiri::HTML5::Document
+
+  def document=: (Nokogiri::HTML5::Document) -> Nokogiri::HTML5::Document
+
+  def errors: () -> Array[Nokogiri::XML::SyntaxError]
+
+  def errors=: (Array[Nokogiri::XML::SyntaxError]) -> Array[Nokogiri::XML::SyntaxError]
+
+  def quirks_mode: () -> Integer?
+
+  def serialize: (?Hash[Symbol, untyped] options) ?{ (Nokogiri::XML::Node::SaveOptions) -> void } -> String
+
+  private
+
+  def initialize: (Nokogiri::HTML5::Document doc, ?untyped input, ?(String | Nokogiri::XML::Node)? context_, ?Hash[Symbol, untyped]? positional_options_hash, ?context: (String | Nokogiri::XML::Node)?, ?max_attributes: Integer, ?max_errors: Integer, ?max_parse_errors: Integer, ?max_tree_depth: Integer, ?parse_noscript_content_as_text: boolish) -> void
+end
+
+# No self type: RBS rejects one naming Nokogiri::XML::Node, which prepends this module.
+module Nokogiri::HTML5::Node
+  public
+
+  def fragment: (String? tags) -> Nokogiri::XML::DocumentFragment
+
+  def inner_html: (?Hash[Symbol, untyped] options) -> String
+
+  def write_to: [T] (T io, ?Hash[Symbol, untyped] options) ?{ (Nokogiri::XML::Node::SaveOptions) -> void } -> T
+end
+
+module Nokogiri::HTML5::QuirksMode
+end
+
+Nokogiri::HTML5::QuirksMode::LIMITED_QUIRKS: Integer
+
+Nokogiri::HTML5::QuirksMode::NO_QUIRKS: Integer
+
+Nokogiri::HTML5::QuirksMode::QUIRKS: Integer
+
+module Nokogiri::Gumbo
+end
+
+Nokogiri::Gumbo::DEFAULT_MAX_ATTRIBUTES: Integer
+
+Nokogiri::Gumbo::DEFAULT_MAX_ERRORS: Integer
+
+Nokogiri::Gumbo::DEFAULT_MAX_TREE_DEPTH: Integer
+
 class Nokogiri::SyntaxError < StandardError
 end
 
 class Nokogiri::VersionInfo
-  def self.instance: () -> untyped
+  def self.instance: () -> instance
+
+  private def self.new: () -> instance
 
   public
 
-  def compiled_parser_version: () -> untyped
+  def compiled_libxml_version: () -> Gem::Version
 
-  def engine: () -> untyped
+  def compiled_libxslt_version: () -> Gem::Version
 
-  def jruby?: () -> untyped
+  def engine: () -> String
 
-  def libxml2?: () -> untyped
+  def jruby?: () -> String?
 
-  def libxml2_using_packaged?: () -> untyped
+  def libxml2?: () -> String?
 
-  def libxml2_using_system?: () -> untyped
+  def libxml2_has_http?: () -> bool?
 
-  def loaded_parser_version: () -> untyped
+  def libxml2_has_iconv?: () -> bool?
 
-  def to_hash: () -> untyped
+  def libxml2_has_zlib?: () -> bool?
 
-  def to_markdown: () -> untyped
+  def libxml2_precompiled?: () -> bool?
 
-  def warnings: () -> untyped
+  def libxml2_using_packaged?: () -> bool?
+
+  def libxml2_using_system?: () -> bool?
+
+  def libxslt_has_datetime?: () -> bool?
+
+  def loaded_libxml_version: () -> Gem::Version
+
+  def loaded_libxslt_version: () -> Gem::Version
+
+  def ruby_minor: () -> String
+
+  def to_hash: () -> Hash[String, untyped]
+
+  def to_markdown: () -> String
+
+  def warnings: () -> Array[String]
+
+  def windows?: () -> Integer?
 end
 
 module Nokogiri::XML
-  def self.Reader: (untyped string_or_io, ?untyped url, ?untyped encoding, ?untyped options) -> untyped
+  def self.Reader: (untyped string_or_io, ?String? url, ?String? encoding, ?(Integer | Nokogiri::XML::ParseOptions) options, ?url: String?, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::XML::Reader
 
-  def self.RelaxNG: (untyped string_or_io) -> untyped
+  def self.RelaxNG: (untyped string_or_io, ?(Integer | Nokogiri::XML::ParseOptions) parse_options, ?options: Integer | Nokogiri::XML::ParseOptions) -> Nokogiri::XML::RelaxNG
 
-  def self.Schema: (untyped string_or_io) -> untyped
+  def self.Schema: (untyped string_or_io, ?(Integer | Nokogiri::XML::ParseOptions) parse_options, ?parse_options: Integer | Nokogiri::XML::ParseOptions) -> Nokogiri::XML::Schema
 
-  def self.fragment: (untyped string) -> untyped
+  def self.fragment: (String? string, ?(Integer | Nokogiri::XML::ParseOptions) options, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::XML::DocumentFragment
 
-  def self.parse: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) { (*untyped) -> untyped } -> untyped
+  def self.parse: (untyped thing, ?String? url, ?String? encoding, ?(Integer | Nokogiri::XML::ParseOptions) options, ?url: String?, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::XML::Document
 end
 
 Nokogiri::XML::XML_C14N_1_0: Integer
@@ -808,97 +929,109 @@ Nokogiri::XML::XML_C14N_1_1: Integer
 Nokogiri::XML::XML_C14N_EXCLUSIVE_1_0: Integer
 
 class Nokogiri::XML::Attr < Nokogiri::XML::Node
-  def self.new: (*untyped) -> untyped
+  def self.new: (Nokogiri::XML::Document document, String name, *untyped) ?{ (instance) -> void } -> instance
 
   public
 
   alias content= value=
 
+  def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, String | Nokogiri::XML::Namespace | nil]
+
   alias to_s content
 
   alias value content
 
-  def value=: (untyped) -> untyped
+  def value=: (String? value) -> String?
 
   private
 
-  def inspect_attributes: () -> untyped
+  def inspect_attributes: () -> Array[Symbol]
 end
 
 class Nokogiri::XML::AttributeDecl < Nokogiri::XML::Node
   public
 
-  def attribute_type: () -> untyped
+  def attribute_type: () -> Integer
 
-  def default: () -> untyped
+  alias clone dup
 
-  def enumeration: () -> untyped
+  def default: () -> String?
 
-  def inspect: () -> untyped
+  def dup: (?Integer level, ?Nokogiri::XML::Document new_parent_doc) -> nil
+
+  def enumeration: () -> Array[String]
 end
 
 class Nokogiri::XML::Builder
-  def self.with: (untyped root) { (*untyped) -> untyped } -> untyped
+  include Nokogiri::ClassResolver
+
+  def self.with: (Nokogiri::XML::Node root) ?{ (*untyped) -> untyped } -> instance
 
   public
 
-  def <<: (untyped string) -> untyped
+  def <<: (String string) -> Nokogiri::XML::NodeSet
 
-  def []: (untyped ns) -> untyped
+  def []: (String | Symbol ns_prefix) -> self
 
-  def arity: () -> untyped
+  def arity: () -> Integer?
 
-  def arity=: (untyped) -> untyped
+  def arity=: (Integer?) -> Integer?
 
-  def cdata: (untyped string) -> untyped
+  def cdata: (_ToS string) -> Nokogiri::XML::Builder::NodeBuilder
 
-  def comment: (untyped string) -> untyped
+  def comment: (_ToS string) -> Nokogiri::XML::Builder::NodeBuilder
 
   def context: () -> untyped
 
   def context=: (untyped) -> untyped
 
-  def doc: () -> untyped
+  def doc: () -> Nokogiri::XML::Document
 
-  def doc=: (untyped) -> untyped
+  def doc=: (Nokogiri::XML::Document) -> Nokogiri::XML::Document
 
-  def method_missing: (untyped method, *untyped args) { (*untyped) -> untyped } -> untyped
+  def method_missing: (untyped method, *untyped args) ?{ (*untyped) -> untyped } -> untyped
 
-  def parent: () -> untyped
+  def parent: () -> Nokogiri::XML::Node
 
-  def parent=: (untyped) -> untyped
+  def parent=: (Nokogiri::XML::Node) -> Nokogiri::XML::Node
 
-  def text: (untyped string) -> untyped
+  def text: (_ToS string) -> Nokogiri::XML::Builder::NodeBuilder
 
-  def to_xml: (*untyped args) -> untyped
+  def to_xml: (*untyped args) -> String
 
   private
 
-  def initialize: (?untyped options, ?untyped root) { (*untyped) -> untyped } -> untyped
+  # The block is instance_eval'd when it takes no parameters and gets the builder otherwise; element
+  # methods are dispatched through method_missing, so the block stays untyped.
+  def initialize: (?Hash[Symbol, untyped] options, ?Nokogiri::XML::Node? root) ?{ (*untyped) -> untyped } -> void
 
-  def insert: (untyped node) { (*untyped) -> untyped } -> untyped
+  def insert: (Nokogiri::XML::Node node) ?{ (*untyped) -> untyped } -> Nokogiri::XML::Builder::NodeBuilder
 end
+
+Nokogiri::XML::Builder::DEFAULT_DOCUMENT_OPTIONS: Hash[Symbol, bool]
 
 class Nokogiri::XML::Builder::NodeBuilder
   public
 
-  def []: (untyped k) -> untyped
+  def []: (String | Symbol k) -> String?
 
   def []=: (untyped k, untyped v) -> untyped
 
-  def method_missing: (untyped method, *untyped args) { (*untyped) -> untyped } -> untyped
+  def method_missing: (untyped method, *untyped args) ?{ (*untyped) -> untyped } -> untyped
 
   private
 
-  def initialize: (untyped node, untyped doc_builder) -> untyped
+  def initialize: (Nokogiri::XML::Node node, Nokogiri::XML::Builder doc_builder) -> void
 end
 
 class Nokogiri::XML::CDATA < Nokogiri::XML::Text
-  def self.new: (*untyped) -> untyped
+  def self.new: (Nokogiri::XML::Document document, String content, *untyped) ?{ (instance) -> void } -> instance
 
   public
 
-  def name: () -> untyped
+  def name: () -> String
+
+  def node_name: () -> nil
 end
 
 class Nokogiri::XML::CharacterData < Nokogiri::XML::Node
@@ -906,118 +1039,126 @@ class Nokogiri::XML::CharacterData < Nokogiri::XML::Node
 end
 
 class Nokogiri::XML::Comment < Nokogiri::XML::CharacterData
-  def self.new: (*untyped) -> untyped
+  def self.new: (Nokogiri::XML::Node document_or_node, String content, *untyped) ?{ (instance) -> void } -> instance
 end
 
 class Nokogiri::XML::DTD < Nokogiri::XML::Node
   public
 
-  def attributes: () -> untyped
+  def attributes: () -> Hash[String, Nokogiri::XML::AttributeDecl]
 
-  def each: () -> untyped
+  alias clone dup
 
-  def elements: () -> untyped
+  def dup: (?Integer level, ?Nokogiri::XML::Document new_parent_doc) -> nil
 
-  def entities: () -> untyped
+  def each: () { ([String, Nokogiri::XML::AttributeDecl]) -> void } -> Hash[String, Nokogiri::XML::AttributeDecl]
 
-  def external_id: () -> untyped
+  def elements: () -> Hash[String, Nokogiri::XML::ElementDecl]?
 
-  def html5_dtd?: () -> untyped
+  def entities: () -> Hash[String, Nokogiri::XML::EntityDecl]?
 
-  def html_dtd?: () -> untyped
+  def external_id: () -> String?
 
-  def keys: () -> untyped
+  def html5_dtd?: () -> bool
 
-  def notations: () -> untyped
+  def html_dtd?: () -> bool
 
-  def system_id: () -> untyped
+  def keys: () -> Array[String]
 
-  def validate: (untyped) -> untyped
+  def notations: () -> Hash[String, Nokogiri::XML::Notation]?
+
+  def system_id: () -> String?
+
+  def validate: (Nokogiri::XML::Document document) -> Array[Nokogiri::XML::SyntaxError]
 end
 
 class Nokogiri::XML::Document < Nokogiri::XML::Node
-  def self.empty_doc?: (untyped string_or_io) -> untyped
+  def self.new: (?String? version, *untyped) -> instance
 
-  def self.new: (*untyped) -> untyped
+  def self.parse: (untyped string_or_io, ?String? url, ?String? encoding, ?(Integer | Nokogiri::XML::ParseOptions) options, ?url: String?, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> instance
 
-  def self.parse: (untyped string_or_io, ?untyped url, ?untyped encoding, ?untyped options) -> untyped
+  def self.read_io: (untyped, String?, String?, Integer) -> instance
 
-  def self.read_io: (untyped, untyped, untyped, untyped) -> untyped
-
-  def self.read_memory: (untyped, untyped, untyped, untyped) -> untyped
-
-  def self.wrap: (untyped document) -> untyped
+  def self.read_memory: (String, String?, String?, Integer) -> instance
 
   public
 
   alias << add_child
 
-  def add_child: (untyped node_or_tags) -> untyped
+  def add_child: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::Node
 
-  def canonicalize: (*untyped) -> untyped
+  def canonicalize: (?Integer? mode, ?Array[string]? inclusive_namespaces, ?boolish with_comments) ?{ (Nokogiri::XML::Node | Nokogiri::XML::Namespace obj, Nokogiri::XML::Node? parent) -> boolish } -> String
 
-  alias clone dup
+  def clone: (?Integer level) -> self
 
-  def collect_namespaces: () -> untyped
+  def collect_namespaces: () -> Hash[String, String]
 
-  def create_cdata: (untyped string) ?{ (*untyped) -> untyped } -> untyped
+  def create_cdata: (_ToS string) ?{ (Nokogiri::XML::CDATA) -> void } -> Nokogiri::XML::CDATA
 
-  def create_comment: (untyped string) ?{ (*untyped) -> untyped } -> untyped
+  def create_comment: (_ToS string) ?{ (Nokogiri::XML::Comment) -> void } -> Nokogiri::XML::Comment
 
-  def create_element: (untyped name, *untyped args) ?{ (*untyped) -> untyped } -> untyped
+  def create_element: (String name, *(Hash[untyped, untyped] | _ToS) contents_or_attrs) ?{ (Nokogiri::XML::Element) -> void } -> Nokogiri::XML::Element
 
-  def create_entity: (*untyped) -> untyped
+  def create_entity: (String name, ?Integer? type, ?String? external_id, ?String? system_id, ?String? content) -> Nokogiri::XML::EntityDecl
 
-  def create_text_node: (untyped string) ?{ (*untyped) -> untyped } -> untyped
+  def create_text_node: (_ToS string) ?{ (Nokogiri::XML::Text) -> void } -> Nokogiri::XML::Text
 
-  def decorate: (untyped node) -> untyped
+  def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, Nokogiri::XML::Element?]
 
-  def decorators: (untyped key) -> untyped
+  def decorate: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet node) -> Hash[Module, Array[Module]]?
 
-  def document: () -> untyped
+  def decorators: (Module key) -> Array[Module]
 
-  def dup: (*untyped) -> untyped
+  def document: () -> self
+
+  def dup: (?Integer level) -> self
 
   def encoding: () -> String?
 
-  def encoding=: (untyped) -> untyped
+  def encoding=: (String encoding) -> String
 
-  def errors: () -> untyped
+  def errors: () -> Array[Nokogiri::XML::SyntaxError]
 
-  def errors=: (untyped) -> untyped
+  def errors=: (Array[Nokogiri::XML::SyntaxError]) -> Array[Nokogiri::XML::SyntaxError]
 
-  def fragment: (?untyped tags) -> untyped
+  def fragment: (?String? tags) -> Nokogiri::XML::DocumentFragment
 
-  def name: () -> untyped
+  def name: () -> String
 
-  def namespaces: () -> untyped
+  def namespace_inheritance: () -> bool
 
-  def remove_namespaces!: () -> untyped
+  def namespace_inheritance=: (bool) -> bool
+
+  def namespaces: () -> Hash[String, String]
+
+  def node_name: () -> nil
+
+  def remove_namespaces!: () -> self
 
   def root: () -> Nokogiri::XML::Element?
 
-  def root=: (untyped) -> untyped
+  def root=: (Nokogiri::XML::Node? new_root) -> Nokogiri::XML::Node?
 
-  def slop!: () -> untyped
-
-  def to_java: () -> untyped
+  def slop!: () -> self
 
   alias to_xml serialize
 
-  def url: () -> untyped
+  def url: () -> String?
 
-  def validate: () -> untyped
+  def validate: () -> Array[Nokogiri::XML::SyntaxError]?
 
   def version: () -> String?
+
+  def xpath_doctype: () -> Symbol
 
   private
 
   def initialize: (*untyped args) -> untyped
 
-  def inspect_attributes: () -> untyped
+  def inspect_attributes: () -> Array[Symbol]
 end
 
-Nokogiri::XML::Document::IMPLIED_XPATH_CONTEXTS: Array[untyped]
+Nokogiri::XML::Document::IMPLIED_XPATH_CONTEXTS: Array[String]
 
 Nokogiri::XML::Document::NCNAME_CHAR: String
 
@@ -1026,39 +1167,46 @@ Nokogiri::XML::Document::NCNAME_RE: Regexp
 Nokogiri::XML::Document::NCNAME_START_CHAR: String
 
 class Nokogiri::XML::DocumentFragment < Nokogiri::XML::Node
-  def self.new: (*untyped) -> untyped
+  def self.new: (Nokogiri::XML::Document document, *untyped, **untyped) ?{ (Nokogiri::XML::ParseOptions) -> void } -> instance
 
-  def self.parse: (untyped tags) -> untyped
+  def self.parse: (String? tags, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> instance
 
   public
 
-  def css: (*String args) -> Nokogiri::XML::NodeSet
+  def css: (*untyped args) -> Nokogiri::XML::NodeSet
 
-  def dup: () -> untyped
+  def deconstruct: () -> Array[Nokogiri::XML::Node]
 
-  def errors: () -> untyped
+  def dup: () -> self
 
-  def errors=: (untyped things) -> untyped
+  def errors: () -> Array[Nokogiri::XML::SyntaxError]
 
-  def name: () -> untyped
+  def errors=: (Array[Nokogiri::XML::SyntaxError] things) -> Array[Nokogiri::XML::SyntaxError]
 
-  def search: (*String rules) -> Nokogiri::XML::NodeSet
+  def fragment: (String? data) -> Nokogiri::XML::DocumentFragment
+
+  def name: () -> String
+
+  def node_name: () -> nil
+
+  # nil when the fragment was created without input.
+  def parse_options: () -> Nokogiri::XML::ParseOptions?
+
+  def search: (*untyped rules) -> Nokogiri::XML::NodeSet
 
   alias serialize to_s
 
-  def to_html: (*untyped args) -> untyped
+  def to_html: (?Hash[Symbol, untyped] options) -> String
 
-  def to_s: () -> untyped
+  def to_s: () -> String
 
-  def to_xhtml: (*untyped args) -> untyped
+  def to_xhtml: (?Hash[Symbol, untyped] options) -> String
 
-  def to_xml: (*untyped args) -> untyped
+  def to_xml: (?Hash[Symbol, untyped] options) -> String
 
   private
 
-  def coerce: (untyped data) -> untyped
-
-  def initialize: (untyped document, ?untyped tags, ?untyped ctx) -> untyped
+  def initialize: (Nokogiri::XML::Document document, ?String? tags, ?Nokogiri::XML::Node? context_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?context: Nokogiri::XML::Node?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> void
 
   def namespace_declarations: (untyped ctx) -> untyped
 end
@@ -1067,25 +1215,29 @@ class Nokogiri::XML::Element < Nokogiri::XML::Node
 end
 
 class Nokogiri::XML::ElementContent
+  include Nokogiri::XML::PP::Node
+
   public
 
-  def children: () -> untyped
+  def children: () -> Array[Nokogiri::XML::ElementContent]
 
-  def document: () -> untyped
+  def document: () -> Nokogiri::XML::Document
 
-  def name: () -> untyped
+  def name: () -> String?
 
-  def occur: () -> untyped
+  def occur: () -> Integer
 
-  def prefix: () -> untyped
+  def prefix: () -> String?
 
-  def type: () -> untyped
+  def type: () -> Integer
 
   private
 
-  def c1: () -> untyped
+  def c1: () -> Nokogiri::XML::ElementContent?
 
-  def c2: () -> untyped
+  def c2: () -> Nokogiri::XML::ElementContent?
+
+  def inspect_attributes: () -> Array[Symbol]
 end
 
 Nokogiri::XML::ElementContent::ELEMENT: Integer
@@ -1107,31 +1259,35 @@ Nokogiri::XML::ElementContent::SEQ: Integer
 class Nokogiri::XML::ElementDecl < Nokogiri::XML::Node
   public
 
-  def content: () -> untyped
+  alias clone dup
 
-  def element_type: () -> untyped
+  def content: () -> Nokogiri::XML::ElementContent?
 
-  def inspect: () -> untyped
+  def dup: (?Integer level, ?Nokogiri::XML::Document new_parent_doc) -> nil
 
-  def prefix: () -> untyped
+  def element_type: () -> Integer
+
+  def prefix: () -> String?
 end
 
 class Nokogiri::XML::EntityDecl < Nokogiri::XML::Node
-  def self.new: (untyped name, untyped doc, *untyped args) -> untyped
+  def self.new: (String name, Nokogiri::XML::Document doc, ?Integer? type, ?String? external_id, ?String? system_id, ?String? content) -> Nokogiri::XML::EntityDecl
 
   public
 
-  def content: () -> untyped
+  alias clone dup
 
-  def entity_type: () -> untyped
+  def content: () -> String?
 
-  def external_id: () -> untyped
+  def dup: (?Integer level, ?Nokogiri::XML::Document new_parent_doc) -> nil
 
-  def inspect: () -> untyped
+  def entity_type: () -> Integer
 
-  def original_content: () -> untyped
+  def external_id: () -> String?
 
-  def system_id: () -> untyped
+  def original_content: () -> String?
+
+  def system_id: () -> String?
 end
 
 Nokogiri::XML::EntityDecl::EXTERNAL_GENERAL_PARSED: Integer
@@ -1147,13 +1303,13 @@ Nokogiri::XML::EntityDecl::INTERNAL_PARAMETER: Integer
 Nokogiri::XML::EntityDecl::INTERNAL_PREDEFINED: Integer
 
 class Nokogiri::XML::EntityReference < Nokogiri::XML::Node
-  def self.new: (*untyped) -> untyped
+  def self.new: (Nokogiri::XML::Document document, String name, *untyped) ?{ (instance) -> void } -> instance
 
   public
 
-  def children: () -> untyped
+  def children: () -> Nokogiri::XML::NodeSet
 
-  def inspect_attributes: () -> untyped
+  def inspect_attributes: () -> Array[Symbol]
 end
 
 class Nokogiri::XML::Namespace
@@ -1161,267 +1317,297 @@ class Nokogiri::XML::Namespace
 
   public
 
-  def document: () -> untyped
+  def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, String?]
 
-  def href: () -> untyped
+  # nil for namespaces returned by an XPath query, which are copies outside the document.
+  def document: () -> Nokogiri::XML::Document?
 
-  def prefix: () -> untyped
+  def href: () -> String
+
+  def prefix: () -> String?
 
   private
 
-  def inspect_attributes: () -> untyped
+  def inspect_attributes: () -> Array[Symbol]
 end
 
 class Nokogiri::XML::Node
-  include Enumerable[untyped]
+  prepend Nokogiri::HTML5::Node
+
+  include Enumerable[[String, String]]
+
+  include Nokogiri::ClassResolver
 
   include Nokogiri::XML::Searchable
 
   include Nokogiri::XML::PP::Node
 
-  def self.new: (*untyped) -> untyped
+  def self.new: (String name, Nokogiri::XML::Document document, *untyped) ?{ (instance) -> void } -> instance
 
   public
 
-  def <<: (untyped node_or_tags) -> untyped
+  def <<: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> self
 
-  def <=>: (untyped other) -> untyped
+  def <=>: (untyped other) -> Integer?
 
-  def ==: (untyped other) -> untyped
+  def ==: (untyped other) -> bool
 
-  def >: (untyped selector) -> untyped
+  def []: (String | Symbol name) -> String?
 
-  def []: (String name) -> String?
-
-  def []=: (untyped name, untyped value) -> untyped
+  def []=: (String | Symbol name, _ToS value) -> String?
 
   def accept: (untyped visitor) -> untyped
 
-  def add_child: (untyped node_or_tags) -> untyped
+  def add_child: (Nokogiri::XML::DocumentFragment | Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::NodeSet
+               | [T < Nokogiri::XML::Node] (T node_or_tags) -> T
+               | (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> (Nokogiri::XML::Node | Nokogiri::XML::NodeSet)
 
-  def add_class: (untyped name) -> untyped
+  def add_class: (String | Array[String] names) -> self
 
   alias add_namespace add_namespace_definition
 
-  def add_namespace_definition: (untyped, untyped) -> untyped
+  def add_namespace_definition: (String? prefix, String? href) -> Nokogiri::XML::Namespace
 
-  def add_next_sibling: (untyped node_or_tags) -> untyped
+  def add_next_sibling: (Nokogiri::XML::DocumentFragment | Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::NodeSet
+                      | [T < Nokogiri::XML::Node] (T node_or_tags) -> T
+                      | (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> (Nokogiri::XML::Node | Nokogiri::XML::NodeSet)
 
-  def add_previous_sibling: (untyped node_or_tags) -> untyped
+  def add_previous_sibling: (Nokogiri::XML::DocumentFragment | Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::NodeSet
+                          | [T < Nokogiri::XML::Node] (T node_or_tags) -> T
+                          | (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> (Nokogiri::XML::Node | Nokogiri::XML::NodeSet)
 
-  def after: (untyped node_or_tags) -> untyped
+  def after: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> self
 
-  def ancestors: (?untyped selector) -> untyped
+  def ancestors: (?String? selector) -> Nokogiri::XML::NodeSet
 
-  def append_class: (untyped name) -> untyped
+  def append_class: (String | Array[String] names) -> self
 
   alias attr []
 
   def attribute: (String name) -> Nokogiri::XML::Attr?
 
-  def attribute_nodes: () -> untyped
+  def attribute_nodes: () -> Array[Nokogiri::XML::Attr]
 
-  def attribute_with_ns: (untyped, untyped) -> untyped
+  def attribute_with_ns: (String name, String? namespace) -> Nokogiri::XML::Attr?
 
   def attributes: () -> Hash[String, Nokogiri::XML::Attr]
 
-  def before: (untyped node_or_tags) -> untyped
+  def before: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> self
 
-  def blank?: () -> untyped
+  def blank?: () -> bool
 
-  def canonicalize: (?untyped mode, ?untyped inclusive_namespaces, ?untyped with_comments) -> untyped
+  def canonicalize: (?Integer? mode, ?Array[string]? inclusive_namespaces, ?boolish with_comments) -> String
 
-  def cdata?: () -> untyped
+  def cdata?: () -> bool
 
-  def child: () -> Nokogiri::XML::Node
+  def child: () -> Nokogiri::XML::Node?
 
   def children: () -> Nokogiri::XML::NodeSet
 
-  def children=: (Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::NodeSet
+  def children=: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> void
 
-  def classes: () -> untyped
+  def classes: () -> Array[String]
 
   alias clone dup
 
-  def comment?: () -> untyped
+  def comment?: () -> bool
 
   def content: () -> String
 
-  def content=: (String string) -> String
+  def content=: (_ToS string) -> String
 
-  def create_external_subset: (untyped, untyped, untyped) -> untyped
+  def create_external_subset: (String? name, String? external_id, String? system_id) -> Nokogiri::XML::DTD
 
-  def create_internal_subset: (untyped, untyped, untyped) -> untyped
+  def create_internal_subset: (String? name, String? external_id, String? system_id) -> Nokogiri::XML::DTD
 
-  def css_path: () -> untyped
+  def css_path: () -> String
 
-  def decorate!: () -> untyped
+  def deconstruct_keys: (Array[Symbol] keys) -> Hash[Symbol, untyped]
 
-  def default_namespace=: (untyped url) -> untyped
+  def decorate!: () -> void
+
+  def default_namespace=: (String? url) -> Nokogiri::XML::Namespace
 
   alias delete remove_attribute
 
-  def description: () -> untyped
+  def description: () -> Nokogiri::HTML4::ElementDescription?
 
-  def do_xinclude: (?untyped options) -> untyped
+  def do_xinclude: (?Integer | Nokogiri::XML::ParseOptions options, ?safe_copy: boolish) ?{ (Nokogiri::XML::ParseOptions) -> void } -> self
 
-  def document: () -> untyped
+  def document: () -> Nokogiri::XML::Document
 
-  def document?: () -> untyped
+  def document?: () -> bool
 
-  def dup: (*untyped) -> untyped
+  def dup: (?Integer level, ?Nokogiri::XML::Document new_parent_doc) -> instance
 
-  def each: () { (untyped) -> void } -> untyped
+  def each: () { ([String, String]) -> void } -> Array[Nokogiri::XML::Attr]
 
   alias elem? element?
 
-  def element?: () -> untyped
+  def element?: () -> bool
 
   def element_children: () -> Nokogiri::XML::NodeSet
 
   alias elements element_children
 
-  def encode_special_chars: (untyped) -> untyped
+  def encode_special_chars: (String string) -> String
 
-  def external_subset: () -> untyped
+  def external_subset: () -> Nokogiri::XML::DTD?
 
-  def first_element_child: () -> untyped
+  def first_element_child: () -> Nokogiri::XML::Element?
 
-  def fragment: (untyped tags) -> untyped
+  def fragment: (String? tags) -> Nokogiri::XML::DocumentFragment
 
-  def fragment?: () -> untyped
+  def fragment?: () -> bool
 
   alias get_attribute []
 
   alias has_attribute? key?
 
-  def html?: () -> untyped
+  def html?: () -> bool
 
-  def inner_html: (*untyped args) -> untyped
+  def inner_html: (?Hash[Symbol, untyped] options) -> String
 
-  def inner_html=: (untyped node_or_tags) -> untyped
+  def inner_html=: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> void
 
   alias inner_text content
 
-  def internal_subset: () -> untyped
+  def internal_subset: () -> Nokogiri::XML::DTD?
 
-  def key?: (untyped) -> untyped
+  def key?: (String attribute) -> bool
 
-  def keys: () -> untyped
+  def keys: () -> Array[String]
 
-  def lang: () -> untyped
+  def kwattr_add: (String attribute_name, String | Array[String] keywords) -> self
 
-  def lang=: (untyped) -> untyped
+  def kwattr_append: (String attribute_name, String | Array[String] keywords) -> self
 
-  def last_element_child: () -> untyped
+  def kwattr_remove: (String attribute_name, String | Array[String] | nil keywords) -> self
 
-  def line: () -> untyped
+  def kwattr_values: (String attribute_name) -> Array[String]
 
-  def matches?: (untyped selector) -> untyped
+  def lang: () -> String?
+
+  def lang=: (String lang) -> nil
+
+  def last_element_child: () -> Nokogiri::XML::Element?
+
+  def line: () -> Integer
+
+  def line=: (Integer line) -> Integer
+
+  def matches?: (String selector) -> bool
 
   alias name node_name
 
   alias name= node_name=
 
-  def namespace: () -> untyped
+  def namespace: () -> Nokogiri::XML::Namespace?
 
-  def namespace=: (untyped ns) -> untyped
+  def namespace=: (Nokogiri::XML::Namespace? ns) -> self
 
-  def namespace_definitions: () -> untyped
+  def namespace_definitions: () -> Array[Nokogiri::XML::Namespace]
 
-  def namespace_scopes: () -> untyped
+  def namespace_scopes: () -> Array[Nokogiri::XML::Namespace]
 
-  def namespaced_key?: (untyped, untyped) -> untyped
+  def namespaced_key?: (String attribute, String? namespace) -> bool
 
-  def namespaces: () -> untyped
+  def namespaces: () -> Hash[String, String]
 
-  def native_content=: (untyped) -> untyped
+  def native_content=: (String content) -> String
 
   alias next next_sibling
 
   alias next= add_next_sibling
 
-  def next_element: () -> untyped
+  def next_element: () -> Nokogiri::XML::Element?
 
-  def next_sibling: () -> untyped
+  def next_sibling: () -> Nokogiri::XML::Node?
 
   def node_name: () -> String
 
   def node_name=: (String) -> String
 
-  def node_type: () -> untyped
+  def node_type: () -> Integer
 
   def parent: () -> Nokogiri::XML::Node?
 
-  def parent=: (untyped parent_node) -> untyped
+  def parent=: (Nokogiri::XML::Node parent_node) -> void
 
-  def parse: (untyped string_or_io, ?untyped options) -> untyped
+  def parse: (untyped string_or_io, ?(Integer | Nokogiri::XML::ParseOptions)? options) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::XML::NodeSet
 
-  def path: () -> untyped
+  def path: () -> String
 
-  def pointer_id: () -> untyped
+  def pointer_id: () -> Integer
 
-  def prepend_child: (untyped node_or_tags) -> untyped
+  def prepend_child: (Nokogiri::XML::DocumentFragment | Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::NodeSet
+                   | [T < Nokogiri::XML::Node] (T node_or_tags) -> T
+                   | (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> (Nokogiri::XML::Node | Nokogiri::XML::NodeSet)
 
   alias previous previous_sibling
 
   alias previous= add_previous_sibling
 
-  def previous_element: () -> untyped
+  def previous_element: () -> Nokogiri::XML::Element?
 
-  def previous_sibling: () -> untyped
+  def previous_sibling: () -> Nokogiri::XML::Node?
 
-  def processing_instruction?: () -> untyped
+  def processing_instruction?: () -> bool
 
-  def read_only?: () -> untyped
+  def read_only?: () -> bool
 
   alias remove unlink
 
-  def remove_attribute: (untyped name) -> untyped
+  def remove_attribute: (String name) -> Nokogiri::XML::Attr?
 
-  def remove_class: (?untyped name) -> untyped
+  def remove_class: (?String | Array[String] | nil names) -> self
 
-  def replace: (untyped node_or_tags) -> Nokogiri::XML::NodeSet
+  def replace: (Nokogiri::XML::DocumentFragment | Nokogiri::XML::NodeSet | String node_or_tags) -> Nokogiri::XML::NodeSet
+             | [T < Nokogiri::XML::Node] (T node_or_tags) -> T
+             | (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> (Nokogiri::XML::Node | Nokogiri::XML::NodeSet)
 
-  def serialize: (*untyped args) ?{ (*untyped) -> untyped } -> untyped
+  def serialize: (Hash[Symbol, untyped] options) ?{ (Nokogiri::XML::Node::SaveOptions) -> void } -> String
+               | (?(String | Encoding)? encoding, ?(Integer | Nokogiri::XML::Node::SaveOptions)? save_with) ?{ (Nokogiri::XML::Node::SaveOptions) -> void } -> String
 
   alias set_attribute []=
 
-  def swap: (untyped node_or_tags) -> untyped
+  def swap: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String node_or_tags) -> self
 
   alias text content
 
-  def text?: () -> untyped
+  def text?: () -> bool
 
-  def to_html: (?untyped options) -> untyped
+  def to_html: (?Hash[Symbol, untyped] options) -> String
 
-  def to_s: () -> untyped
+  def to_s: () -> String
 
   alias to_str content
 
-  def to_xhtml: (?untyped options) -> untyped
+  def to_xhtml: (?Hash[Symbol, untyped] options) -> String
 
-  def to_xml: (?untyped options) -> untyped
+  def to_xml: (?Hash[Symbol, untyped] options) -> String
 
-  def traverse: () { (*untyped) -> untyped } -> untyped
+  def traverse: [T] () { (Nokogiri::XML::Node) -> T } -> T
 
   alias type node_type
 
-  def unlink: () -> untyped
+  def unlink: () -> self
 
-  def values: () -> untyped
+  def value?: (String value) -> bool
 
-  def wrap: (untyped html) -> untyped
+  def values: () -> Array[String]
 
-  def write_html_to: (untyped io, ?untyped options) -> untyped
+  def wrap: (String | Nokogiri::XML::Node node_or_tags) -> self
 
-  def write_to: (untyped io, *untyped options) -> untyped
+  def write_html_to: [T] (T io, ?Hash[Symbol, untyped] options) -> T
 
-  def write_xhtml_to: (untyped io, ?untyped options) -> untyped
+  def write_to: [T] (T io, ?Hash[Symbol, untyped] options) ?{ (Nokogiri::XML::Node::SaveOptions) -> void } -> T
 
-  def write_xml_to: (untyped io, ?untyped options) -> untyped
+  def write_xhtml_to: [T] (T io, ?Hash[Symbol, untyped] options) -> T
 
-  def xml?: () -> untyped
+  def write_xml_to: [T] (T io, ?Hash[Symbol, untyped] options) -> T
+
+  def xml?: () -> bool
 
   private
 
@@ -1445,7 +1631,7 @@ class Nokogiri::XML::Node
 
   def in_context: (untyped, untyped) -> untyped
 
-  def initialize: (untyped name, untyped document) -> untyped
+  def initialize: (untyped name, untyped document) ?{ (Nokogiri::XML::Node) -> void } -> void
 
   def inspect_attributes: () -> untyped
 
@@ -1511,53 +1697,55 @@ Nokogiri::XML::Node::XINCLUDE_START: Integer
 class Nokogiri::XML::Node::SaveOptions
   public
 
-  def as_html: () -> untyped
+  def as_html: () -> self
 
-  def as_html?: () -> untyped
+  def as_html?: () -> bool
 
-  def as_xhtml: () -> untyped
+  def as_xhtml: () -> self
 
-  def as_xhtml?: () -> untyped
+  def as_xhtml?: () -> bool
 
-  def as_xml: () -> untyped
+  def as_xml: () -> self
 
-  def as_xml?: () -> untyped
+  def as_xml?: () -> bool
 
-  def default_html: () -> untyped
+  def default_html: () -> self
 
-  def default_html?: () -> untyped
+  def default_html?: () -> bool
 
-  def default_xhtml: () -> untyped
+  def default_xhtml: () -> self
 
-  def default_xhtml?: () -> untyped
+  def default_xhtml?: () -> bool
 
-  def default_xml: () -> untyped
+  def default_xml: () -> self
 
-  def default_xml?: () -> untyped
+  def default_xml?: () -> bool
 
-  def format: () -> untyped
+  def format: () -> self
 
-  def format?: () -> untyped
+  def format?: () -> bool
 
-  def no_declaration: () -> untyped
+  def no_declaration: () -> self
 
-  def no_declaration?: () -> untyped
+  def no_declaration?: () -> bool
 
-  def no_empty_tags: () -> untyped
+  def no_empty_tags: () -> self
 
-  def no_empty_tags?: () -> untyped
+  def no_empty_tags?: () -> bool
 
-  def no_xhtml: () -> untyped
+  def no_xhtml: () -> self
 
-  def no_xhtml?: () -> untyped
+  def no_xhtml?: () -> bool
 
-  def options: () -> untyped
+  def inspect: () -> String
+
+  def options: () -> Integer
 
   alias to_i options
 
   private
 
-  def initialize: (?untyped options) -> untyped
+  def initialize: (?Integer options) -> void
 end
 
 Nokogiri::XML::Node::SaveOptions::AS_HTML: Integer
@@ -1580,6 +1768,7 @@ Nokogiri::XML::Node::SaveOptions::NO_EMPTY_TAGS: Integer
 
 Nokogiri::XML::Node::SaveOptions::NO_XHTML: Integer
 
+# A set from a namespace-axis XPath query (//namespace::*) holds Nokogiri::XML::Namespace objects instead.
 class Nokogiri::XML::NodeSet
   include Enumerable[Nokogiri::XML::Node]
 
@@ -1589,123 +1778,135 @@ class Nokogiri::XML::NodeSet
 
   alias % at
 
-  def &: (untyped) -> untyped
+  def &: (Nokogiri::XML::NodeSet node_set) -> Nokogiri::XML::NodeSet
 
   alias + |
 
-  def -: (untyped) -> untyped
+  def -: (Nokogiri::XML::NodeSet node_set) -> Nokogiri::XML::NodeSet
 
   alias << push
 
-  def ==: (untyped other) -> untyped
+  def ==: (untyped other) -> bool
 
-  def >: (untyped selector) -> untyped
+  def []: (Integer index) -> Nokogiri::XML::Node?
+        | (Integer start, Integer length) -> Nokogiri::XML::NodeSet?
+        | (Range[Integer?] range) -> Nokogiri::XML::NodeSet?
 
-  def []: (*untyped) -> untyped
+  def add_class: (String | Array[String] name) -> self
 
-  def add_class: (untyped name) -> untyped
+  def after: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String datum) -> Nokogiri::XML::Node
 
-  def after: (untyped datum) -> untyped
-
-  def append_class: (untyped name) -> untyped
+  def append_class: (String | Array[String] name) -> self
 
   def at: (*untyped args) -> Nokogiri::XML::Node?
 
-  def attr: (untyped key, ?untyped value) { (*untyped) -> untyped } -> untyped
+  def attr: (String key, ?nil | false value) -> Nokogiri::XML::Attr?
+          | (String | Symbol key, _ToS value) -> self
+          | (String | Symbol key) { (Nokogiri::XML::Node) -> _ToS } -> self
+          | (Hash[untyped, untyped] key) ?{ (Nokogiri::XML::Node) -> _ToS } -> self
 
   alias attribute attr
 
-  def before: (untyped datum) -> untyped
+  def before: (Nokogiri::XML::Node | Nokogiri::XML::NodeSet | String datum) -> Nokogiri::XML::Node
 
-  def children: () -> untyped
+  def children: () -> Nokogiri::XML::NodeSet
 
-  alias clone dup
+  def css: (*untyped args) -> Nokogiri::XML::NodeSet
 
-  def css: (*String args) -> Nokogiri::XML::NodeSet
+  def deconstruct: () -> Array[Nokogiri::XML::Node]
 
-  def delete: (untyped) -> untyped
+  def delete: [T < Nokogiri::XML::Node | Nokogiri::XML::Namespace] (T node) -> T?
 
-  def document: () -> untyped
+  def document: () -> Nokogiri::XML::Document
 
-  def document=: (untyped) -> untyped
-
-  def dup: () -> untyped
+  def document=: (Nokogiri::XML::Document) -> Nokogiri::XML::Document
 
   def each: () { (Nokogiri::XML::Node) -> void } -> self
+          | () -> Enumerator[Nokogiri::XML::Node, self]
 
-  def empty?: () -> untyped
+  def empty?: () -> bool
 
-  def filter: (untyped expr) -> untyped
+  def filter: (String expr) -> Array[Nokogiri::XML::Node]
 
-  def first: () -> Nokogiri::XML::Node
-           | (?Integer? n) -> Array[Nokogiri::XML::Node]
+  def first: (?nil) -> Nokogiri::XML::Node?
+           | (Integer n) -> Array[Nokogiri::XML::Node]
 
-  def include?: (untyped) -> untyped
+  def include?: (Nokogiri::XML::Node | Nokogiri::XML::Namespace node) -> bool
 
-  def index: (?untyped node) -> untyped
+  def index: (Nokogiri::XML::Node node) -> Integer?
+           | () { (Nokogiri::XML::Node) -> boolish } -> Integer?
 
-  def inner_html: (*untyped args) -> untyped
+  def inner_html: (?Hash[Symbol, untyped] options) -> String
 
-  def inner_text: () -> untyped
+  def inner_text: () -> String
 
-  def inspect: () -> untyped
+  def inspect: () -> String
 
-  def last: () -> untyped
+  def last: () -> Nokogiri::XML::Node?
 
-  def length: () -> untyped
+  def length: () -> Integer
 
-  def pop: () -> untyped
+  def pop: () -> Nokogiri::XML::Node?
 
-  def push: (untyped) -> untyped
+  def push: (Nokogiri::XML::Node | Nokogiri::XML::Namespace node) -> self
 
   alias remove unlink
 
-  def remove_attr: (untyped name) -> untyped
+  def remove_attr: (String name) -> self
 
   alias remove_attribute remove_attr
 
-  def remove_class: (?untyped name) -> untyped
+  def remove_class: (?String | Array[String] | nil name) -> self
 
-  def reverse: () -> untyped
+  def reverse: () -> Nokogiri::XML::NodeSet
 
   alias set attr
 
-  def shift: () -> untyped
+  def shift: () -> Nokogiri::XML::Node?
 
   alias size length
 
-  def slice: (*untyped) -> untyped
+  def slice: (Integer index) -> Nokogiri::XML::Node?
+           | (Integer start, Integer length) -> Nokogiri::XML::NodeSet?
+           | (Range[Integer?] range) -> Nokogiri::XML::NodeSet?
 
   alias text inner_text
 
-  def to_a: () -> untyped
+  def to_a: () -> Array[Nokogiri::XML::Node]
 
   alias to_ary to_a
 
-  def to_html: (*untyped args) -> untyped
+  def to_html: (?Hash[Symbol, untyped] options) -> String
 
-  def to_s: () -> untyped
+  def to_s: () -> String
 
-  def to_xhtml: (*untyped args) -> untyped
+  def to_xhtml: (?Hash[Symbol, untyped] options) -> String
 
-  def to_xml: (*untyped args) -> untyped
+  def to_xml: (?Hash[Symbol, untyped] options) -> String
 
-  def unlink: () -> untyped
+  def unlink: () -> self
 
-  def wrap: (untyped html) -> untyped
+  def wrap: (String | Nokogiri::XML::Node node_or_tags) -> self
 
   def xpath: (*untyped args) -> Nokogiri::XML::NodeSet
 
-  def |: (untyped) -> untyped
+  def |: (Nokogiri::XML::NodeSet node_set) -> Nokogiri::XML::NodeSet
 
   private
 
-  def initialize: (untyped document, ?untyped list) -> untyped
+  def initialize: (Nokogiri::XML::Document document, ?_Each[Nokogiri::XML::Node] list) ?{ (Nokogiri::XML::NodeSet) -> void } -> void
 end
 
 Nokogiri::XML::NodeSet::IMPLIED_XPATH_CONTEXTS: Array[untyped]
 
-class Nokogiri::XML::Notation
+class Nokogiri::XML::Notation < Struct[untyped]
+  def self.new: (String name, ?String? public_id, ?String? system_id) -> instance
+
+  attr_accessor name: String
+
+  attr_accessor public_id: String?
+
+  attr_accessor system_id: String?
 end
 
 module Nokogiri::XML::PP
@@ -1714,7 +1915,7 @@ end
 module Nokogiri::XML::PP::CharacterData
   public
 
-  def inspect: () -> untyped
+  def inspect: () -> String
 
   def pretty_print: (untyped pp) -> untyped
 end
@@ -1722,7 +1923,7 @@ end
 module Nokogiri::XML::PP::Node
   public
 
-  def inspect: () -> untyped
+  def inspect: () -> String
 
   def pretty_print: (untyped pp) -> untyped
 end
@@ -1730,160 +1931,186 @@ end
 class Nokogiri::XML::ParseOptions
   public
 
-  def compact: () -> untyped
+  def ==: (untyped other) -> bool
 
-  def compact?: () -> untyped
+  def big_lines: () -> self
 
-  def default_html: () -> untyped
+  def big_lines?: () -> bool
 
-  def default_html?: () -> untyped
+  def compact: () -> self
 
-  def default_xml: () -> untyped
+  def compact?: () -> bool
 
-  def default_xml?: () -> untyped
+  def default_html: () -> self
 
-  def dtdattr: () -> untyped
+  def default_html?: () -> bool
 
-  def dtdattr?: () -> untyped
+  def default_schema: () -> self
 
-  def dtdload: () -> untyped
+  def default_schema?: () -> bool
 
-  def dtdload?: () -> untyped
+  def default_xml: () -> self
 
-  def dtdvalid: () -> untyped
+  def default_xml?: () -> bool
 
-  def dtdvalid?: () -> untyped
+  def default_xslt: () -> self
 
-  def huge: () -> untyped
+  def default_xslt?: () -> bool
 
-  def huge?: () -> untyped
+  def dtdattr: () -> self
 
-  def inspect: () -> untyped
+  def dtdattr?: () -> bool
 
-  def nobasefix: () -> untyped
+  def dtdload: () -> self
 
-  def nobasefix?: () -> untyped
+  def dtdload?: () -> bool
 
-  def noblanks: () -> untyped
+  def dtdvalid: () -> self
 
-  def noblanks?: () -> untyped
+  def dtdvalid?: () -> bool
 
-  def nocdata: () -> untyped
+  def huge: () -> self
 
-  def nocdata?: () -> untyped
+  def huge?: () -> bool
 
-  def nocompact: () -> untyped
+  def inspect: () -> String
 
-  def nodefault_html: () -> untyped
+  def nobasefix: () -> self
 
-  def nodefault_xml: () -> untyped
+  def nobasefix?: () -> bool
 
-  def nodict: () -> untyped
+  def nobig_lines: () -> self
 
-  def nodict?: () -> untyped
+  def noblanks: () -> self
 
-  def nodtdattr: () -> untyped
+  def noblanks?: () -> bool
 
-  def nodtdload: () -> untyped
+  def nocdata: () -> self
 
-  def nodtdvalid: () -> untyped
+  def nocdata?: () -> bool
 
-  def noent: () -> untyped
+  def nocompact: () -> self
 
-  def noent?: () -> untyped
+  def nodefault_html: () -> self
 
-  def noerror: () -> untyped
+  def nodefault_schema: () -> self
 
-  def noerror?: () -> untyped
+  def nodefault_xml: () -> self
 
-  def nohuge: () -> untyped
+  def nodefault_xslt: () -> self
 
-  def nonet: () -> untyped
+  def nodict: () -> self
 
-  def nonet?: () -> untyped
+  def nodict?: () -> bool
 
-  def nonobasefix: () -> untyped
+  def nodtdattr: () -> self
 
-  def nonoblanks: () -> untyped
+  def nodtdload: () -> self
 
-  def nonocdata: () -> untyped
+  def nodtdvalid: () -> self
 
-  def nonodict: () -> untyped
+  def noent: () -> self
 
-  def nonoent: () -> untyped
+  def noent?: () -> bool
 
-  def nonoerror: () -> untyped
+  def noerror: () -> self
 
-  def nononet: () -> untyped
+  def noerror?: () -> bool
 
-  def nonowarning: () -> untyped
+  def nohuge: () -> self
 
-  def nonoxincnode: () -> untyped
+  def nonet: () -> self
 
-  def nonsclean: () -> untyped
+  def nonet?: () -> bool
 
-  def noold10: () -> untyped
+  def nonobasefix: () -> self
 
-  def nopedantic: () -> untyped
+  def nonoblanks: () -> self
 
-  def norecover: () -> untyped
+  def nonocdata: () -> self
 
-  def nosax1: () -> untyped
+  def nonodict: () -> self
 
-  def nowarning: () -> untyped
+  def nonoent: () -> self
 
-  def nowarning?: () -> untyped
+  def nonoerror: () -> self
 
-  def noxinclude: () -> untyped
+  def nononet: () -> self
 
-  def noxincnode: () -> untyped
+  def nonowarning: () -> self
 
-  def noxincnode?: () -> untyped
+  def nonoxincnode: () -> self
 
-  def nsclean: () -> untyped
+  def nonsclean: () -> self
 
-  def nsclean?: () -> untyped
+  def noold10: () -> self
 
-  def old10: () -> untyped
+  def nopedantic: () -> self
 
-  def old10?: () -> untyped
+  def norecover: () -> self
 
-  def options: () -> untyped
+  def nosax1: () -> self
 
-  def options=: (untyped) -> untyped
+  def nowarning: () -> self
 
-  def pedantic: () -> untyped
+  def nowarning?: () -> bool
 
-  def pedantic?: () -> untyped
+  def noxinclude: () -> self
 
-  def recover: () -> untyped
+  def noxincnode: () -> self
 
-  def recover?: () -> untyped
+  def noxincnode?: () -> bool
 
-  def sax1: () -> untyped
+  def nsclean: () -> self
 
-  def sax1?: () -> untyped
+  def nsclean?: () -> bool
 
-  def strict: () -> untyped
+  def old10: () -> self
 
-  def strict?: () -> untyped
+  def old10?: () -> bool
+
+  def options: () -> Integer
+
+  def options=: (Integer) -> Integer
+
+  def pedantic: () -> self
+
+  def pedantic?: () -> bool
+
+  def recover: () -> self
+
+  def recover?: () -> bool
+
+  def sax1: () -> self
+
+  def sax1?: () -> bool
+
+  def strict: () -> self
+
+  def strict?: () -> bool
 
   alias to_i options
 
-  def xinclude: () -> untyped
+  def xinclude: () -> self
 
-  def xinclude?: () -> untyped
+  def xinclude?: () -> bool
 
   private
 
-  def initialize: (?untyped options) -> untyped
+  def initialize: (?Integer options) -> void
 end
+
+Nokogiri::XML::ParseOptions::BIG_LINES: Integer
 
 Nokogiri::XML::ParseOptions::COMPACT: Integer
 
 Nokogiri::XML::ParseOptions::DEFAULT_HTML: Integer
 
+Nokogiri::XML::ParseOptions::DEFAULT_SCHEMA: Integer
+
 Nokogiri::XML::ParseOptions::DEFAULT_XML: Integer
+
+Nokogiri::XML::ParseOptions::DEFAULT_XSLT: Integer
 
 Nokogiri::XML::ParseOptions::DTDATTR: Integer
 
@@ -1926,87 +2153,87 @@ Nokogiri::XML::ParseOptions::STRICT: Integer
 Nokogiri::XML::ParseOptions::XINCLUDE: Integer
 
 class Nokogiri::XML::ProcessingInstruction < Nokogiri::XML::Node
-  def self.new: (*untyped) -> untyped
+  def self.new: (Nokogiri::XML::Document document, String name, String content, *untyped) ?{ (instance) -> void } -> instance
 
   private
 
-  def initialize: (untyped document, untyped name, untyped content) -> untyped
+  def initialize: (Nokogiri::XML::Document document, String name, String content) ?{ (Nokogiri::XML::Node) -> void } -> void
 end
 
 class Nokogiri::XML::Reader
-  include Enumerable[untyped]
+  include Enumerable[Nokogiri::XML::Reader]
 
-  def self.from_io: (*untyped) -> untyped
+  def self.from_io: (untyped io, ?String? url, ?String? encoding, ?Integer? options) -> instance
 
-  def self.from_memory: (*untyped) -> untyped
+  def self.from_memory: (string string, ?String? url, ?String? encoding, ?Integer? options) -> instance
+
+  def self.new: (untyped string_or_io, ?String? url_, ?String? encoding_, ?(Integer | Nokogiri::XML::ParseOptions) options_, ?url: String?, ?encoding: String?, ?options: Integer | Nokogiri::XML::ParseOptions) ?{ (Nokogiri::XML::ParseOptions) -> void } -> Nokogiri::XML::Reader
 
   public
 
-  def attribute: (untyped) -> untyped
+  def attribute: (String? name) -> String?
 
-  def attribute_at: (untyped) -> untyped
+  def attribute_at: (Integer? index) -> String?
 
-  def attribute_count: () -> untyped
+  def attribute_count: () -> Integer
 
-  def attribute_nodes: () -> untyped
+  def attribute_hash: () -> Hash[String, String?]?
 
-  def attributes: () -> untyped
+  def attributes: () -> Hash[String, String?]
 
-  def attributes?: () -> untyped
+  def attributes?: () -> bool
 
-  def base_uri: () -> untyped
+  def base_uri: () -> String?
 
-  def default?: () -> untyped
+  def default?: () -> bool
 
-  def depth: () -> untyped
+  def depth: () -> Integer
 
-  def each: () { (untyped) -> void } -> untyped
+  def each: () { (Nokogiri::XML::Reader) -> void } -> nil
 
-  def empty_element?: () -> untyped
+  def empty_element?: () -> bool
 
-  def encoding: () -> untyped
+  def encoding: () -> String?
 
-  def errors: () -> untyped
+  def errors: () -> Array[Nokogiri::XML::SyntaxError]
 
-  def errors=: (untyped) -> untyped
+  def errors=: (Array[Nokogiri::XML::SyntaxError]) -> Array[Nokogiri::XML::SyntaxError]
 
-  def inner_xml: () -> untyped
+  def inner_xml: () -> String?
 
-  def lang: () -> untyped
+  def lang: () -> String?
 
-  def local_name: () -> untyped
+  def local_name: () -> String?
 
-  def name: () -> untyped
+  def name: () -> String?
 
-  def namespace_uri: () -> untyped
+  def namespace_uri: () -> String?
 
-  def namespaces: () -> untyped
+  def namespaces: () -> Hash[String, String?]?
 
-  def node_type: () -> untyped
+  def node_type: () -> Integer
 
-  def outer_xml: () -> untyped
+  def outer_xml: () -> String?
 
-  def prefix: () -> untyped
+  def prefix: () -> String?
 
-  def read: () -> untyped
+  def read: () -> self?
 
   alias self_closing? empty_element?
 
   def source: () -> untyped
 
-  def state: () -> untyped
+  def state: () -> Integer
 
-  def value: () -> untyped
+  def value: () -> String?
 
-  def value?: () -> untyped
+  def value?: () -> bool
 
-  def xml_version: () -> untyped
+  def xml_version: () -> String?
 
   private
 
-  def attr_nodes: () -> untyped
-
-  def initialize: (untyped source, ?untyped url, ?untyped encoding) -> untyped
+  def initialize: (untyped source, ?String? url, ?String? encoding) -> void
 end
 
 Nokogiri::XML::Reader::TYPE_ATTRIBUTE: Integer
@@ -2046,13 +2273,21 @@ Nokogiri::XML::Reader::TYPE_WHITESPACE: Integer
 Nokogiri::XML::Reader::TYPE_XML_DECLARATION: Integer
 
 class Nokogiri::XML::RelaxNG < Nokogiri::XML::Schema
-  def self.from_document: (untyped) -> untyped
+  def self.from_document: (Nokogiri::XML::Document document, ?(Integer | Nokogiri::XML::ParseOptions)? parse_options) -> instance
 
-  def self.read_memory: (untyped) -> untyped
+  def self.new: (untyped input, ?(Integer | Nokogiri::XML::ParseOptions) parse_options_, ?options: Integer | Nokogiri::XML::ParseOptions) -> instance
+
+  def self.read_memory: (untyped input, ?(Integer | Nokogiri::XML::ParseOptions) parse_options_, ?options: Integer | Nokogiri::XML::ParseOptions) -> instance
+
+  public
+
+  def valid?: (Nokogiri::XML::Document document) -> bool
+
+  def validate: (Nokogiri::XML::Document document) -> Array[Nokogiri::XML::SyntaxError]
 
   private
 
-  def validate_document: (untyped) -> untyped
+  def validate_document: (Nokogiri::XML::Document) -> Array[Nokogiri::XML::SyntaxError]
 end
 
 module Nokogiri::XML::SAX
@@ -2061,88 +2296,99 @@ end
 class Nokogiri::XML::SAX::Document
   public
 
-  def cdata_block: (untyped string) -> untyped
+  def cdata_block: (String string) -> void
 
-  def characters: (untyped string) -> untyped
+  def characters: (String string) -> void
 
-  def comment: (untyped string) -> untyped
+  def comment: (String string) -> void
 
-  def end_document: () -> untyped
+  def end_document: () -> void
 
-  def end_element: (untyped name) -> untyped
+  def end_element: (String name) -> void
 
-  def end_element_namespace: (untyped name, ?untyped prefix, ?untyped uri) -> untyped
+  def end_element_namespace: (String name, ?String? prefix, ?String? uri) -> void
 
-  def error: (untyped string) -> untyped
+  def error: (String string) -> void
 
-  def processing_instruction: (untyped name, untyped content) -> untyped
+  def processing_instruction: (String name, String? content) -> void
 
-  def start_document: () -> untyped
+  def reference: (String name, String? content) -> void
 
-  def start_element: (untyped name, ?untyped attrs) -> untyped
+  def start_document: () -> void
 
-  def start_element_namespace: (untyped name, ?untyped attrs, ?untyped prefix, ?untyped uri, ?untyped ns) -> untyped
+  def start_element: (String name, ?Array[[String, String?]] attrs) -> void
 
-  def warning: (untyped string) -> untyped
+  def start_element_namespace: (String name, ?Array[Nokogiri::XML::SAX::Parser::Attribute] attrs, ?String? prefix, ?String? uri, ?Array[[String?, String]] ns) -> void
 
-  def xmldecl: (untyped version, untyped encoding, untyped standalone) -> untyped
+  def warning: (String string) -> void
+
+  def xmldecl: (String? version, String? encoding, String? standalone) -> void
 end
 
 class Nokogiri::XML::SAX::Parser
+  include Nokogiri::ClassResolver
+
   public
 
-  def document: () -> untyped
+  def document: () -> Nokogiri::XML::SAX::Document
 
-  def document=: (untyped) -> untyped
+  def document=: (Nokogiri::XML::SAX::Document) -> Nokogiri::XML::SAX::Document
 
-  def encoding: () -> untyped
+  def encoding: () -> (Encoding | String)?
 
-  def encoding=: (untyped) -> untyped
+  def encoding=: ((Encoding | String)?) -> (Encoding | String)?
 
-  def parse: (untyped thing) { (*untyped) -> untyped } -> untyped
+  def parse: (untyped input) ?{ (Nokogiri::XML::SAX::ParserContext) -> void } -> nil
 
-  def parse_file: (untyped filename) -> untyped
+  def parse_file: (String filename, ?(Encoding | String)? encoding) ?{ (Nokogiri::XML::SAX::ParserContext) -> void } -> nil
 
-  def parse_io: (untyped io, ?untyped encoding) -> untyped
+  def parse_io: (untyped io, ?(Encoding | String)? encoding) ?{ (Nokogiri::XML::SAX::ParserContext) -> void } -> nil
 
-  def parse_memory: (untyped data) -> untyped
+  def parse_memory: (String input, ?(Encoding | String)? encoding) ?{ (Nokogiri::XML::SAX::ParserContext) -> void } -> nil
 
   private
 
-  def check_encoding: (untyped encoding) -> untyped
-
-  def initialize: (?untyped doc, ?untyped encoding) -> untyped
+  def initialize: (?Nokogiri::XML::SAX::Document doc, ?(Encoding | String)? encoding) -> void
 end
 
 Nokogiri::XML::SAX::Parser::ENCODINGS: Hash[untyped, untyped]
 
-class Nokogiri::XML::SAX::Parser::Attribute
+class Nokogiri::XML::SAX::Parser::Attribute < Struct[untyped]
+  def self.new: (String localname, String? prefix, String? uri, String value) -> instance
+
+  attr_accessor localname: String
+
+  attr_accessor prefix: String?
+
+  attr_accessor uri: String?
+
+  attr_accessor value: String
 end
 
 class Nokogiri::XML::SAX::ParserContext
-  def self.file: (untyped) -> untyped
+  def self.file: (String input, ?(Encoding | String)? encoding) -> instance
 
-  def self.io: (untyped, untyped) -> untyped
+  def self.io: (untyped input, ?(Encoding | String)? encoding) -> instance
 
-  def self.memory: (untyped) -> untyped
+  def self.memory: (String input, ?(Encoding | String)? encoding) -> instance
 
-  def self.new: (untyped thing, ?untyped encoding) -> untyped
+  def self.new: (untyped input, ?(Encoding | String)? encoding) -> instance
 
   public
 
-  def column: () -> untyped
+  def column: () -> Integer?
 
-  def line: () -> untyped
+  def line: () -> Integer?
 
-  def parse_with: (untyped) -> untyped
+  def parse_with: (Nokogiri::XML::SAX::Parser) -> nil
 
-  def recovery: () -> untyped
+  def recovery: () -> bool
 
-  def recovery=: (untyped) -> untyped
+  def recovery=: (boolish) -> boolish
 
-  def replace_entities: () -> untyped
+  def replace_entities: () -> bool
 
-  def replace_entities=: (untyped) -> untyped
+  def replace_entities=: (boolish) -> boolish
 end
 
 class Nokogiri::XML::SAX::PushParser
@@ -2150,25 +2396,25 @@ class Nokogiri::XML::SAX::PushParser
 
   alias << write
 
-  def document: () -> untyped
+  def document: () -> Nokogiri::XML::SAX::Document
 
-  def document=: (untyped) -> untyped
+  def document=: (Nokogiri::XML::SAX::Document) -> Nokogiri::XML::SAX::Document
 
-  def finish: () -> untyped
+  def finish: () -> self
 
-  def options: () -> untyped
+  def options: () -> Integer
 
-  def options=: (untyped) -> untyped
+  def options=: (Integer) -> nil
 
-  def replace_entities: () -> untyped
+  def replace_entities: () -> bool
 
-  def replace_entities=: (untyped) -> untyped
+  def replace_entities=: (boolish) -> boolish
 
-  def write: (untyped chunk, ?untyped last_chunk) -> untyped
+  def write: (String? chunk, ?bool last_chunk) -> self
 
   private
 
-  def initialize: (?untyped doc, ?untyped file_name, ?untyped encoding) -> untyped
+  def initialize: (?Nokogiri::XML::SAX::Document doc, ?String? file_name, ?String? encoding) -> void
 
   def initialize_native: (untyped, untyped) -> untyped
 
@@ -2176,27 +2422,32 @@ class Nokogiri::XML::SAX::PushParser
 end
 
 class Nokogiri::XML::Schema
-  def self.from_document: (untyped) -> untyped
+  def self.from_document: (Nokogiri::XML::Document document, ?(Integer | Nokogiri::XML::ParseOptions)? parse_options) -> instance
 
-  def self.new: (untyped string_or_io) -> untyped
+  def self.new: (untyped input, ?(Integer | Nokogiri::XML::ParseOptions) parse_options_, ?parse_options: Integer | Nokogiri::XML::ParseOptions) -> instance
 
-  def self.read_memory: (untyped) -> untyped
+  def self.read_memory: (untyped input, ?(Integer | Nokogiri::XML::ParseOptions) parse_options_, ?parse_options: Integer | Nokogiri::XML::ParseOptions) -> instance
 
   public
 
-  def errors: () -> untyped
+  def errors: () -> Array[Nokogiri::XML::SyntaxError]
 
-  def errors=: (untyped) -> untyped
+  def errors=: (Array[Nokogiri::XML::SyntaxError]) -> Array[Nokogiri::XML::SyntaxError]
 
-  def valid?: (untyped thing) -> untyped
+  def parse_options: () -> (Integer | Nokogiri::XML::ParseOptions)
 
-  def validate: (untyped thing) -> untyped
+  def parse_options=: (Integer | Nokogiri::XML::ParseOptions) -> (Integer | Nokogiri::XML::ParseOptions)
+
+  def valid?: (Nokogiri::XML::Document | String input) -> bool
+
+  # The Array holds a String instead of a SyntaxError when libxml2 fails without reporting an error.
+  def validate: (Nokogiri::XML::Document | String input) -> Array[Nokogiri::XML::SyntaxError | String]
 
   private
 
-  def validate_document: (untyped) -> untyped
+  def validate_document: (Nokogiri::XML::Document) -> Array[Nokogiri::XML::SyntaxError | String]
 
-  def validate_file: (untyped) -> untyped
+  def validate_file: (String) -> Array[Nokogiri::XML::SyntaxError | String]
 end
 
 module Nokogiri::XML::Searchable
@@ -2206,16 +2457,19 @@ module Nokogiri::XML::Searchable
 
   alias / search
 
+  def >: (String selector) -> Nokogiri::XML::NodeSet
+
   def at: (*untyped args) -> Nokogiri::XML::Node?
 
-  def at_css: (*untyped args) -> untyped
+  def at_css: (*untyped args) -> Nokogiri::XML::Node?
 
-  def at_xpath: (*untyped args) -> untyped
+  def at_xpath: (*untyped args) -> Nokogiri::XML::Node?
 
   def css: (*untyped args) -> Nokogiri::XML::NodeSet
 
   def search: (*untyped args) -> Nokogiri::XML::NodeSet
 
+  # An XPath expression that evaluates to a number, string or boolean returns a Float, String or bool instead.
   def xpath: (*untyped args) -> Nokogiri::XML::NodeSet
 
   private
@@ -2236,99 +2490,108 @@ end
 Nokogiri::XML::Searchable::LOOKS_LIKE_XPATH: Regexp
 
 class Nokogiri::XML::SyntaxError < Nokogiri::SyntaxError
+  def self.aggregate: (Array[Nokogiri::XML::SyntaxError] errors) -> Nokogiri::XML::SyntaxError?
+
   public
 
-  def code: () -> untyped
+  def code: () -> Integer?
 
-  def column: () -> untyped
+  def column: () -> Integer?
 
-  def domain: () -> untyped
+  def domain: () -> Integer?
 
-  def error?: () -> untyped
+  def error?: () -> bool
 
-  def fatal?: () -> untyped
+  def fatal?: () -> bool
 
-  def file: () -> untyped
+  def file: () -> String?
 
-  def int1: () -> untyped
+  def int1: () -> Integer?
 
-  def level: () -> untyped
+  def level: () -> Integer?
 
-  def line: () -> untyped
+  def line: () -> Integer?
 
-  def none?: () -> untyped
+  def none?: () -> bool
 
-  def str1: () -> untyped
+  def path: () -> String?
 
-  def str2: () -> untyped
+  def str1: () -> String?
 
-  def str3: () -> untyped
+  def str2: () -> String?
 
-  def to_s: () -> untyped
+  def str3: () -> String?
 
-  def warning?: () -> untyped
+  def to_s: () -> String
+
+  def warning?: () -> bool
 
   private
 
-  def level_to_s: () -> untyped
+  def level_to_s: () -> String?
 
-  def location_to_s: () -> untyped
+  def location_to_s: () -> String?
 
-  def nil_or_zero?: (untyped attribute) -> untyped
+  def nil_or_zero?: (Integer? attribute) -> bool
 end
 
 class Nokogiri::XML::Text < Nokogiri::XML::CharacterData
-  def self.new: (*untyped) -> untyped
+  def self.new: (String string, Nokogiri::XML::Document document, *untyped) ?{ (instance) -> void } -> instance
 
   public
 
-  def content=: (untyped string) -> untyped
+  def content=: (_ToS string) -> String
 end
 
-class Nokogiri::XML::XPath
-  public
-
-  def document: () -> untyped
-
-  def document=: (untyped) -> untyped
+module Nokogiri::XML::XPath
 end
+
+Nokogiri::XML::XPath::CURRENT_SEARCH_PREFIX: String
+
+Nokogiri::XML::XPath::GLOBAL_SEARCH_PREFIX: String
+
+Nokogiri::XML::XPath::ROOT_SEARCH_PREFIX: String
+
+Nokogiri::XML::XPath::SUBTREE_SEARCH_PREFIX: String
 
 class Nokogiri::XML::XPath::SyntaxError < Nokogiri::XML::SyntaxError
   public
 
-  def to_s: () -> untyped
+  def to_s: () -> String
 end
 
 class Nokogiri::XML::XPathContext
-  def self.new: (untyped) -> untyped
+  def self.new: (Nokogiri::XML::Node node) -> instance
 
   public
 
-  def evaluate: (*untyped) -> untyped
+  def evaluate: (String expression, ?untyped handler) -> (Nokogiri::XML::NodeSet | String | Float | bool)
 
-  def register_namespaces: (untyped namespaces) -> untyped
+  def register_namespaces: (Hash[String | Symbol, String?] namespaces) -> Hash[String | Symbol, String?]
 
-  def register_ns: (untyped, untyped) -> untyped
+  def register_ns: (String prefix, String? uri) -> self
 
-  def register_variable: (untyped, untyped) -> untyped
+  def register_variable: (String name, String? value) -> self
+
+  def register_variables: (Hash[String | Symbol, String?]? binds) -> Hash[String | Symbol, String?]?
 end
 
 module Nokogiri::XSLT
-  def self.parse: (untyped string, ?untyped modules) -> untyped
+  def self.parse: (untyped string, ?Hash[String, Class] modules) -> Nokogiri::XSLT::Stylesheet
 
-  def self.quote_params: (untyped params) -> untyped
+  def self.quote_params: (Hash[untyped, untyped] | Array[untyped] params) -> Array[String]
 
-  def self.register: (untyped, untyped) -> untyped
+  def self.register: (String, Class) -> singleton(Nokogiri::XSLT)
 end
 
 class Nokogiri::XSLT::Stylesheet
-  def self.parse_stylesheet_doc: (untyped) -> untyped
+  def self.parse_stylesheet_doc: (Nokogiri::XML::Document) -> Nokogiri::XSLT::Stylesheet
 
   public
 
-  def apply_to: (untyped document, ?untyped params) -> untyped
+  def apply_to: (Nokogiri::XML::Document document, ?(Array[String] | Hash[String, String])? params) -> String
 
-  def serialize: (untyped) -> untyped
+  def serialize: (Nokogiri::XML::Document) -> String
 
-  def transform: (*untyped) -> untyped
+  def transform: (Nokogiri::XML::Document document, ?(Array[String] | Hash[String, String])? params) -> Nokogiri::XML::Document
 end
