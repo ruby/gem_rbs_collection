@@ -1,0 +1,37 @@
+module Sidekiq
+  class Logger < ::Logger
+    module Formatters
+      class Base < ::Logger::Formatter
+        COLORS: Hash[String, String]
+
+        def format_context: (?Hash[untyped, untyped] ctxt) -> String
+
+        def tid: () -> String
+      end
+
+      class JSON < Base
+        def call: (String severity, Time time, untyped program_name, untyped message) -> String
+      end
+
+      class Plain < Base
+        def call: (String severity, Time time, untyped program_name, untyped message) -> String
+      end
+
+      class Pretty < Base
+        def call: (String severity, Time time, untyped program_name, untyped message) -> String
+      end
+
+      class WithoutTimestamp < Pretty
+        def call: (String severity, Time time, untyped program_name, untyped message) -> String
+      end
+    end
+  end
+
+  module Context
+    def self.add: (String | Symbol k, untyped v) -> untyped
+
+    def self.current: () -> Hash[String | Symbol, untyped]
+
+    def self.with: [T] (Hash[String | Symbol, untyped] hash) { () -> T } -> T
+  end
+end

@@ -1,0 +1,26 @@
+module Sidekiq
+  module Component
+    # The Config, or the Capsule for per-capsule components such as the fetcher.
+    attr_reader config: Config | Capsule
+
+    def watchdog: [T] (String last_words) { () -> T } -> T
+
+    def safe_thread: (String name, ?priority: Integer?) { () -> void } -> Thread
+
+    def logger: () -> ::Logger
+
+    def redis: [T] () { (RedisClientAdapter::CompatClient conn) -> T } -> T
+
+    def tid: () -> String
+
+    def hostname: () -> String
+
+    def process_nonce: () -> String
+
+    def identity: () -> String
+
+    def handle_exception: (Exception ex, ?Hash[Symbol, untyped] ctx) -> void
+
+    def fire_event: (Symbol event, ?Hash[Symbol, untyped] options) -> void
+  end
+end

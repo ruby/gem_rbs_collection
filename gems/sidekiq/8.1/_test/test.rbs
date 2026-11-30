@@ -1,0 +1,20 @@
+class TypedJob
+  include Sidekiq::Job
+  extend Sidekiq::Job::ClassMethods
+  extend Sidekiq::Job::Options::ClassMethods
+
+  def perform: (String name, Integer count) -> void
+end
+
+class TypedMiddleware
+  include Sidekiq::ServerMiddleware
+
+  def call: (untyped job, Hash[String, untyped] msg, String queue) { () -> void } -> void
+end
+
+class TestedJob
+  include Sidekiq::Job
+  extend Sidekiq::Job::ClassMethods
+
+  def perform: (untyped value) -> void
+end

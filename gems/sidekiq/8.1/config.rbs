@@ -1,0 +1,100 @@
+module Sidekiq
+  class Config
+    extend Forwardable
+
+    attr_reader capsules: Hash[String, Capsule]
+
+    attr_accessor thread_priority: Integer?
+
+    @options: Hash[Symbol, untyped]
+
+    def []: (Symbol) -> untyped
+
+    def []=: (Symbol key, untyped value) -> untyped
+
+    def has_key?: (Symbol) -> bool
+
+    def key?: (Symbol) -> bool
+
+    def dig: (Symbol key, *untyped keys) -> untyped
+
+    def average_scheduled_poll_interval=: (Numeric interval) -> void
+
+    def capsule: (string | Symbol name) ?{ (Capsule) -> void } -> Capsule
+
+    def client_middleware: () ?{ (Middleware::Chain) -> untyped } -> Middleware::Chain
+
+    def concurrency: () -> Integer
+
+    # The value goes through Integer(), so "5" is accepted too.
+    def concurrency=: (Integer | String val) -> void
+
+    # Anything with #call(job, exception): a proc, a Method or an object.
+    interface _DeathHandler
+      def call: (Hash[String, untyped] job, Exception ex) -> void
+    end
+
+    def death_handlers: () -> Array[^(Hash[String, untyped] job, Exception ex) -> void | _DeathHandler]
+
+    def default_capsule: () ?{ (Capsule) -> void } -> Capsule
+
+    # Anything with #call(exception, context, config); procs may take fewer
+    # arguments.
+    interface _ErrorHandler
+      def call: (Exception ex, Hash[Symbol, untyped] ctx, Config config) -> void
+    end
+
+    def error_handlers: () -> Array[_ErrorHandler | Proc]
+
+    def fetch: (Symbol key, ?untyped default) ?{ (Symbol key) -> untyped } -> untyped
+
+    def freeze!: () -> bool
+
+    def handle_exception: (Exception ex, ?Hash[Symbol, untyped] ctx) -> void
+
+    def logger: () -> ::Logger
+
+    # Any logger-like object is kept as is; nil silences the current logger.
+    def logger=: (untyped logger) -> void
+
+    # Returns the instance registered under +name+, registering
+    # default_class.new(self) when there is none and a class is given.
+    def lookup: (String | Symbol name, ?Class? default_class) -> untyped
+
+    def merge!: (Hash[Symbol, untyped] other) ?{ (Symbol key, untyped oldval, untyped newval) -> void } -> Hash[Symbol, untyped]
+
+    def new_redis_pool: (Integer size, ?String name) -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+    def on: (Symbol event) { () -> void } -> void
+
+    def queues: () -> Array[String]
+
+    def queues=: (String | Array[String | Array[untyped]] val) -> void
+
+    def reap_idle_redis_connections: (?Integer timeout) -> void
+
+    def redis: [T] () { (RedisClientAdapter::CompatClient conn) -> T } -> T
+
+    def redis=: (Hash[Symbol | String, untyped] hash) -> void
+
+    def redis_info: () -> Hash[String, String]
+
+    def redis_pool: () -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+    def register: [T] (String | Symbol name, T instance) -> T
+
+    def server_middleware: () ?{ (Middleware::Chain) -> void } -> Middleware::Chain
+
+    def total_concurrency: () -> Integer
+
+    def local_redis_pool: () -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+    private
+
+    def initialize: (?Hash[Symbol, untyped] options) -> void
+
+    DEFAULTS: Hash[Symbol, untyped]
+
+    ERROR_HANDLER: Proc
+  end
+end

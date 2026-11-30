@@ -1,0 +1,44 @@
+module Sidekiq
+  class Client
+    # Anything with #to_f: a timestamp, seconds from now, or a duration.
+    type interval = Time | Numeric | _ToF
+
+    type queue_name = Symbol | String
+
+    include Sidekiq::JobUtil
+
+    attr_accessor redis_pool: ConnectionPool[untyped]
+
+    def self.enqueue: (Class klass, *untyped args) -> String?
+
+    def self.enqueue_in: (interval interval, Class klass, *untyped args) -> String?
+
+    def self.enqueue_to: (queue_name queue, Class klass, *untyped args) -> String?
+
+    def self.enqueue_to_in: (queue_name queue, interval interval, Class klass, *untyped args) -> String?
+
+    def self.push: (Hash[String, untyped] item) -> String?
+
+    def self.push_bulk: (Hash[Symbol | String, untyped] items) -> Array[String?]
+
+    def self.via: [T] (ConnectionPool[untyped] pool) { () -> T } -> T
+
+    def cancel!: (String jid) -> Integer
+
+    def middleware: () ?{ (Middleware::Chain chain) -> void } -> Middleware::Chain
+
+    def push: (Hash[String, untyped] item) -> String?
+
+    def push_bulk: (Hash[Symbol | String, untyped] items) -> Array[String?]
+
+    private
+
+    def atomic_push: (untyped conn, Array[Hash[String, untyped]] payloads) -> void
+
+    # The positional form is deprecated.
+    def initialize: (ConnectionPool[untyped] pool) -> void
+                  | (?config: Config?, ?pool: ConnectionPool[untyped]?, ?chain: Middleware::Chain?) -> void
+
+    def raw_push: (Array[Hash[String, untyped]] payloads) -> bool
+  end
+end

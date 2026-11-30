@@ -1,0 +1,68 @@
+module Sidekiq
+  module Middleware
+    class Chain
+      include Enumerable[Entry]
+
+      def add: (Class klass, *untyped args) -> Array[Entry]
+
+      def clear: () -> Array[Entry]
+
+      def copy_for: (Capsule capsule) -> Chain
+
+      def each: () { (Entry entry) -> void } -> Array[Entry]
+              | () -> Enumerator[Entry, Array[Entry]]
+
+      def empty?: () -> bool
+
+      def entries: () -> Array[Entry]
+
+      def exists?: (Class klass) -> bool
+
+      alias include? exists?
+
+      def insert_after: (Class oldklass, Class newklass, *untyped args) -> Array[Entry]
+
+      def insert_before: (Class oldklass, Class newklass, *untyped args) -> Array[Entry]
+
+      # Returns what the middleware return: client middleware return a falsy
+      # value to stop the push.
+      def invoke: (*untyped args) { () -> untyped } -> untyped
+
+      def prepend: (Class klass, *untyped args) -> Array[Entry]
+
+      def remove: (Class klass) -> Array[Entry]
+
+      # New instances of the middleware classes.
+      def retrieve: () -> Array[untyped]
+
+      private
+
+      def initialize: (?(Config | Capsule)? config) ?{ (Chain chain) -> void } -> void
+
+      def traverse: (Array[untyped] chain, Integer index, Array[untyped] args) { () -> untyped } -> untyped
+    end
+
+    class Entry
+      attr_reader klass: Class
+
+      def make_new: () -> untyped
+
+      private
+
+      def initialize: ((Config | Capsule)? config, Class klass, *untyped args) -> void
+    end
+  end
+
+  module ServerMiddleware
+    # The Capsule running the job for server middleware, the Config for client middleware.
+    attr_accessor config: Config | Capsule
+
+    def redis_pool: () -> ConnectionPool[RedisClientAdapter::CompatClient]
+
+    def logger: () -> ::Logger
+
+    def redis: [T] () { (RedisClientAdapter::CompatClient conn) -> T } -> T
+  end
+end
+
+module Sidekiq::ClientMiddleware = Sidekiq::ServerMiddleware
