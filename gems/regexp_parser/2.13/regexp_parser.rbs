@@ -1,0 +1,1343 @@
+class Regexp
+  TOKEN_KEYS: Array[Symbol]
+
+  # Tokens from Regexp::Lexer have every member set. The others are nil on
+  # tokens built without them, e.g. Regexp::Token.new(:quantifier, token, text)
+  # as recommended for Regexp::Expression::Base#quantify.
+  class Token < Struct[untyped]
+    def self.new: (Symbol type, Symbol? token, String text, ?Integer? ts, ?Integer? te, ?Integer? level, ?Integer? set_level, ?Integer? conditional_level) -> instance
+
+    attr_accessor type: Symbol
+    attr_accessor token: Symbol?
+    attr_accessor text: String
+    attr_accessor ts: Integer?
+    attr_accessor te: Integer?
+    attr_accessor level: Integer?
+    attr_accessor set_level: Integer?
+    attr_accessor conditional_level: Integer?
+    attr_accessor previous: Regexp::Token?
+    attr_accessor next: Regexp::Token?
+
+    def offset: () -> [Integer?, Integer?]
+    def length: () -> Integer
+  end
+end
+
+class Regexp::Parser
+  include Regexp::Expression
+
+  VERSION: String
+
+  MOD_FLAGS: Array[Symbol]
+  ENC_FLAGS: Array[Symbol]
+
+  module UP = Regexp::Expression::UnicodeProperty
+  module UPTokens = Regexp::Syntax::Token::UnicodeProperty
+
+  # base class for all gem-specific errors
+  class Error < StandardError
+  end
+
+  class ParserError < Regexp::Parser::Error
+  end
+
+  class UnknownTokenTypeError < Regexp::Parser::ParserError
+    def initialize: (Symbol type, Regexp::Token token) -> void
+  end
+
+  class UnknownTokenError < Regexp::Parser::ParserError
+    def initialize: (String type, Regexp::Token token) -> void
+  end
+
+  def parse: [T] (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?) { (Regexp::Expression::Root) -> T } -> T
+           | (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?) -> Regexp::Expression::Root
+  def self.parse: [T] (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?) { (Regexp::Expression::Root) -> T } -> T
+                | (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?) -> Regexp::Expression::Root
+end
+
+class Regexp::Lexer
+  OPENING_TOKENS: Array[Symbol]
+  CONDITION_TOKENS: Array[Symbol]
+
+  # Returns the tokens (or the block's results for them), or nil when
+  # collect_tokens is false.
+  def self.lex: (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, ?collect_tokens: true) -> Array[Regexp::Token]
+              | [T] (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, ?collect_tokens: true) { (Regexp::Token token) -> T } -> Array[T]
+              | (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, collect_tokens: false) ?{ (Regexp::Token token) -> void } -> nil
+              | (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, collect_tokens: boolish) ?{ (Regexp::Token token) -> untyped } -> Array[untyped]?
+  alias self.scan self.lex
+
+  def lex: (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, ?collect_tokens: true) -> Array[Regexp::Token]
+         | [T] (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, ?collect_tokens: true) { (Regexp::Token token) -> T } -> Array[T]
+         | (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, collect_tokens: false) ?{ (Regexp::Token token) -> void } -> nil
+         | (Regexp | String input, ?(String | Symbol)? syntax, ?options: Integer?, collect_tokens: boolish) ?{ (Regexp::Token token) -> untyped } -> Array[untyped]?
+end
+
+class Regexp::Scanner
+  SHORT_PROP_MAP: Hash[String, String]
+  LONG_PROP_MAP: Hash[String, String]
+  POSIX_CLASSES: Hash[String, bool]
+
+  # Each token is [type, token, text, ts, te]. The result is empty when
+  # collect_tokens is false.
+  def self.scan: (Regexp | String input_object, ?options: Integer?, ?collect_tokens: boolish) ?{ (Symbol type, Symbol token, String text, Integer ts, Integer te) -> void } -> Array[[Symbol, Symbol, String, Integer, Integer]]
+  def scan: (Regexp | String input_object, ?options: Integer?, ?collect_tokens: boolish) ?{ (Symbol type, Symbol token, String text, Integer ts, Integer te) -> void } -> Array[[Symbol, Symbol, String, Integer, Integer]]
+
+  # General scanner error (catch all)
+  class ScannerError < Regexp::Parser::Error
+  end
+
+  # Unexpected end of pattern
+  class PrematureEndError < Regexp::Scanner::ScannerError
+    def initialize: (?String where) -> void
+  end
+
+  # Base for all scanner validation errors
+  class ValidationError < Regexp::Scanner::ScannerError
+    # Raises TypeError for an unknown type.
+    def self.for: (Symbol type, String problem, ?String? reason) -> Regexp::Scanner::ValidationError
+  end
+
+  class InvalidSequenceError < Regexp::Scanner::ValidationError
+    def initialize: (?String what, ?String? where) -> void
+  end
+
+  class InvalidGroupError < Regexp::Scanner::ValidationError
+    def initialize: (String what, String? reason) -> void
+  end
+
+  class InvalidGroupOption < Regexp::Scanner::ValidationError
+    def initialize: (String option, String? text) -> void
+  end
+
+  class InvalidBackrefError < Regexp::Scanner::ValidationError
+    def initialize: (String what, String? reason) -> void
+  end
+
+  class UnknownUnicodePropertyError < Regexp::Scanner::ValidationError
+    def initialize: (String name, untyped _) -> void
+  end
+
+  class UnknownPosixClassError < Regexp::Scanner::ValidationError
+    def initialize: (String text, untyped _) -> void
+  end
+end
+
+module Regexp::Syntax
+  VERSION_FORMAT: String
+  VERSION_REGEXP: Regexp
+  VERSION_CONST_REGEXP: Regexp
+
+  # The syntax of the running Ruby version.
+  CURRENT: singleton(Regexp::Syntax::Base)
+
+  # Returns the syntax class for a name like "ruby/3.2" ("any" and "*" give
+  # Regexp::Syntax::Any).
+  def self?.for: (String | Symbol name) -> singleton(Regexp::Syntax::Base)
+
+  # Deprecated aliases of .for.
+  def self?.new: (String | Symbol name) -> singleton(Regexp::Syntax::Base)
+  def self?.version_class: (String | Symbol name) -> singleton(Regexp::Syntax::Base)
+
+  # nil when the name is not of the form "ruby/x.y[.z]".
+  def self?.supported?: (String | Symbol name) -> bool?
+
+  class SyntaxError < Regexp::Parser::Error
+  end
+
+  class NotImplementedError < Regexp::Syntax::SyntaxError
+    def initialize: (singleton(Regexp::Syntax::Base) syntax, Symbol type, Symbol token) -> void
+  end
+
+  class InvalidVersionNameError < Regexp::Syntax::SyntaxError
+    def initialize: (untyped name) -> void
+  end
+
+  class UnknownSyntaxNameError < Regexp::Syntax::SyntaxError
+    def initialize: (untyped name) -> void
+  end
+
+  # A lookup map of supported types and tokens in a given syntax
+  class Base
+    include Regexp::Syntax::Token
+
+    # nil on Regexp::Syntax::Base itself, set on every subclass.
+    attr_accessor self.features: Hash[Symbol, Array[Symbol]]?
+    attr_accessor self.added_features: Hash[Symbol, Array[Symbol]]?
+    attr_accessor self.removed_features: Hash[Symbol, Array[Symbol]]?
+
+    def self.implements?: (Symbol type, Symbol token) -> bool
+    alias self.check? self.implements?
+    def self.implementations: (Symbol type) -> Array[Symbol]
+
+    # Raises Regexp::Syntax::NotImplementedError unless implemented.
+    def self.implements!: (Symbol type, Symbol token) -> nil
+    alias self.check! self.implements!
+
+    def self.normalize: (Symbol type, Symbol token) -> [Symbol, Symbol]
+    def self.implements: [T < Array[Symbol]] (Symbol type, T tokens) -> T
+    def self.excludes: [T < Array[Symbol]] (Symbol type, T tokens) -> T
+  end
+
+  # A syntax that always returns true, passing all tokens as implemented.
+  class Any < Regexp::Syntax::Base
+  end
+
+  class V1_8_6 < Regexp::Syntax::Base
+  end
+
+  class V1_9_1 < Regexp::Syntax::V1_8_6
+  end
+
+  class V1_9_3 < Regexp::Syntax::V1_9_1
+  end
+
+  class V2_0_0 < Regexp::Syntax::V1_9_3
+  end
+
+  class V2_2_0 < Regexp::Syntax::V2_0_0
+  end
+
+  class V2_3_0 < Regexp::Syntax::V2_2_0
+  end
+
+  class V2_4_0 < Regexp::Syntax::V2_3_0
+  end
+
+  class V2_4_1 < Regexp::Syntax::V2_4_0
+  end
+
+  class V2_5_0 < Regexp::Syntax::V2_4_1
+  end
+
+  class V2_6_0 < Regexp::Syntax::V2_5_0
+  end
+
+  class V2_6_2 < Regexp::Syntax::V2_6_0
+  end
+
+  class V2_6_3 < Regexp::Syntax::V2_6_2
+  end
+
+  class V3_1_0 < Regexp::Syntax::V2_6_3
+  end
+
+  class V3_2_0 < Regexp::Syntax::V3_1_0
+  end
+
+  class V3_5_0 < Regexp::Syntax::V3_2_0
+  end
+
+  class V4_0_0 < Regexp::Syntax::V3_5_0
+  end
+
+  module Token
+    Map: Hash[Symbol, Array[Symbol]]
+    All: Array[Symbol]
+    Types: Array[Symbol]
+
+    module Alternation
+      All: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Anchor
+      All: Array[Symbol]
+      Basic: Array[Symbol]
+      Extended: Array[Symbol]
+      MatchStart: Array[Symbol]
+      String: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Assertion
+      All: Array[Symbol]
+      Lookahead: Array[Symbol]
+      Lookbehind: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Backreference
+      All: Array[Symbol]
+      Name: Array[Symbol]
+      Number: Array[Symbol]
+      NumberRef: Array[Symbol]
+      Plain: Array[Symbol]
+      RecursionLevel: Array[Symbol]
+      Type: Symbol
+      V1_8_6: Array[Symbol]
+      V1_9_1: Array[Symbol]
+    end
+
+    module CharacterSet
+      All: Array[Symbol]
+      Basic: Array[Symbol]
+      Extended: Array[Symbol]
+      Type: Symbol
+    end
+
+    module CharacterType
+      All: Array[Symbol]
+      Basic: Array[Symbol]
+      Clustered: Array[Symbol]
+      Extended: Array[Symbol]
+      Hex: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Conditional
+      All: Array[Symbol]
+      Condition: Array[Symbol]
+      Delimiters: Array[Symbol]
+      Separator: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Escape
+      ASCII: Array[Symbol]
+      All: Array[Symbol]
+      Basic: Array[Symbol]
+      Control: Array[Symbol]
+      Hex: Array[Symbol]
+      Meta: Array[Symbol]
+      Octal: Array[Symbol]
+      Type: Symbol
+      Unicode: Array[Symbol]
+    end
+
+    module FreeSpace
+      All: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Group
+      All: Array[Symbol]
+      Atomic: Array[Symbol]
+      Basic: Array[Symbol]
+      Comment: Array[Symbol]
+      Extended: Array[Symbol]
+      Named: Array[Symbol]
+      Passive: Array[Symbol]
+      Type: Symbol
+      V1_8_6: Array[Symbol]
+      V2_4_1: Array[Symbol]
+    end
+
+    module Keep
+      All: Array[Symbol]
+      Mark: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Literal
+      All: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Meta
+      All: Array[Symbol]
+      Alternation: Array[Symbol]
+      Basic: Array[Symbol]
+      Extended: Array[Symbol]
+      Type: Symbol
+    end
+
+    module PosixClass
+      All: Array[Symbol]
+      Extensions: Array[Symbol]
+      NonType: Symbol
+      Standard: Array[Symbol]
+      Type: Symbol
+    end
+
+    module Quantifier
+      All: Array[Symbol]
+      Greedy: Array[Symbol]
+      Interval: Array[Symbol]
+      IntervalAll: Array[Symbol]
+      IntervalPossessive: Array[Symbol]
+      IntervalReluctant: Array[Symbol]
+      Possessive: Array[Symbol]
+      Reluctant: Array[Symbol]
+      Type: Symbol
+      V1_8_6: Array[Symbol]
+    end
+
+    module SubexpressionCall
+      All: Array[Symbol]
+      Name: Array[Symbol]
+      Number: Array[Symbol]
+    end
+
+    module UnicodeProperty
+      Age: Array[Symbol]
+      Age_V1_9_3: Array[Symbol]
+      Age_V2_0_0: Array[Symbol]
+      Age_V2_2_0: Array[Symbol]
+      Age_V2_3_0: Array[Symbol]
+      Age_V2_4_0: Array[Symbol]
+      Age_V2_5_0: Array[Symbol]
+      Age_V2_6_0: Array[Symbol]
+      Age_V2_6_2: Array[Symbol]
+      Age_V2_6_3: Array[Symbol]
+      Age_V3_1_0: Array[Symbol]
+      Age_V3_2_0: Array[Symbol]
+      Age_V3_5_0: Array[Symbol]
+      Age_V4_0_0: Array[Symbol]
+      All: Array[Symbol]
+      CharType_V1_9_0: Array[Symbol]
+      CharType_V2_5_0: Array[Symbol]
+      Derived: Array[Symbol]
+      Derived_V1_9_0: Array[Symbol]
+      Derived_V2_0_0: Array[Symbol]
+      Derived_V2_4_0: Array[Symbol]
+      Derived_V2_5_0: Array[Symbol]
+      Derived_V3_5_0: Array[Symbol]
+      Derived_V4_0_0: Array[Symbol]
+      Emoji: Array[Symbol]
+      Emoji_V2_5_0: Array[Symbol]
+      Emoji_V2_6_0: Array[Symbol]
+      Enumerated: Array[Symbol]
+      Enumerated_V2_4_0: Array[Symbol]
+      NonType: Symbol
+      POSIX: Array[Symbol]
+      Script: Array[Symbol]
+      Script_V1_9_0: Array[Symbol]
+      Script_V1_9_3: Array[Symbol]
+      Script_V2_0_0: Array[Symbol]
+      Script_V2_2_0: Array[Symbol]
+      Script_V2_3_0: Array[Symbol]
+      Script_V2_4_0: Array[Symbol]
+      Script_V2_5_0: Array[Symbol]
+      Script_V2_6_0: Array[Symbol]
+      Script_V2_6_2: Array[Symbol]
+      Script_V3_1_0: Array[Symbol]
+      Script_V3_2_0: Array[Symbol]
+      Script_V4_0_0: Array[Symbol]
+      Type: Symbol
+      UnicodeBlock: Array[Symbol]
+      UnicodeBlock_V1_9_0: Array[Symbol]
+      UnicodeBlock_V2_0_0: Array[Symbol]
+      UnicodeBlock_V2_2_0: Array[Symbol]
+      UnicodeBlock_V2_3_0: Array[Symbol]
+      UnicodeBlock_V2_4_0: Array[Symbol]
+      UnicodeBlock_V2_5_0: Array[Symbol]
+      UnicodeBlock_V2_6_0: Array[Symbol]
+      UnicodeBlock_V2_6_2: Array[Symbol]
+      UnicodeBlock_V3_1_0: Array[Symbol]
+      UnicodeBlock_V3_2_0: Array[Symbol]
+      UnicodeBlock_V3_5_0: Array[Symbol]
+      UnicodeBlock_V4_0_0: Array[Symbol]
+      V1_9_0: Array[Symbol]
+      V1_9_3: Array[Symbol]
+      V2_0_0: Array[Symbol]
+      V2_2_0: Array[Symbol]
+      V2_3_0: Array[Symbol]
+      V2_4_0: Array[Symbol]
+      V2_5_0: Array[Symbol]
+      V2_6_0: Array[Symbol]
+      V2_6_2: Array[Symbol]
+      V2_6_3: Array[Symbol]
+      V3_1_0: Array[Symbol]
+      V3_2_0: Array[Symbol]
+      V3_5_0: Array[Symbol]
+      V4_0_0: Array[Symbol]
+    end
+
+    module UnicodeProperty::Category
+      All: Array[Symbol]
+      Codepoint: Array[Symbol]
+      Letter: Array[Symbol]
+      Mark: Array[Symbol]
+      Number: Array[Symbol]
+      Punctuation: Array[Symbol]
+      Separator: Array[Symbol]
+      Symbol: Array[Symbol]
+    end
+    module Backref = Regexp::Syntax::Token::Backreference
+    module EscapeSequence = Regexp::Syntax::Token::Escape
+    module Property = Regexp::Syntax::Token::UnicodeProperty
+    module Set = Regexp::Syntax::Token::CharacterSet
+  end
+end
+
+class Regexp::MatchLength
+  include Enumerable[Integer]
+
+  def self.of: (Regexp::Expression::Base | Regexp | String obj) -> Regexp::MatchLength
+
+  # opts: either base: Integer, or base_min:, base_max: and reify: (a Proc
+  # returning the Regexp source of one repetition).
+  def initialize: (Regexp::Expression::Base exp, ?Hash[Symbol, untyped] opts) -> void
+
+  # Yields at most opts[:limit] (default 1000) lengths.
+  def each: (?Hash[Symbol, Integer?] opts) { (Integer length) -> void } -> void
+          | (?Hash[Symbol, Integer?] opts) -> Enumerator[Integer, void]
+  def endless_each: () { (Integer length) -> void } -> void
+                  | () -> Enumerator[Integer, void]
+  def include?: (Integer length) -> bool
+  def fixed?: () -> bool
+  def min: () -> Integer
+
+  # Float::INFINITY for unbounded expressions.
+  def max: () -> (Integer | Float)
+  def minmax: () -> [Integer, Integer | Float]
+  def inspect: () -> String
+  def to_re: () -> Regexp
+end
+
+module Regexp::Expression
+  class MatchLength = Regexp::MatchLength
+
+  module Shared
+    module ClassMethods
+      def construct: (?Hash[Symbol, untyped] params) -> (Regexp::Expression::Base | Regexp::Expression::Quantifier)
+      def construct_defaults: () -> Hash[Symbol, untyped]
+
+      # nil for Root and Sequence classes.
+      def token_class: () -> Module?
+      def terminal?: () -> bool
+      def capturing?: () -> bool
+      def comment?: () -> bool
+      def decorative?: () -> bool
+      def referential?: () -> bool
+      def referable?: () -> bool
+    end
+
+    def starts_at: () -> Integer?
+    def ends_at: (?boolish include_quantifier) -> Integer
+    def base_length: () -> Integer
+    def full_length: () -> Integer
+    def offset: () -> [Integer?, Integer]
+    def coded_offset: () -> String
+    def token_class: () -> Module?
+    def human_name: () -> String
+    def negative?: () -> bool
+    def negated?: () -> bool
+    def parts: () -> Array[String | Regexp::Expression::Base]
+    def inspect: () -> String
+    def pretty_print: (untyped q) -> untyped
+    def pretty_print_instance_variables: () -> Array[Symbol]
+    def type?: (Symbol | String | Array[Symbol | String] test_type) -> bool
+    def is?: (Symbol test_token, ?(Symbol | String | Array[Symbol | String])? test_type) -> bool
+
+    # Raises ArgumentError for any other kind of scope.
+    def one_of?: (Symbol | Array[Symbol] | Hash[Symbol, Symbol | Array[Symbol]] scope, ?boolish top) -> bool
+    def ==: (untyped other) -> bool
+    alias === ==
+    alias eql? ==
+    def shallow_equal?: (untyped other) -> bool
+    def optional?: () -> bool
+    def quantified?: () -> bool
+    def terminal?: () -> bool
+    def capturing?: () -> bool
+    def comment?: () -> bool
+    def decorative?: () -> bool
+    def referential?: () -> bool
+    def referable?: () -> bool
+
+    # format is :full (default), :base (without quantifier) or :original
+    # (with the decorations between expression and quantifier).
+    def to_s: (?Symbol format) -> String
+    alias to_str to_s
+  end
+
+  class Base
+    include Regexp::Expression::Shared
+    extend Regexp::Expression::Shared::ClassMethods
+
+    def self.construct: (?Hash[Symbol, untyped] params) -> instance
+
+    attr_accessor type: Symbol
+
+    # token, ts and te are set on parsed expressions; they are nil on
+    # expressions made with .construct without them.
+    attr_accessor token: Symbol?
+    attr_accessor text: String
+    attr_accessor ts: Integer?
+    attr_accessor te: Integer?
+    # nil for an expression built with .new from a token without levels
+    # (the parser and .construct always set them).
+    attr_accessor level: Integer
+    attr_accessor set_level: Integer
+    attr_accessor conditional_level: Integer
+    attr_accessor nesting_level: Integer
+    attr_accessor options: Hash[Symbol, bool]
+    attr_accessor parent: Regexp::Expression::Subexpression?
+    attr_accessor quantifier: Regexp::Expression::Quantifier?
+
+    def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    def to_re: (?Symbol format) -> Regexp
+
+    # The Root, unless called on a manually constructed node.
+    def find_root: () -> Regexp::Expression::Base
+    def to_h: () -> Hash[Symbol, untyped]
+    alias attributes to_h
+    def recursively_update_nesting_levels: (?Integer base) -> void
+
+    def match?: (String string) -> bool
+    alias matches? match?
+    def match: (String string, ?Integer offset) -> MatchData?
+    alias =~ match
+
+    def multiline?: () -> bool
+    alias m? multiline?
+    def case_insensitive?: () -> bool
+    alias i? case_insensitive?
+    alias ignore_case? case_insensitive?
+    def free_spacing?: () -> bool
+    alias x? free_spacing?
+    alias extended? free_spacing?
+    def default_classes?: () -> bool
+    alias d? default_classes?
+    def ascii_classes?: () -> bool
+    alias a? ascii_classes?
+    def unicode_classes?: () -> bool
+    alias u? unicode_classes?
+    def no_encoding?: () -> bool
+    alias n? no_encoding?
+    def fixed_encoding?: () -> bool
+    alias s? fixed_encoding?
+
+    def quantify: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> Regexp::Expression::Quantifier
+    def unquantified_clone: () -> self
+
+    # Deprecated, see #repetitions.
+    def quantity: () -> ([Integer, Integer] | [nil, nil])
+
+    # The end is Float::INFINITY for unbounded quantifiers.
+    def repetitions: () -> ::Range[Integer | Float]
+    def greedy?: () -> bool
+    def reluctant?: () -> bool
+    alias lazy? reluctant?
+    def possessive?: () -> bool
+
+    def referenced_expression: () -> (Regexp::Expression::Group::Capture | Regexp::Expression::Root)?
+    def referenced_expressions: () -> Array[Regexp::Expression::Group::Capture | Regexp::Expression::Root]
+
+    def strfregexp: (?String format, ?Integer indent_offset, ?Integer? index) -> String
+    alias strfre strfregexp
+  end
+
+  class Quantifier
+    include Regexp::Expression::Shared
+    extend Regexp::Expression::Shared::ClassMethods
+
+    MODES: Array[Symbol]
+
+    def self.construct: (?Hash[Symbol, untyped] params) -> instance
+
+    attr_accessor type: Symbol
+    attr_reader token: Symbol
+
+    # nil only while #initialize runs.
+    def token=: (Symbol? token) -> Symbol?
+    attr_accessor text: String
+
+    # nil for a quantifier built from a Regexp::Token without positions.
+    attr_accessor ts: Integer?
+    attr_accessor te: Integer?
+    attr_accessor level: Integer?
+    attr_accessor set_level: Integer?
+    attr_accessor conditional_level: Integer?
+    attr_accessor nesting_level: Integer
+    attr_accessor options: Hash[Symbol, bool]
+    attr_accessor parent: Regexp::Expression::Subexpression?
+    attr_accessor quantifier: Regexp::Expression::Quantifier?
+
+    def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    def to_h: () -> Hash[Symbol, untyped]
+    def greedy?: () -> bool
+    def possessive?: () -> bool
+    def reluctant?: () -> bool
+    alias lazy? reluctant?
+
+    def min: () -> Integer
+
+    # -1 when unbounded.
+    def max: () -> Integer
+    def mode: () -> Symbol
+  end
+
+  class Subexpression < Regexp::Expression::Base
+    include Enumerable[Regexp::Expression::Base]
+
+    attr_accessor expressions: Array[Regexp::Expression::Base]
+
+    def <<: (Regexp::Expression::Base exp) -> Array[Regexp::Expression::Base]
+
+    def []: (Integer index) -> Regexp::Expression::Base?
+          | (Integer start, Integer length) -> Array[Regexp::Expression::Base]?
+          | (::Range[Integer?] range) -> Array[Regexp::Expression::Base]?
+    def at: (Integer index) -> Regexp::Expression::Base?
+    def each: () { (Regexp::Expression::Base exp) -> void } -> Array[Regexp::Expression::Base]
+            | () -> Enumerator[Regexp::Expression::Base, Array[Regexp::Expression::Base]]
+    def empty?: () -> bool
+    def fetch: (Integer index) -> Regexp::Expression::Base
+             | [T] (Integer index, T default) -> (Regexp::Expression::Base | T)
+             | [T] (Integer index) { (Integer index) -> T } -> (Regexp::Expression::Base | T)
+    def index: (untyped exp) -> Integer?
+             | () { (Regexp::Expression::Base exp) -> boolish } -> Integer?
+    def join: (?String separator) -> String
+    def last: () -> Regexp::Expression::Base?
+            | (Integer n) -> Array[Regexp::Expression::Base]
+    def length: () -> Integer
+    def values_at: (*Integer | ::Range[Integer] indexes) -> Array[Regexp::Expression::Base?]
+    def zip: (*untyped others) -> Array[Array[untyped]]
+           | (*untyped others) { (Array[untyped]) -> void } -> nil
+
+    def dig: (*Integer indices) -> Regexp::Expression::Base?
+    def te: () -> Integer
+    def to_h: () -> Hash[Symbol, untyped]
+
+    # Raises Regexp::Parser::ParserError when there is no target.
+    def extract_quantifier_target: (String? quantifier_description) -> Regexp::Expression::Base
+
+    def strfregexp_tree: (?String format, ?boolish include_self, ?String separator) -> String
+    alias strfre_tree strfregexp_tree
+
+    # A block with one parameter gets only the expression.
+    def each_expression: (?boolish include_self) { (Regexp::Expression::Base exp, ?Integer index) -> void } -> nil
+                       | (?boolish include_self) -> Enumerator[[Regexp::Expression::Base, Integer], nil]
+    def traverse: (?boolish include_self) { (Symbol event, Regexp::Expression::Base exp, Integer index) -> void } -> self
+                | (?boolish include_self) -> Enumerator[[Symbol, Regexp::Expression::Base, Integer], self]
+    alias walk traverse
+    def flat_map: (?boolish include_self) -> Array[[Regexp::Expression::Base, Integer]]
+                | [T] (?boolish include_self) { (Regexp::Expression::Base exp, ?Integer index) -> T } -> Array[T]
+
+    def match_length: () -> Regexp::MatchLength
+    def inner_match_length: () -> Regexp::MatchLength
+  end
+
+  # A sequence of expressions, as used for alternatives, conditional branches
+  # and intersected sequences.
+  class Sequence < Regexp::Expression::Subexpression
+    def self.add_to: (Regexp::Expression::Subexpression exp, ?Hash[Symbol, untyped] params, ?Hash[Symbol, bool] active_opts) -> instance
+
+    def ts: () -> Integer?
+    def quantify: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> Regexp::Expression::Quantifier
+  end
+
+  # abstract class
+  class SequenceOperation < Regexp::Expression::Subexpression
+    alias sequences expressions
+    alias operands expressions
+    alias operator text
+
+    def ts: () -> Integer?
+    def <<: (Regexp::Expression::Base exp) -> Array[Regexp::Expression::Base]
+    def add_sequence: (?Hash[Symbol, bool] active_opts, ?Hash[Symbol, untyped] params) -> Regexp::Expression::Sequence
+  end
+
+  class Alternative < Regexp::Expression::Sequence
+  end
+
+  class Alternation < Regexp::Expression::SequenceOperation
+    OPERAND: singleton(Regexp::Expression::Alternative)
+
+    alias alternatives expressions
+
+    def match_length: () -> Regexp::MatchLength
+  end
+
+  module Anchor
+    class Base < Regexp::Expression::Base
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class BeginningOfLine < Regexp::Expression::Anchor::Base
+    end
+
+    class EndOfLine < Regexp::Expression::Anchor::Base
+    end
+
+    class BeginningOfString < Regexp::Expression::Anchor::Base
+    end
+
+    class EndOfString < Regexp::Expression::Anchor::Base
+    end
+
+    class EndOfStringOrBeforeEndOfLine < Regexp::Expression::Anchor::Base
+    end
+
+    class WordBoundary < Regexp::Expression::Anchor::Base
+    end
+
+    class NonWordBoundary < Regexp::Expression::Anchor::Base
+    end
+
+    class MatchStart < Regexp::Expression::Anchor::Base
+    end
+
+    class BOL = Regexp::Expression::Anchor::BeginningOfLine
+    class EOL = Regexp::Expression::Anchor::EndOfLine
+    class BOS = Regexp::Expression::Anchor::BeginningOfString
+    class EOS = Regexp::Expression::Anchor::EndOfString
+    class EOSobEOL = Regexp::Expression::Anchor::EndOfStringOrBeforeEndOfLine
+  end
+
+  module Backreference
+    class Base < Regexp::Expression::Base
+      # Raises ArgumentError when the referenced expression is missing.
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Number < Regexp::Expression::Backreference::Base
+      attr_reader number: Integer
+      alias reference number
+
+      def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    end
+
+    class Name < Regexp::Expression::Backreference::Base
+      attr_reader name: String
+      alias reference name
+
+      def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    end
+
+    class NumberRelative < Regexp::Expression::Backreference::Number
+      # Set by the parser; nil on expressions made with .construct.
+      attr_accessor effective_number: Integer?
+      alias reference effective_number
+    end
+
+    class NumberCall < Regexp::Expression::Backreference::Number
+    end
+
+    class NameCall < Regexp::Expression::Backreference::Name
+    end
+
+    class NumberCallRelative < Regexp::Expression::Backreference::NumberRelative
+    end
+
+    class NumberRecursionLevel < Regexp::Expression::Backreference::NumberRelative
+      attr_reader recursion_level: Integer
+
+      def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    end
+
+    class NameRecursionLevel < Regexp::Expression::Backreference::Name
+      attr_reader recursion_level: Integer
+
+      def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    end
+  end
+
+  module Backref = Regexp::Expression::Backreference
+
+  class CharacterSet < Regexp::Expression::Subexpression
+    attr_accessor closed: bool
+    attr_accessor negative: bool
+    alias closed? closed
+
+    def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+    def negate: () -> bool
+    def close: () -> bool
+    def match_length: () -> Regexp::MatchLength
+
+    class IntersectedSequence < Regexp::Expression::Sequence
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Intersection < Regexp::Expression::SequenceOperation
+      OPERAND: singleton(Regexp::Expression::CharacterSet::IntersectedSequence)
+
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Range < Regexp::Expression::Subexpression
+      def ts: () -> Integer?
+
+      # Raises Regexp::Parser::Error when the range is complete.
+      def <<: (Regexp::Expression::Base exp) -> Array[Regexp::Expression::Base]
+      def complete?: () -> bool
+      def match_length: () -> Regexp::MatchLength
+    end
+  end
+
+  class Set = Regexp::Expression::CharacterSet
+
+  module CharacterType
+    class Base < Regexp::Expression::Base
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Any < Regexp::Expression::CharacterType::Base
+    end
+
+    class Digit < Regexp::Expression::CharacterType::Base
+    end
+
+    class NonDigit < Regexp::Expression::CharacterType::Base
+    end
+
+    class Hex < Regexp::Expression::CharacterType::Base
+    end
+
+    class NonHex < Regexp::Expression::CharacterType::Base
+    end
+
+    class Word < Regexp::Expression::CharacterType::Base
+    end
+
+    class NonWord < Regexp::Expression::CharacterType::Base
+    end
+
+    class Space < Regexp::Expression::CharacterType::Base
+    end
+
+    class NonSpace < Regexp::Expression::CharacterType::Base
+    end
+
+    class Linebreak < Regexp::Expression::CharacterType::Base
+    end
+
+    class ExtendedGrapheme < Regexp::Expression::CharacterType::Base
+    end
+  end
+
+  module Conditional
+    class TooManyBranches < Regexp::Parser::Error
+      def initialize: () -> void
+    end
+
+    class Condition < Regexp::Expression::Base
+      # The referenced group's name, or its number.
+      def reference: () -> (String | Integer)
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Branch < Regexp::Expression::Sequence
+    end
+
+    class Expression < Regexp::Expression::Subexpression
+      def <<: (Regexp::Expression::Base exp) -> Array[Regexp::Expression::Base]
+
+      # Raises Regexp::Expression::Conditional::TooManyBranches when there
+      # are two branches already.
+      def add_sequence: (?Hash[Symbol, bool] active_opts, ?Hash[Symbol, untyped] params) -> Regexp::Expression::Conditional::Branch
+      alias branch add_sequence
+      def condition=: (Regexp::Expression::Conditional::Condition exp) -> Array[Regexp::Expression::Base]
+      def condition: () -> Regexp::Expression::Conditional::Condition?
+      def branches: () -> Array[Regexp::Expression::Sequence]
+      def reference: () -> (String | Integer)
+      def match_length: () -> Regexp::MatchLength
+    end
+  end
+
+  module EscapeSequence
+    class Base < Regexp::Expression::Base
+      def char: () -> String
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class AsciiEscape < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Backspace < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Bell < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class FormFeed < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Newline < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Return < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Tab < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class VerticalTab < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Literal < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Octal < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Hex < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class Codepoint < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    # #char and #codepoint raise NoMethodError; use #chars and #codepoints.
+    class CodepointList < Regexp::Expression::EscapeSequence::Base
+      def chars: () -> Array[String]
+      def codepoints: () -> Array[Integer]
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class UTF8Hex < Regexp::Expression::EscapeSequence::Base
+      def codepoint: () -> Integer
+    end
+
+    class AbstractMetaControlSequence < Regexp::Expression::EscapeSequence::Base
+    end
+
+    class Control < Regexp::Expression::EscapeSequence::AbstractMetaControlSequence
+      def codepoint: () -> Integer
+    end
+
+    class Meta < Regexp::Expression::EscapeSequence::AbstractMetaControlSequence
+      def codepoint: () -> Integer
+    end
+
+    class MetaControl < Regexp::Expression::EscapeSequence::AbstractMetaControlSequence
+      def codepoint: () -> Integer
+    end
+  end
+
+  module Escape = Regexp::Expression::EscapeSequence
+
+  class FreeSpace < Regexp::Expression::Base
+    def match_length: () -> Regexp::MatchLength
+  end
+
+  class Comment < Regexp::Expression::FreeSpace
+  end
+
+  class WhiteSpace < Regexp::Expression::FreeSpace
+    # Deprecated.
+    def merge: (Regexp::Expression::Base exp) -> String
+  end
+
+  module Group
+    class Base < Regexp::Expression::Subexpression
+    end
+
+    class Passive < Regexp::Expression::Group::Base
+      attr_writer implicit: bool
+
+      def initialize: (Regexp::Token token, ?Hash[Symbol, bool]? options) -> void
+      def implicit?: () -> bool
+    end
+
+    class Absence < Regexp::Expression::Group::Base
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Atomic < Regexp::Expression::Group::Base
+    end
+
+    class Options < Regexp::Expression::Group::Base
+      # Set by the parser; nil on expressions made with .construct.
+      attr_accessor option_changes: Hash[Symbol, bool]?
+    end
+
+    class Capture < Regexp::Expression::Group::Base
+      # Set by the parser; nil on expressions made with .construct.
+      attr_accessor number: Integer?
+      attr_accessor number_at_level: Integer?
+      alias identifier number
+    end
+
+    class Named < Regexp::Expression::Group::Capture
+      def name: () -> String
+      alias identifier name
+    end
+
+    class Comment < Regexp::Expression::Group::Base
+    end
+  end
+
+  module Assertion
+    class Base < Regexp::Expression::Group::Base
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Lookahead < Regexp::Expression::Assertion::Base
+    end
+
+    class NegativeLookahead < Regexp::Expression::Assertion::Base
+    end
+
+    class Lookbehind < Regexp::Expression::Assertion::Base
+    end
+
+    class NegativeLookbehind < Regexp::Expression::Assertion::Base
+    end
+  end
+
+  module Keep
+    class Mark < Regexp::Expression::Base
+      def match_length: () -> Regexp::MatchLength
+    end
+  end
+
+  class Literal < Regexp::Expression::Base
+    def match_length: () -> Regexp::MatchLength
+  end
+
+  class PosixClass < Regexp::Expression::Base
+    def name: () -> String
+    def match_length: () -> Regexp::MatchLength
+  end
+
+  class Posixclass = Regexp::Expression::PosixClass
+  class Nonposixclass = Regexp::Expression::PosixClass
+
+  class Root < Regexp::Expression::Subexpression
+    # Deprecated, use .construct(options: options).
+    def self.build: (?Hash[Symbol, bool] options) -> Regexp::Expression::Root
+
+    # 0, for \g<0> style references.
+    def identifier: () -> Integer
+  end
+
+  module UnicodeProperty
+    class Base < Regexp::Expression::Base
+      def name: () -> String
+
+      # The short property name, nil when there is none.
+      def shortcut: () -> String?
+      def match_length: () -> Regexp::MatchLength
+    end
+
+    class Age < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Alnum < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Alpha < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Any < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Ascii < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Assigned < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Blank < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Block < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Cntrl < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Derived < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Digit < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Emoji < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Enumerated < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Graph < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Lower < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Newline < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Print < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Punct < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Script < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Space < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Upper < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Word < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class XPosixPunct < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    class Xdigit < Regexp::Expression::UnicodeProperty::Base
+    end
+
+    module Codepoint
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Codepoint::Base
+      end
+
+      class Control < Regexp::Expression::UnicodeProperty::Codepoint::Base
+      end
+
+      class Format < Regexp::Expression::UnicodeProperty::Codepoint::Base
+      end
+
+      class PrivateUse < Regexp::Expression::UnicodeProperty::Codepoint::Base
+      end
+
+      class Surrogate < Regexp::Expression::UnicodeProperty::Codepoint::Base
+      end
+
+      class Unassigned < Regexp::Expression::UnicodeProperty::Codepoint::Base
+      end
+    end
+
+    module Letter
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+
+      class Cased < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+
+      class Lowercase < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+
+      class Modifier < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+
+      class Other < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+
+      class Titlecase < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+
+      class Uppercase < Regexp::Expression::UnicodeProperty::Letter::Base
+      end
+    end
+
+    module Mark
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Mark::Base
+      end
+
+      class Combining < Regexp::Expression::UnicodeProperty::Mark::Base
+      end
+
+      class Enclosing < Regexp::Expression::UnicodeProperty::Mark::Base
+      end
+
+      class Nonspacing < Regexp::Expression::UnicodeProperty::Mark::Base
+      end
+
+      class Spacing < Regexp::Expression::UnicodeProperty::Mark::Base
+      end
+    end
+
+    module Number
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Number::Base
+      end
+
+      class Decimal < Regexp::Expression::UnicodeProperty::Number::Base
+      end
+
+      class Letter < Regexp::Expression::UnicodeProperty::Number::Base
+      end
+
+      class Other < Regexp::Expression::UnicodeProperty::Number::Base
+      end
+    end
+
+    module Punctuation
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Close < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Connector < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Dash < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Final < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Initial < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Open < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+
+      class Other < Regexp::Expression::UnicodeProperty::Punctuation::Base
+      end
+    end
+
+    module Separator
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Separator::Base
+      end
+
+      class Line < Regexp::Expression::UnicodeProperty::Separator::Base
+      end
+
+      class Paragraph < Regexp::Expression::UnicodeProperty::Separator::Base
+      end
+
+      class Space < Regexp::Expression::UnicodeProperty::Separator::Base
+      end
+    end
+
+    module Symbol
+      class Base < Regexp::Expression::UnicodeProperty::Base
+      end
+
+      class Any < Regexp::Expression::UnicodeProperty::Symbol::Base
+      end
+
+      class Currency < Regexp::Expression::UnicodeProperty::Symbol::Base
+      end
+
+      class Math < Regexp::Expression::UnicodeProperty::Symbol::Base
+      end
+
+      class Modifier < Regexp::Expression::UnicodeProperty::Symbol::Base
+      end
+
+      class Other < Regexp::Expression::UnicodeProperty::Symbol::Base
+      end
+    end
+  end
+
+  module Property = Regexp::Expression::UnicodeProperty
+  module Nonproperty = Regexp::Expression::UnicodeProperty
+end
