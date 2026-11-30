@@ -2326,6 +2326,33 @@ class CSV[out Elem = Array[String?] | CSV::Row, out Rows = Array[Array[String?]]
 
   # <!--
   #   rdoc-file=lib/csv.rb
+  #   - readlines(path_or_io, **options)
+  # -->
+  # Alias for CSV.read.
+  alias self.readlines self.read
+
+  # <!--
+  #   rdoc-file=lib/csv.rb
+  #   - CSV.table(path_or_io, **options)
+  # -->
+  # Calls CSV.read with `path_or_io`, `options`, and certain default options:
+  # *   `headers`: `true`
+  # *   `converters`: `:numeric`
+  # *   `header_converters`: `:symbol`
+  #
+  # Returns a CSV::Table object.
+  #
+  # Example:
+  #     string = "Name,Count\nfoo,0\nbar,1\nbaz,2\n"
+  #     path = 't.csv'
+  #     File.write(path, string)
+  #     CSV.table(path) # => #<CSV::Table mode:col_or_row row_count:4>
+  #
+  def self.table: (String | IO path, headers: false | nil, **untyped options) -> ::Array[::Array[untyped]]
+                | (String | IO path, **untyped options) -> ::CSV::Table[::CSV::Row]
+
+  # <!--
+  #   rdoc-file=lib/csv.rb
   #   - csv << row -> self
   # -->
   # Appends a row to `self`.
@@ -4097,5 +4124,10 @@ class String
   #
   #   "CSV,data".parse_csv
   #     #=> ["CSV", "data"]
-  def parse_csv: (**untyped options) -> ::Array[String?]?
+  def parse_csv: (headers: CSV::enable_headers, **untyped options) -> ::CSV::Row?
+               | (?headers: false | nil, converters: untyped, **untyped options) -> ::Array[untyped]?
+               | (?headers: false | nil, nil_value: untyped, **untyped options) -> ::Array[untyped]?
+               | (?headers: false | nil, empty_value: untyped, **untyped options) -> ::Array[untyped]?
+               | (?headers: false | nil, **untyped options) -> ::Array[String?]?
+               | (**untyped options) -> untyped
 end

@@ -63,3 +63,16 @@ CSV.instance("a,b").___error___
 CSV.instance.___error___
 CSV.instance("a,b", headers: true) { |csv| csv }.___error___
 CSV.instance("a,b", headers: false, converters: :numeric).___error___
+
+# String#parse_csv
+"a,b".parse_csv(headers: true).___error___
+"a,b".parse_csv.___error___
+"1,2".parse_csv(converters: :numeric).___error___
+
+# CSV.readlines
+CSV.readlines("example.csv", headers: true).___error___
+CSV.readlines("example.csv").___error___
+
+# CSV.table
+CSV.table("example.csv").___error___
+CSV.table("example.csv", headers: false).___error___
