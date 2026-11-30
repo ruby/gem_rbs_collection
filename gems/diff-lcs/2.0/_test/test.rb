@@ -79,8 +79,30 @@ blocks = hunk.blocks
 # @type var op: String
 op = blocks.first.op
 
-# @type var string_lcs: Array[untyped]
+# @type var string_lcs: Array[String]
 string_lcs = seq3.lcs(seq4)
+# @type var string_diffs: Array[Array[Diff::LCS::Change[String]]]
+string_diffs = seq3.diff(seq4)
+# @type var string_sdiff: Array[Diff::LCS::ContextChange[String]]
+string_sdiff = seq3.sdiff(seq4)
+# @type var string_traversed: nil
+string_traversed = seq3.traverse_sequences(seq4) { |event| event.old_element&.upcase; event }
+string_traversed = seq3.traverse_balanced(seq4, Diff::LCS::BalancedCallbacks)
+# @type var array_lcs: Array[String]
+array_lcs = seq1.lcs(seq2)
+# @type var array_lcs_sizes: Array[Integer]
+array_lcs_sizes = seq1.lcs(seq2) { |element| element.size }
+# @type var array_diffs: Array[Array[Diff::LCS::Change[String | Integer]]]
+array_diffs = seq1.diff([1, 2])
+# @type var array_sdiff: Array[Diff::LCS::ContextChange[String]]
+array_sdiff = seq1.sdiff(seq2)
+# @type var array_sdiff_actions: Array[Diff::LCS::Change::action]
+array_sdiff_actions = seq1.sdiff(seq2) { |change| change.action }
+array_traversed = seq1.traverse_balanced(seq2) { |event| event }
+# @type var callback_hunks: Array[String | Array[String]]
+callback_hunks = Diff::LCS.diff(seq1, seq2, Diff::LCS::DiffCallbacks) { |change| String(change) }
+# @type var mixed_patched: Array[untyped]
+mixed_patched = Diff::LCS.patch(seq1, [["+", 0, "z"], Diff::LCS::Change.new("-", 1, "b")])
 # @type var string_patched: String
 string_patched = seq3.patch(seq3.diff(seq4))
 # @type var array_patched: Array[String]

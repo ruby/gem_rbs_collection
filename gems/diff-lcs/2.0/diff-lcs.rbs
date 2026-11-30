@@ -10,19 +10,20 @@ module Diff::LCS
 
   # A patchset as returned by Diff::LCS.diff or Diff::LCS.sdiff: an Array of
   # Change or ContextChange objects, of hunks (Arrays) of them, or of their
-  # Array forms (Change#to_a, ContextChange#to_a).
-  type patchset = Array[untyped]
+  # Array forms (Change#to_a, ContextChange#to_a). Any other element raises
+  # ArgumentError.
+  type patchset = Array[Diff::LCS::Change[untyped] | Diff::LCS::ContextChange[untyped] | Array[untyped]]
 
   # The callback object Diff::LCS.traverse_sequences and
   # Diff::LCS.traverse_balanced call for each event. `finished_a`,
   # `finished_b` (traverse_sequences) and `change` (traverse_balanced) are
   # called too when the object responds to them.
   interface _TraversalCallbacks
-    def match: (Diff::LCS::ContextChange[untyped] event) -> untyped
+    def match: (Diff::LCS::ContextChange[untyped] event) -> void
 
-    def discard_a: (Diff::LCS::ContextChange[untyped] event) -> untyped
+    def discard_a: (Diff::LCS::ContextChange[untyped] event) -> void
 
-    def discard_b: (Diff::LCS::ContextChange[untyped] event) -> untyped
+    def discard_b: (Diff::LCS::ContextChange[untyped] event) -> void
   end
 
   # A callback object for Diff::LCS.diff and Diff::LCS.sdiff. `finish` is
@@ -49,12 +50,12 @@ module Diff::LCS
   def diff: (sequence other, ?nil callbacks) -> Array[Array[Diff::LCS::Change[untyped]]]
           | [R] (sequence other, ?nil callbacks) { (Diff::LCS::Change[untyped] change) -> R } -> Array[Array[R]]
           | [D] (sequence other, _DiffCallbacks[D] | _DiffCallbacksFactory[D] callbacks) -> D
-          | (sequence other, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> untyped } -> Array[untyped]
+          | [R] (sequence other, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
 
   def sdiff: (sequence other, ?nil callbacks) -> Array[Diff::LCS::ContextChange[untyped]]
            | [R] (sequence other, ?nil callbacks) { (Diff::LCS::ContextChange[untyped] change) -> R } -> Array[R]
            | [D] (sequence other, _DiffCallbacks[D] | _DiffCallbacksFactory[D] callbacks) -> D
-           | (sequence other, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> untyped } -> Array[untyped]
+           | [R] (sequence other, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
 
   def traverse_sequences: (sequence other, ?_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[untyped] event) -> Diff::LCS::ContextChange[untyped] } -> nil
 
@@ -86,7 +87,7 @@ module Diff::LCS
                | (sequence seq1, sequence seq2, ?nil callbacks) -> Array[Array[Diff::LCS::Change[untyped]]]
                | [R] (sequence seq1, sequence seq2, ?nil callbacks) { (Diff::LCS::Change[untyped] change) -> R } -> Array[Array[R]]
                | [D] (sequence seq1, sequence seq2, _DiffCallbacks[D] | _DiffCallbacksFactory[D] callbacks) -> D
-               | (sequence seq1, sequence seq2, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> untyped } -> Array[untyped]
+               | [R] (sequence seq1, sequence seq2, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
 
   def self.sdiff: [T, U] (Array[T] seq1, Array[U] seq2, ?nil callbacks) -> Array[Diff::LCS::ContextChange[T | U]]
                 | [T, U, R] (Array[T] seq1, Array[U] seq2, ?nil callbacks) { (Diff::LCS::ContextChange[T | U] change) -> R } -> Array[R]
@@ -95,7 +96,7 @@ module Diff::LCS
                 | (sequence seq1, sequence seq2, ?nil callbacks) -> Array[Diff::LCS::ContextChange[untyped]]
                 | [R] (sequence seq1, sequence seq2, ?nil callbacks) { (Diff::LCS::ContextChange[untyped] change) -> R } -> Array[R]
                 | [D] (sequence seq1, sequence seq2, _DiffCallbacks[D] | _DiffCallbacksFactory[D] callbacks) -> D
-                | (sequence seq1, sequence seq2, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> untyped } -> Array[untyped]
+                | [R] (sequence seq1, sequence seq2, _DiffCallbacks[untyped] | _DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
 
   # The block may replace each event before it is passed to the callbacks.
   def self.traverse_sequences: [T, U] (Array[T] seq1, Array[U] seq2, ?_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[T | U] event) -> Diff::LCS::ContextChange[untyped] } -> nil
@@ -122,10 +123,56 @@ end
 
 class String
   include Diff::LCS
+
+  def lcs: (Diff::LCS::sequence other) -> Array[String]
+         | [R] (Diff::LCS::sequence other) { (String element) -> R } -> Array[R]
+
+  def diff: (String other, ?nil callbacks) -> Array[Array[Diff::LCS::Change[String]]]
+          | [R] (String other, ?nil callbacks) { (Diff::LCS::Change[String] change) -> R } -> Array[Array[R]]
+          | (Diff::LCS::sequence other, ?nil callbacks) -> Array[Array[Diff::LCS::Change[untyped]]]
+          | [R] (Diff::LCS::sequence other, ?nil callbacks) { (Diff::LCS::Change[untyped] change) -> R } -> Array[Array[R]]
+          | [D] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[D] | Diff::LCS::_DiffCallbacksFactory[D] callbacks) -> D
+          | [R] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[untyped] | Diff::LCS::_DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
+
+  def sdiff: (String other, ?nil callbacks) -> Array[Diff::LCS::ContextChange[String]]
+           | [R] (String other, ?nil callbacks) { (Diff::LCS::ContextChange[String] change) -> R } -> Array[R]
+           | (Diff::LCS::sequence other, ?nil callbacks) -> Array[Diff::LCS::ContextChange[untyped]]
+           | [R] (Diff::LCS::sequence other, ?nil callbacks) { (Diff::LCS::ContextChange[untyped] change) -> R } -> Array[R]
+           | [D] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[D] | Diff::LCS::_DiffCallbacksFactory[D] callbacks) -> D
+           | [R] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[untyped] | Diff::LCS::_DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
+
+  def traverse_sequences: (String other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[String] event) -> Diff::LCS::ContextChange[untyped] } -> nil
+                        | (Diff::LCS::sequence other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[untyped] event) -> Diff::LCS::ContextChange[untyped] } -> nil
+
+  def traverse_balanced: (String other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[String] event) -> Diff::LCS::ContextChange[untyped] } -> nil
+                       | (Diff::LCS::sequence other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[untyped] event) -> Diff::LCS::ContextChange[untyped] } -> nil
 end
 
 class Array[unchecked out Elem]
   include Diff::LCS
+
+  def lcs: (Diff::LCS::sequence other) -> Array[Elem]
+         | [R] (Diff::LCS::sequence other) { (Elem element) -> R } -> Array[R]
+
+  def diff: [U] (Array[U] other, ?nil callbacks) -> Array[Array[Diff::LCS::Change[Elem | U]]]
+          | [U, R] (Array[U] other, ?nil callbacks) { (Diff::LCS::Change[Elem | U] change) -> R } -> Array[Array[R]]
+          | (Diff::LCS::sequence other, ?nil callbacks) -> Array[Array[Diff::LCS::Change[untyped]]]
+          | [R] (Diff::LCS::sequence other, ?nil callbacks) { (Diff::LCS::Change[untyped] change) -> R } -> Array[Array[R]]
+          | [D] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[D] | Diff::LCS::_DiffCallbacksFactory[D] callbacks) -> D
+          | [R] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[untyped] | Diff::LCS::_DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
+
+  def sdiff: [U] (Array[U] other, ?nil callbacks) -> Array[Diff::LCS::ContextChange[Elem | U]]
+           | [U, R] (Array[U] other, ?nil callbacks) { (Diff::LCS::ContextChange[Elem | U] change) -> R } -> Array[R]
+           | (Diff::LCS::sequence other, ?nil callbacks) -> Array[Diff::LCS::ContextChange[untyped]]
+           | [R] (Diff::LCS::sequence other, ?nil callbacks) { (Diff::LCS::ContextChange[untyped] change) -> R } -> Array[R]
+           | [D] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[D] | Diff::LCS::_DiffCallbacksFactory[D] callbacks) -> D
+           | [R] (Diff::LCS::sequence other, Diff::LCS::_DiffCallbacks[untyped] | Diff::LCS::_DiffCallbacksFactory[untyped] callbacks) { (untyped change) -> R } -> Array[R | Array[R]]
+
+  def traverse_sequences: [U] (Array[U] other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[Elem | U] event) -> Diff::LCS::ContextChange[untyped] } -> nil
+                        | (Diff::LCS::sequence other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[untyped] event) -> Diff::LCS::ContextChange[untyped] } -> nil
+
+  def traverse_balanced: [U] (Array[U] other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[Elem | U] event) -> Diff::LCS::ContextChange[untyped] } -> nil
+                       | (Diff::LCS::sequence other, ?Diff::LCS::_TraversalCallbacks? callbacks) ?{ (Diff::LCS::ContextChange[untyped] event) -> Diff::LCS::ContextChange[untyped] } -> nil
 
   # A patched Array holds elements taken from the patchset, not only Elem.
   def patch: (Diff::LCS::patchset patchset) -> Array[untyped]
