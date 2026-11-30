@@ -2165,7 +2165,58 @@ class CSV[out Elem = Array[String?] | CSV::Row, out Rows = Array[Array[String?]]
   #     # Raises ArgumentError (Cannot parse nil as CSV):
   #     CSV.parse_line(nil)
   #
-  def self.parse_line: (String str, ?::Hash[Symbol, untyped] options) -> ::Array[String?]?
+  def self.parse_line: (String str, headers: enable_headers, **untyped options) -> ::CSV::Row?
+                     | (String str, ?headers: false | nil, converters: untyped, **untyped options) -> ::Array[untyped]?
+                     | (String str, ?headers: false | nil, nil_value: untyped, **untyped options) -> ::Array[untyped]?
+                     | (String str, ?headers: false | nil, empty_value: untyped, **untyped options) -> ::Array[untyped]?
+                     | (String str, ?headers: false | nil, **untyped options) -> ::Array[String?]?
+                     | (String str, **untyped options) -> untyped
+
+  # <!--
+  #   rdoc-file=lib/csv.rb
+  #   - instance(string, **options)
+  #   - instance(io = $stdout, **options)
+  #   - instance(string, **options) {|csv| ... }
+  #   - instance(io = $stdout, **options) {|csv| ... }
+  # -->
+  # Creates or retrieves cached CSV objects. For arguments and options, see
+  # CSV.new.
+  #
+  # This API is not Ractor-safe.
+  #
+  # ---
+  #
+  # With no block given, returns a CSV object.
+  #
+  # The first call to `instance` creates and caches a CSV object:
+  #     s0 = 's0'
+  #     csv0 = CSV.instance(s0)
+  #     csv0.class # => CSV
+  #
+  # Subsequent calls to `instance` with that *same* `string` or `io` retrieve that
+  # same cached object:
+  #     csv1 = CSV.instance(s0)
+  #     csv1.class # => CSV
+  #     csv1.equal?(csv0) # => true # Same CSV object
+  #
+  # ---
+  #
+  # When a block is given, calls the block with the created or retrieved CSV
+  # object; returns the block's return value:
+  #     CSV.instance(s0) {|csv| :foo } # => :foo
+  #
+  def self.instance: [T] (?String | IO | StringIO data, headers: enable_headers, **untyped options) { (with_headers csv) -> T } -> T
+                   | (?String | IO | StringIO data, headers: enable_headers, **untyped options) -> with_headers
+                   | [T] (?String | IO | StringIO data, headers: false | nil, converters: untyped, **untyped options) { (CSV[Array[untyped], Array[Array[untyped]]] csv) -> T } -> T
+                   | [T] (?String | IO | StringIO data, headers: false | nil, nil_value: untyped, **untyped options) { (CSV[Array[untyped], Array[Array[untyped]]] csv) -> T } -> T
+                   | [T] (?String | IO | StringIO data, headers: false | nil, empty_value: untyped, **untyped options) { (CSV[Array[untyped], Array[Array[untyped]]] csv) -> T } -> T
+                   | [T] (?String | IO | StringIO data, headers: false | nil, **untyped options) { (without_headers csv) -> T } -> T
+                   | (?String | IO | StringIO data, headers: false | nil, converters: untyped, **untyped options) -> CSV[Array[untyped], Array[Array[untyped]]]
+                   | (?String | IO | StringIO data, headers: false | nil, nil_value: untyped, **untyped options) -> CSV[Array[untyped], Array[Array[untyped]]]
+                   | (?String | IO | StringIO data, headers: false | nil, empty_value: untyped, **untyped options) -> CSV[Array[untyped], Array[Array[untyped]]]
+                   | (?String | IO | StringIO data, headers: false | nil, **untyped options) -> without_headers
+                   | [T] (?String | IO | StringIO data, **untyped options) { (CSV[untyped, untyped] csv) -> T } -> T
+                   | (?String | IO | StringIO data, **untyped options) -> CSV[untyped, untyped]
 
   # <!--
   #   rdoc-file=lib/csv.rb

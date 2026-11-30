@@ -76,3 +76,14 @@ take_any_csv.(CSV.new("a,b"))
 # @type var take_csv_with_headers: ^(CSV::with_headers) -> CSV::Row?
 take_csv_with_headers = ->(csv) { csv.shift }
 take_csv_with_headers.(CSV.new("a,b", headers: true))
+
+# @type var line_row: CSV::Row?
+line_row = CSV.parse_line("a,b\n1,2", headers: true)
+# @type var line_array: Array[String?]?
+line_array = CSV.parse_line("a,b", col_sep: ",")
+
+# @type var instance_with_headers: CSV::with_headers
+instance_with_headers = CSV.instance("a,b\n1,2", headers: true)
+# @type var instance_row: CSV::Row?
+instance_row = CSV.instance("a,b\n1,2", headers: true) { |csv| csv.shift }
+CSV.instance { |csv| csv << ["a", "b"] }
