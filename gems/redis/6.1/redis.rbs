@@ -1,0 +1,1782 @@
+class Redis
+  type arg = String | Symbol | Integer | Float
+  type time = Integer | Float
+
+  # A sorted set score or range bound: a number, or a String such as
+  # `"+inf"`, `"-inf"` or `"(1.5"`.
+  type score = Integer | Float | String
+
+  type sentinel = { host: String, port: Integer?, password: String? }
+
+  VERSION: String
+
+  BASE_PATH: String
+
+  class Deprecated < StandardError
+  end
+
+  attr_accessor self.silence_deprecations: bool?
+
+  attr_accessor self.raise_deprecations: bool?
+
+  # Warns with the message, or raises Redis::Deprecated when
+  # raise_deprecations is set; does nothing when silence_deprecations is set.
+  def self.deprecate!: (String message) -> nil
+
+  # Soft-deprecated, kept for older Sidekiq releases.
+  module Connection
+    def self.drivers: () -> Array[Class?]
+  end
+
+  include Commands
+
+  # Create a new client instance
+  #
+  # @param [Hash] options
+  # @option options [String] :url (value of the environment variable REDIS_URL) a Redis URL, for a TCP connection:
+  #   `redis://:[password]@[hostname]:[port]/[db]` (password, port and database are optional), for a unix socket
+  #    connection: `unix://[path to Redis socket]`. This overrides all other options.
+  # @option options [String] :host ("127.0.0.1") server hostname
+  # @option options [Integer] :port (6379) server port
+  # @option options [String] :path path to server socket (overrides host and port)
+  # @option options [Float] :timeout (1.0) timeout in seconds
+  # @option options [Float] :connect_timeout (same as timeout) timeout for initial connect in seconds
+  # @option options [String] :username Username to authenticate against server
+  # @option options [String] :password Password to authenticate against server
+  # @option options [Integer] :db (0) Database to select after connect and on reconnects
+  # @option options [Symbol] :driver Driver to use, currently supported: `:ruby`, `:hiredis`
+  # @option options [Integer] :protocol (3) RESP protocol version to negotiate (`HELLO`)
+  # @option options [String] :id ID for the client connection, assigns name to current connection by sending
+  #   `CLIENT SETNAME`
+  # @option options [String, Array<String>, false] :driver_info Identity a library built on top of `redis-rb`
+  #   reports to the server via `CLIENT SETINFO`
+  # @option options [Integer, Array<Integer, Float>] :reconnect_attempts Number of attempts trying to connect,
+  #   or a list of sleep duration between attempts.
+  # @option options [Boolean] :inherit_socket (false) Whether to use socket in forked process or not
+  # @option options [String] :name The name of the server group to connect to.
+  # @option options [Array] :sentinels List of sentinels to contact
+  #
+  # @return [Redis] a new client instance
+  def initialize: (?url: String?,
+                   ?host: String?,
+                   ?port: Integer | String | nil,
+                   ?db: Integer | String | nil,
+                   ?path: String?,
+                   ?id: String?,
+                   ?username: String?,
+                   ?password: String | ^(String username) -> String? | nil,
+                   ?sentinels: Array[sentinel | String],
+                   ?sentinel_username: String?,
+                   ?sentinel_password: String?,
+                   ?role: :master | :slave | :replica | String,
+                   ?name: String?,
+                   ?timeout: time?,
+                   ?connect_timeout: time?,
+                   ?read_timeout: time?,
+                   ?write_timeout: time?,
+                   ?idle_timeout: time?,
+                   ?reconnect_attempts: Integer | Array[time] | false | nil,
+                   ?driver: Symbol | String | Class | nil,
+                   ?protocol: Integer,
+                   ?driver_info: String | Array[String] | false | nil,
+                   ?inherit_socket: boolish,
+                   ?himport_auto_prepare: boolish,
+                   ?ssl: boolish,
+                   ?ssl_params: Hash[Symbol, untyped]?,
+                   ?custom: untyped,
+                   ?middlewares: Array[Module] | false | nil,
+                   ?circuit_breaker: Hash[Symbol, untyped]?,
+                   ?client_implementation: Class,
+                   ?command_builder: Module) -> void
+                | (Hash[Symbol, untyped] options) -> void
+
+  # Run code without the client reconnecting. The block gets the raw
+  # connection and its value is returned.
+  def without_reconnect: [T] () { (untyped connection) -> T } -> T
+
+  # Test whether or not the client is connected
+  def connected?: () -> bool?
+
+  # Disconnect the client as quickly and silently as possible.
+  def close: () -> void
+
+  alias disconnect! close
+
+  def with: [T] () { (self) -> T } -> T
+
+  # Send several commands in one round trip; the block gets a
+  # PipelinedConnection whose commands return Futures. Returns the replies.
+  # With `exception: false`, error replies are returned as exceptions in the
+  # Array instead of being raised.
+  def pipelined: (?exception: boolish) { (PipelinedConnection pipeline) -> void } -> Array[untyped]
+
+  # Run the commands of the block in a MULTI/EXEC transaction. Returns the
+  # replies, or nil when a key watched with #watch was changed.
+  def multi: () { (MultiConnection transaction) -> void } -> Array[untyped]?
+
+  def id: () -> String
+
+  def inspect: () -> String
+
+  # A new client with the same options, merged with the given ones.
+  def dup: (**untyped option_overrides) -> self
+
+  def connection: () -> { host: String?, port: Integer?, db: Integer, id: String, location: String }
+
+  # Set the string value of a key.
+  #
+  # Without `:get`, returns `"OK"`, or true/false when a condition (`:nx`,
+  # `:xx`, `:ifeq`, ...) is given. With `get: true`, returns the old value.
+  def set: (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?keepttl: boolish, ?get: false?) -> String
+         | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, nx: true, ?keepttl: boolish, ?get: false?) -> bool
+         | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, xx: true, ?keepttl: boolish, ?get: false?) -> bool
+         | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?nx: boolish, ?xx: boolish, ?ifeq: _ToS?, ?ifne: _ToS?, ?ifdeq: _ToS?, ?ifdne: _ToS?, ?keepttl: boolish, ?get: false?) -> (String | bool)
+         | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?nx: boolish, ?xx: boolish, ?ifeq: _ToS?, ?ifne: _ToS?, ?ifdeq: _ToS?, ?ifdne: _ToS?, ?keepttl: boolish, get: true) -> String?
+
+  # Set the time to live in seconds of a key.
+  def setex: (arg key, Integer ttl, _ToS value) -> String
+
+  # Set the time to live in milliseconds of a key.
+  def psetex: (arg key, Integer ttl, _ToS value) -> String
+
+  # Set the value of a key, only if the key does not exist.
+  def setnx: (arg key, _ToS value) -> bool
+
+  # Get the value of a key.
+  def get: (arg key) -> String?
+
+  # Delete one or more keys.
+  def del: (*(arg | Array[arg | Array[arg]]) keys) -> Integer
+
+  # Unlink one or more keys.
+  def unlink: (*(arg | Array[arg | Array[arg]]) keys) -> Integer
+
+  # Set one or more values.
+  def mset: (*(arg | Array[arg]) args) -> String
+
+  # Set one or more values (Hash form).
+  def mapped_mset: (Hash[arg, arg] hash) -> String
+
+  # Set one or more values, only if none of the keys exist.
+  def msetnx: (*(arg | Array[arg]) args) -> bool
+
+  # Set one or more values, only if none of the keys exist (Hash form).
+  def mapped_msetnx: (Hash[arg, arg] hash) -> bool
+
+  # Get the values of all the given keys.
+  def mget: (*(arg | Array[arg]) keys) -> Array[String?]
+          | [T] (*(arg | Array[arg]) keys) { (Array[String?] reply) -> T } -> T
+
+  # Get the values of all the given keys, keyed by the given keys.
+  def mapped_mget: [K < arg] (*K keys) -> Hash[K, String?]
+
+  def setrange: (arg key, Integer offset, _ToS value) -> Integer
+  def getrange: (arg key, Integer start, Integer stop) -> String
+  def append: (arg key, arg value) -> Integer
+  def getset: (arg key, _ToS value) -> String?
+  def getdel: (arg key) -> String?
+  def getex: (arg key, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?persist: boolish) -> String?
+  def strlen: (arg key) -> Integer
+
+  # Longest common substring. Returns the string, its length with `len: true`,
+  # or the matches Hash with `idx: true`.
+  def lcs: (arg key1, arg key2, idx: true, ?len: boolish, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Hash[String, untyped]
+         | (arg key1, arg key2, len: true, ?idx: false?, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Integer
+         | (arg key1, arg key2, ?len: false?, ?idx: false?, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> String
+
+  # Decrement the integer value of a key by one.
+  def decr: (arg key) -> Integer
+
+  # Decrement the integer value of a key by the given number.
+  def decrby: (arg key, Integer decrement) -> Integer
+
+  # Increment the integer value of a key by one.
+  def incr: (arg key) -> Integer
+
+  # Increment the integer value of a key by the given integer number.
+  def incrby: (arg key, Integer increment) -> Integer
+
+  # Increment the numeric value of a key by the given float number.
+  def incrbyfloat: (arg key, Numeric | String increment) -> Float
+
+  # Bitmaps
+  def setbit: (arg key, Integer offset, Integer value) -> Integer
+  def getbit: (arg key, Integer offset) -> Integer
+  def bitcount: (arg key, ?Integer start, ?Integer stop, ?scale: (String | Symbol)?) -> Integer
+  def bitop: (arg operation, arg destkey, *(arg | Array[arg]) keys) -> Integer
+  def bitpos: (arg key, Integer bit, ?Integer? start, ?Integer? stop, ?scale: (String | Symbol)?) -> Integer
+
+  # Keys
+  def scan: (Integer | String cursor, ?match: String?, ?count: Integer?, ?type: (String | Symbol)?) -> [String, Array[String]]
+  def scan_each: (?match: String?, ?count: Integer?, ?type: (String | Symbol)?) { (String key) -> void } -> nil
+               | (?match: String?, ?count: Integer?, ?type: (String | Symbol)?) -> Enumerator[String, nil]
+  def persist: (arg key) -> bool
+
+  # Set a key's time to live in seconds.
+  def expire: (arg key, Integer seconds, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+  def expireat: (arg key, Integer unix_time, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+  def expiretime: (arg key) -> Integer
+  def ttl: (arg key) -> Integer
+  def pexpire: (arg key, Integer milliseconds, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+  def pexpireat: (arg key, Integer ms_unix_time, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+  def pexpiretime: (arg key) -> Integer
+  def pttl: (arg key) -> Integer
+  def dump: (arg key) -> String?
+  def restore: (arg key, Integer | String ttl, String serialized_value, ?replace: boolish) -> String
+
+  # Transfer keys to another server. The options take `:host` and `:port`
+  # (required), `:db`, `:timeout`, `:copy` and `:replace`.
+  def migrate: (arg | Array[arg] key, Hash[Symbol, untyped] options) -> String
+  def exists: (*(arg | Array[arg]) keys) -> Integer
+  def exists?: (*(arg | Array[arg]) keys) -> bool
+  def keys: (?arg pattern) -> Array[String]
+  def move: (arg key, Integer db) -> bool
+  def copy: (arg source, arg destination, ?db: Integer?, ?replace: boolish) -> bool
+  def object: (*arg args) -> untyped
+  def randomkey: () -> String?
+  def rename: (arg old_name, arg new_name) -> String
+  def renamenx: (arg old_name, arg new_name) -> bool
+
+  # Sort the elements in a list, set or sorted set. Returns the number of
+  # stored elements with `:store`, arrays of values when `:get` has more than
+  # one pattern.
+  def sort: (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?, store: arg) -> Integer
+          | (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?, ?store: nil) -> (Array[String?] | Array[Array[String?]])
+  def sort_ro: (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?) -> (Array[String?] | Array[Array[String?]])
+  def type: (arg key) -> String
+
+  # Hashes
+  def hdel: (arg key, *arg fields) -> Integer
+          | (arg key, Array[arg]) -> Integer
+  def hexists: (arg key, arg field) -> bool
+  def hget: (arg key, arg field) -> String?
+  def hgetall: (arg key) -> Hash[String, String?]
+  def hincrby: (arg key, arg field, _ToI | _ToInt increment) -> Integer
+  def hincrbyfloat: (arg key, arg field, _ToF increment) -> Float
+  def hkeys: (arg key) -> Array[String]
+  def hlen: (arg key) -> Integer
+
+  def hmget: (arg key, arg field1) -> [String?]
+           | (arg key, [arg]) -> [String?]
+           | (arg key, arg field1, arg field2) -> [String?, String?]
+           | (arg key, [arg, arg]) -> [String?, String?]
+           | (arg key, arg field1, arg field2, arg field3) -> [String?, String?, String?]
+           | (arg key, [arg, arg, arg]) -> [String?, String?, String?]
+           | (arg key, arg field1, arg field2, arg field3, arg field4) -> [String?, String?, String?, String?]
+           | (arg key, [arg, arg, arg, arg]) -> [String?, String?, String?, String?]
+           | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5) -> [String?, String?, String?, String?, String?]
+           | (arg key, [arg, arg, arg, arg, arg]) -> [String?, String?, String?, String?, String?]
+           | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5, arg field6) -> [String?, String?, String?, String?, String?, String?]
+           | (arg key, [arg, arg, arg, arg, arg, arg]) -> [String?, String?, String?, String?, String?, String?]
+           | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5, arg field6, arg field7) -> [String?, String?, String?, String?, String?, String?, String?]
+           | (arg key, [arg, arg, arg, arg, arg, arg, arg]) -> [String?, String?, String?, String?, String?, String?, String?]
+           | (arg key, *arg) -> Array[String?]
+           | (arg key, Array[arg]) -> Array[String?]
+           | [T] (arg key, *(arg | Array[arg]) fields) { (Array[String?] reply) -> T } -> T
+
+  def hmset: (arg key, arg field1, arg value1) -> "OK"
+           | (arg key, [arg, arg]) -> "OK"
+           | (arg key, arg field1, arg value1, arg field2, arg value2) -> "OK"
+           | (arg key, [arg, arg, arg, arg]) -> "OK"
+           | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3) -> "OK"
+           | (arg key, [arg, arg, arg, arg, arg, arg]) -> "OK"
+           | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4) -> "OK"
+           | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg]) -> "OK"
+           | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5) -> "OK"
+           | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg, arg, arg]) -> "OK"
+           | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6) -> "OK"
+           | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg, arg, arg, arg, arg]) -> "OK"
+           | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6, *arg) -> "OK"
+           | (arg key, Array[arg]) -> "OK"
+           | (arg key, Hash[arg, arg]) -> "OK"
+
+  def hrandfield: (arg key, ?nil count) -> String?
+                | (arg key, Integer count) -> Array[String]
+                | (arg key, Integer count, with_values: false) -> Array[String]
+                | (arg key, Integer count, with_values: true) -> Array[[String, String]]
+                | (arg key, Integer count, withvalues: false) -> Array[String]
+                | (arg key, Integer count, withvalues: true) -> Array[[String, String]]
+
+  def hset: (arg key, arg field1, arg value1) -> Integer
+          | (arg key, arg field1, arg value1, arg field2, arg value2) -> Integer
+          | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3) -> Integer
+          | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4) -> Integer
+          | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5) -> Integer
+          | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6) -> Integer
+          | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6, *arg) -> Integer
+          | (arg key, Hash[arg, arg]) -> Integer
+
+  def hsetnx: (arg key, arg field, arg value) -> bool
+
+  def hvals: (arg key) -> Array[String]
+
+  def mapped_hmget: [K < arg] (arg key, *K fields) -> Hash[K, String?]
+                  | [K < arg] (arg key, Array[K] fields) -> Hash[K, String?]
+
+  def mapped_hmset: (arg key, Hash[arg, arg]) -> "OK"
+
+  def hscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?, ?novalues: false) -> [String, Array[[String, String]]]
+           | (arg key, Integer | String cursor, ?match: String?, ?count: Integer?, novalues: true) -> [String, Array[String]]
+  def hscan_each: (arg key, ?match: String?, ?count: Integer?, ?novalues: false) { ([String, String] pair) -> void } -> nil
+                | (arg key, ?match: String?, ?count: Integer?, ?novalues: false) -> Enumerator[[String, String], nil]
+                | (arg key, ?match: String?, ?count: Integer?, novalues: true) { (String field) -> void } -> nil
+                | (arg key, ?match: String?, ?count: Integer?, novalues: true) -> Enumerator[String, nil]
+
+  # Lists
+  def llen: (arg key) -> Integer
+  def lmove: (arg source, arg destination, String | Symbol where_source, String | Symbol where_destination) -> String?
+  def blmove: (arg source, arg destination, String | Symbol where_source, String | Symbol where_destination, ?timeout: time) -> String?
+  def lpush: (arg key, arg | Array[arg] value) -> Integer
+  def lpushx: (arg key, arg | Array[arg] value) -> Integer
+  def rpush: (arg key, arg | Array[arg] value) -> Integer
+  def rpushx: (arg key, arg | Array[arg] value) -> Integer
+  def lpop: (arg key, ?nil count) -> String?
+          | (arg key, Integer count) -> Array[String]?
+  def rpop: (arg key, ?nil count) -> String?
+          | (arg key, Integer count) -> Array[String]?
+  def rpoplpush: (arg source, arg destination) -> String?
+
+  # Remove and get the first element in a list, or block until one is
+  # available. Returns `[key, element]`, or nil on timeout.
+  def blpop: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String]?
+  def brpop: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String]?
+  def brpoplpush: (arg source, arg destination, ?timeout: time) -> String?
+  def blmpop: (time timeout, *arg keys, ?modifier: "LEFT" | "RIGHT", ?count: Integer?) -> [String, Array[String]]?
+  def lmpop: (*arg keys, ?modifier: "LEFT" | "RIGHT", ?count: Integer?) -> [String, Array[String]]?
+  def lindex: (arg key, Integer index) -> String?
+  def linsert: (arg key, String | Symbol where, arg pivot, arg value) -> Integer
+  def lrange: (arg key, Integer start, Integer stop) -> Array[String]
+  def lrem: (arg key, Integer count, arg value) -> Integer
+  def lset: (arg key, Integer index, arg value) -> String
+  def ltrim: (arg key, Integer start, Integer stop) -> String
+
+  # Sets
+  def scard: (arg key) -> Integer
+  def sadd: (arg key, *(arg | Array[arg]) members) -> Integer
+  def sadd?: (arg key, *(arg | Array[arg]) members) -> bool
+  def srem: (arg key, *(arg | Array[arg]) members) -> Integer
+  def srem?: (arg key, *(arg | Array[arg]) members) -> bool
+  def spop: (arg key, ?nil count) -> String?
+          | (arg key, Integer count) -> Array[String]
+  def srandmember: (arg key, ?nil count) -> String?
+                 | (arg key, Integer count) -> Array[String]
+  def smove: (arg source, arg destination, arg member) -> bool
+  def sismember: (arg key, arg member) -> bool
+  def smismember: (arg key, *(arg | Array[arg]) members) -> Array[bool]
+  def smembers: (arg key) -> Array[String]
+  def sdiff: (*(arg | Array[arg]) keys) -> Array[String]
+  def sdiffstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+  def sinter: (*(arg | Array[arg]) keys) -> Array[String]
+  def sintercard: (*(arg | Array[arg]) keys, ?limit: Integer?) -> Integer
+  def sinterstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+  def sunion: (*(arg | Array[arg]) keys) -> Array[String]
+  def sunionstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+  def sscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?) -> [String, Array[String]]
+  def sscan_each: (arg key, ?match: String?, ?count: Integer?) { (String member) -> void } -> nil
+                | (arg key, ?match: String?, ?count: Integer?) -> Enumerator[String, nil]
+
+  # Sorted sets
+  def zcard: (arg key) -> Integer
+
+  # Add one or more members to a sorted set, or update the score of existing
+  # ones. One member: whether it was added (with `incr: true`, its new score,
+  # nil when `:nx`/`:xx` prevented the update). An Array of
+  # `[score, member]` pairs (or a flat Array): the number of members added.
+  def zadd: (arg key, score score, arg member, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, ?incr: false?) -> bool
+          | (arg key, score score, arg member, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, incr: true) -> Float?
+          | (arg key, Array[arg | [score, arg]] members, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, ?incr: false?) -> Integer
+          | (arg key, Array[arg | [score, arg]] members, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, incr: true) -> (Float | Integer)?
+  def zincrby: (arg key, score increment, arg member) -> Float
+  def zrem: (arg key, arg member) -> bool
+          | (arg key, Array[arg] members) -> Integer
+
+  # Remove and return the member(s) with the highest score. A count above 1
+  # returns an Array of pairs.
+  def zpopmax: (arg key, ?nil count) -> [String, Float]?
+             | (arg key, Integer count) -> (Array[[String, Float]] | [String, Float] | nil)
+  def zpopmin: (arg key, ?nil count) -> [String, Float]?
+             | (arg key, Integer count) -> (Array[[String, Float]] | [String, Float] | nil)
+  def bzmpop: (time timeout, *arg keys, ?modifier: "MIN" | "MAX", ?count: Integer?) -> [String, Array[[String, Float]]]?
+  def zmpop: (*arg keys, ?modifier: "MIN" | "MAX", ?count: Integer?) -> [String, Array[[String, Float]]]?
+
+  # Returns `[key, member, score]`, or nil on timeout.
+  def bzpopmax: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String, Float]?
+  def bzpopmin: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String, Float]?
+  def zscore: (arg key, arg member) -> Float?
+  def zmscore: (arg key, *(arg | Array[arg]) members) -> Array[Float?]
+  def zrandmember: (arg key, ?nil count) -> String?
+                 | (arg key, Integer count, ?withscores: false, ?with_scores: false) -> Array[String]
+                 | (arg key, Integer count, withscores: true) -> Array[[String, Float]]
+                 | (arg key, Integer count, with_scores: true) -> Array[[String, Float]]
+  def zrange: (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, ?withscores: false, ?with_scores: false) -> Array[String]
+            | (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, withscores: true) -> Array[[String, Float]]
+            | (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, with_scores: true) -> Array[[String, Float]]
+  def zrangestore: (arg dest_key, arg src_key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?) -> Integer
+  def zrevrange: (arg key, Integer start, Integer stop, ?withscores: false, ?with_scores: false) -> Array[String]
+               | (arg key, Integer start, Integer stop, withscores: true) -> Array[[String, Float]]
+               | (arg key, Integer start, Integer stop, with_scores: true) -> Array[[String, Float]]
+
+  # The rank of a member, or nil when it is not in the set. `with_score: true`
+  # (Redis 7.2) also returns its score.
+  def zrank: (arg key, arg member, ?withscore: false, ?with_score: false) -> Integer?
+           | (arg key, arg member, withscore: true) -> [Integer, Float]?
+           | (arg key, arg member, with_score: true) -> [Integer, Float]?
+  def zrevrank: (arg key, arg member, ?withscore: false, ?with_score: false) -> Integer?
+              | (arg key, arg member, withscore: true) -> [Integer, Float]?
+              | (arg key, arg member, with_score: true) -> [Integer, Float]?
+  def zremrangebyrank: (arg key, Integer start, Integer stop) -> Integer
+  def zlexcount: (arg key, String min, String max) -> Integer
+  def zrangebylex: (arg key, String min, String max, ?limit: [Integer, Integer]?) -> Array[String]
+  def zrevrangebylex: (arg key, String max, String min, ?limit: [Integer, Integer]?) -> Array[String]
+  def zrangebyscore: (arg key, score min, score max, ?withscores: false, ?with_scores: false, ?limit: [Integer, Integer]?) -> Array[String]
+                   | (arg key, score min, score max, withscores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+                   | (arg key, score min, score max, with_scores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+  def zrevrangebyscore: (arg key, score max, score min, ?withscores: false, ?with_scores: false, ?limit: [Integer, Integer]?) -> Array[String]
+                      | (arg key, score max, score min, withscores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+                      | (arg key, score max, score min, with_scores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+  def zremrangebyscore: (arg key, score min, score max) -> Integer
+  def zcount: (arg key, score min, score max) -> Integer
+  def zinter: (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, ?with_scores: false) -> Array[String]
+            | (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, with_scores: true) -> Array[[String, Float]]
+  def zintercard: (*(arg | Array[arg]) keys, ?limit: Integer?) -> Integer
+  def zinterstore: (arg destination, Array[arg] keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?) -> Integer
+  def zunion: (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, ?with_scores: false) -> Array[String]
+            | (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, with_scores: true) -> Array[[String, Float]]
+  def zunionstore: (arg destination, Array[arg] keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?) -> Integer
+  def zdiff: (*(arg | Array[arg]) keys, ?with_scores: false) -> Array[String]
+           | (*(arg | Array[arg]) keys, with_scores: true) -> Array[[String, Float]]
+  def zdiffstore: (arg destination, Array[arg] keys) -> Integer
+  def zscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?) -> [String, Array[[String, Float]]]
+  def zscan_each: (arg key, ?match: String?, ?count: Integer?) { ([String, Float] pair) -> void } -> nil
+                | (arg key, ?match: String?, ?count: Integer?) -> Enumerator[[String, Float], nil]
+
+  # HyperLogLog
+  def pfadd: (arg key, arg | Array[arg] member) -> bool
+  # Redis::Distributed passes the keys as one (possibly nested) Array.
+  def pfcount: (*(arg | Array[arg] | Array[Array[arg]]) keys) -> Integer
+  def pfmerge: (arg dest_key, *(arg | Array[arg]) source_key) -> bool
+
+  # Geo
+  def geoadd: (arg key, *(arg | Array[arg]) member, ?nx: boolish, ?xx: boolish, ?ch: boolish) -> Integer
+  def geohash: (arg key, arg | Array[arg] member) -> Array[String?]
+
+  # Coordinates are Strings with RESP2 and Floats with RESP3.
+  def geopos: (arg key, arg | Array[arg] member) -> Array[[String | Float, String | Float]?]
+
+  # Distance as a String with RESP2 and a Float with RESP3.
+  def geodist: (arg key, arg member1, arg member2, ?arg unit) -> (String | Float | nil)
+
+  # Members, or Arrays with the extra fields requested by the WITH* options.
+  def georadius: (*arg args, ?options: (arg | Array[arg])?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish) -> Array[untyped]
+  def georadiusbymember: (*arg args, ?options: (arg | Array[arg])?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish) -> Array[untyped]
+  def geosearch: (arg key, ?frommember: arg?, ?fromlonlat: [Numeric, Numeric]?, ?byradius: [Numeric, arg]?, ?bybox: [Numeric, Numeric, arg]?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish, ?withcoord: boolish, ?withdist: boolish, ?withhash: boolish) -> Array[untyped]
+  def geosearchstore: (arg destination, arg source, ?frommember: arg?, ?fromlonlat: [Numeric, Numeric]?, ?byradius: [Numeric, arg]?, ?bybox: [Numeric, Numeric, arg]?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish, ?storedist: boolish) -> Integer
+
+  # Streams
+  def xinfo: (:stream | "stream", arg key) -> Hash[String, untyped]
+           | (:groups | "groups", arg key) -> Array[Hash[String, untyped]]
+           | (:consumers | "consumers", arg key, arg group) -> Array[Hash[String, untyped]]
+           | (String | Symbol subcommand, arg key, ?arg? group) -> untyped
+
+  # Add a new entry to a stream; returns its id (nil when `nomkstream: true`
+  # and the stream does not exist).
+  def xadd: (arg key, Hash[arg, arg] | Array[arg] entry, ?approximate: boolish, ?maxlen: Integer?, ?minid: String?, ?limit: Integer?, ?nomkstream: false?, ?id: String, ?policy: (String | Symbol)?, ?idmp: [arg, arg]?, ?idmpauto: arg?) -> String
+          | (arg key, Hash[arg, arg] | Array[arg] entry, ?approximate: boolish, ?maxlen: Integer?, ?minid: String?, ?limit: Integer?, nomkstream: true, ?id: String, ?policy: (String | Symbol)?, ?idmp: [arg, arg]?, ?idmpauto: arg?) -> String?
+  def xtrim: (arg key, Integer | String len_or_id, ?strategy: String | Symbol, ?approximate: boolish, ?limit: Integer?, ?policy: (String | Symbol)?) -> Integer
+  def xdel: (arg key, *(arg | Array[arg]) ids) -> Integer
+  def xrange: (arg key, ?String start, ?String range_end, ?count: Integer?) -> Array[[String, Hash[String, String]]]
+  def xrevrange: (arg key, ?String range_end, ?String start, ?count: Integer?) -> Array[[String, Hash[String, String]]]
+  def xlen: (arg key) -> Integer
+  def xread: (arg | Array[arg] keys, arg | Array[arg] ids, ?count: Integer?, ?max_count: Integer?, ?max_size: Integer?, ?block: Numeric?) -> Hash[String, Array[[String, Hash[String, String]]]]
+
+  # `"OK"` for `create`/`setid`, the affected count for `destroy`,
+  # `createconsumer` and `delconsumer`.
+  def xgroup: (String | Symbol subcommand, arg key, arg group, ?arg? id_or_consumer, ?mkstream: boolish, ?entriesread: Integer?) -> (String | Integer)
+  def xsetid: (arg key, String id, ?entriesadded: Integer?, ?maxdeletedid: String?) -> String
+
+  # Entries read for a consumer group. Entries deleted while pending have nil
+  # fields; with `:claim` (Redis 8.4) claimed entries also carry their idle
+  # time and delivery count.
+  def xreadgroup: (arg group, arg consumer, arg | Array[arg] keys, arg | Array[arg] ids, ?count: Integer?, ?max_count: Integer?, ?max_size: Integer?, ?block: Numeric?, ?claim: nil, ?noack: boolish) -> Hash[String, Array[[String, Hash[String, String]?]]]
+                | (arg group, arg consumer, arg | Array[arg] keys, arg | Array[arg] ids, ?count: Integer?, ?max_count: Integer?, ?max_size: Integer?, ?block: Numeric?, claim: Integer, ?noack: boolish) -> Hash[String, Array[Array[untyped]]]
+  def xack: (arg key, arg group, *(arg | Array[arg]) ids) -> Integer
+  def xclaim: (arg key, arg group, arg consumer, Integer min_idle_time, *(arg | Array[arg]) ids, ?idle: (Integer | String)?, ?time: (Integer | String)?, ?retrycount: Integer?, ?force: boolish, ?justid: false?) -> Array[[String, Hash[String, String]?]]
+            | (arg key, arg group, arg consumer, Integer min_idle_time, *(arg | Array[arg]) ids, ?idle: (Integer | String)?, ?time: (Integer | String)?, ?retrycount: Integer?, ?force: boolish, justid: true) -> Array[String]
+
+  # A Hash with "next", "entries" and "deleted".
+  def xautoclaim: (arg key, arg group, arg consumer, Integer min_idle_time, String start, ?count: Integer?, ?justid: boolish) -> Hash[String, untyped]
+  def xpending: (arg key, arg group, ?idle: Integer?) -> Hash[String, untyped]
+              | (arg key, arg group, String start, String end, Integer count, ?arg consumer, ?idle: Integer?) -> Array[Hash[String, untyped]]
+
+  # Pub/Sub
+  def publish: (arg channel, arg message) -> Integer
+  def subscribed?: () -> bool
+
+  # Listen for messages published to the given channels. Without a block,
+  # adds channels to the running subscription.
+  def subscribe: (*arg channels) ?{ (Subscription on) -> void } -> nil
+  def subscribe_with_timeout: (Numeric timeout, *arg channels) { (Subscription on) -> void } -> nil
+  def unsubscribe: (*arg channels) -> nil
+  def psubscribe: (*arg channels) ?{ (Subscription on) -> void } -> nil
+  def psubscribe_with_timeout: (Numeric timeout, *arg channels) { (Subscription on) -> void } -> nil
+  def punsubscribe: (*arg channels) -> nil
+  def ssubscribe: (*arg channels) ?{ (Subscription on) -> void } -> nil
+  def ssubscribe_with_timeout: (Numeric timeout, *arg channels) { (Subscription on) -> void } -> nil
+  def sunsubscribe: (*arg channels) -> nil
+  def pubsub: (String | Symbol subcommand, *arg args) -> untyped
+  def spublish: (arg channel, arg message) -> Integer
+
+  # Scripting
+
+  # Control remote script registry.
+  def script: (:exists | "exists", Array[String] shas) -> Array[bool]
+            | (:exists | "exists", String sha) -> bool
+            | (:load | "load", String script) -> String
+            | (String | Symbol subcommand, *untyped args) -> untyped
+
+  # Evaluate Lua script. The result depends on the script.
+  def eval: (String script, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+
+  # Evaluate Lua script by its SHA. The result depends on the script.
+  def evalsha: (String sha, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+  def function: (String | Symbol subcommand, *arg args, ?replace: boolish, ?libraryname: String?, ?withcode: boolish, ?policy: (String | Symbol)?) -> untyped
+  def fcall: (String function, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+  def fcall_ro: (String function, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+
+  # Server
+  def bgrewriteaof: () -> String
+  def bgsave: () -> String
+  def config: (:get, *arg args) -> Hash[String, String]
+            | (String | Symbol action, *arg args) -> untyped
+  def client: (:list | "list", *arg args) -> Array[Hash[String, String]]
+            | (String | Symbol subcommand, *arg args) -> untyped
+  def dbsize: () -> Integer
+  def flushall: (?{ ?async: boolish }? options) -> String
+  def flushdb: (?{ ?async: boolish }? options) -> String
+  def info: (:commandstats | "commandstats") -> Hash[String, Hash[String, String]]
+          | (*(String | Symbol | Array[String | Symbol] | nil) sections) -> Hash[String, String]
+  def lastsave: () -> Integer
+  def monitor: () { (String line) -> void } -> void
+  def save: () -> String
+
+  # Synchronously save the dataset to disk and shut down the server. Returns
+  # nil when the server shut down, `"OK"` when `abort: true` cancelled a
+  # pending shutdown.
+  def shutdown: (?save: bool?, ?now: boolish, ?force: boolish, ?abort: boolish) -> String?
+  def slaveof: (arg host, arg port) -> String
+  def slowlog: (String | Symbol subcommand, ?Integer? length) -> untyped
+  def time: () -> [Integer, Integer]
+  def debug: (*arg args) -> untyped
+
+  # Connection
+  def auth: (*String args) -> String
+
+  # Ping the server.
+  def ping: (?String? message) -> String
+  def echo: (arg value) -> String
+  def select: (Integer | String db) -> String
+
+  # Close the connection. Returns nil when the connection was already lost.
+  def quit: () -> String?
+
+  # Transactions
+  def watch: (*(arg | Array[arg]) keys) -> String
+           | [T] (*(arg | Array[arg]) keys) { (self) -> T } -> T
+  def unwatch: () -> String
+
+  # Execute all commands issued after MULTI (sent with #call). Returns nil
+  # when a watched key changed.
+  def exec: () -> Array[untyped]?
+  def discard: () -> String
+
+  # Cluster
+  def cluster: (String | Symbol subcommand, *arg args) -> untyped
+
+  # Sends a command to Redis and returns its reply.
+  def call: (*(arg | Array[arg]) command) -> untyped
+          | [T] (*(arg | Array[arg]) command) { (untyped reply) -> T } -> T
+
+  # Interact with the sentinel command (masters, master, slaves, failover).
+  def sentinel: (String | Symbol subcommand, *arg args) -> untyped
+end
+
+class Redis
+  # Yielded by Redis#pipelined. Its command methods queue the command and
+  # return a Future for the reply.
+  class PipelinedConnection
+    include Commands
+
+    attr_accessor db: Integer?
+
+    def pipelined: [T] () { (self) -> T } -> T
+
+    # Queue a MULTI/EXEC transaction in the pipeline. The Future's value is
+    # the transaction's replies, or nil when a watched key was changed.
+    def multi: () { (MultiConnection transaction) -> void } -> Future[Array[untyped]?]
+
+    def set: (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?keepttl: boolish, ?get: false?) -> Future[String]
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, nx: true, ?keepttl: boolish, ?get: false?) -> Future[bool]
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, xx: true, ?keepttl: boolish, ?get: false?) -> Future[bool]
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?nx: boolish, ?xx: boolish, ?ifeq: _ToS?, ?ifne: _ToS?, ?ifdeq: _ToS?, ?ifdne: _ToS?, ?keepttl: boolish, ?get: false?) -> Future[String | bool]
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?nx: boolish, ?xx: boolish, ?ifeq: _ToS?, ?ifne: _ToS?, ?ifdeq: _ToS?, ?ifdne: _ToS?, ?keepttl: boolish, get: true) -> Future[String?]
+
+    def setex: (arg key, Integer ttl, _ToS value) -> Future[String]
+
+    def psetex: (arg key, Integer ttl, _ToS value) -> Future[String]
+
+    def setnx: (arg key, _ToS value) -> Future[bool]
+
+    def get: (arg key) -> Future[String?]
+
+    def del: (*(arg | Array[arg | Array[arg]]) keys) -> (Future[Integer] | Integer)
+
+    def unlink: (*(arg | Array[arg | Array[arg]]) keys) -> (Future[Integer] | Integer)
+
+    def mset: (*(arg | Array[arg]) args) -> Future[String]
+
+    def mapped_mset: (Hash[arg, arg] hash) -> Future[String]
+
+    def msetnx: (*(arg | Array[arg]) args) -> Future[bool]
+
+    def mapped_msetnx: (Hash[arg, arg] hash) -> Future[bool]
+
+    def mget: (*(arg | Array[arg]) keys) -> Future[Array[String?]]
+            | [T] (*(arg | Array[arg]) keys) { (Array[String?] reply) -> T } -> Future[T]
+
+    def mapped_mget: [K < arg] (*K keys) -> Future[Hash[K, String?]]
+
+    def setrange: (arg key, Integer offset, _ToS value) -> Future[Integer]
+
+    def getrange: (arg key, Integer start, Integer stop) -> Future[String]
+
+    def append: (arg key, arg value) -> Future[Integer]
+
+    def getset: (arg key, _ToS value) -> Future[String?]
+
+    def getdel: (arg key) -> Future[String?]
+
+    def getex: (arg key, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?persist: boolish) -> Future[String?]
+
+    def strlen: (arg key) -> Future[Integer]
+
+    def lcs: (arg key1, arg key2, idx: true, ?len: boolish, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Future[Hash[String, untyped]]
+           | (arg key1, arg key2, len: true, ?idx: false?, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Future[Integer]
+           | (arg key1, arg key2, ?len: false?, ?idx: false?, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Future[String]
+
+    def decr: (arg key) -> Future[Integer]
+
+    def decrby: (arg key, Integer decrement) -> Future[Integer]
+
+    def incr: (arg key) -> Future[Integer]
+
+    def incrby: (arg key, Integer increment) -> Future[Integer]
+
+    def incrbyfloat: (arg key, Numeric | String increment) -> Future[Float]
+
+    def setbit: (arg key, Integer offset, Integer value) -> Future[Integer]
+
+    def getbit: (arg key, Integer offset) -> Future[Integer]
+
+    def bitcount: (arg key, ?Integer start, ?Integer stop, ?scale: (String | Symbol)?) -> Future[Integer]
+
+    def bitop: (arg operation, arg destkey, *(arg | Array[arg]) keys) -> Future[Integer]
+
+    def bitpos: (arg key, Integer bit, ?Integer? start, ?Integer? stop, ?scale: (String | Symbol)?) -> Future[Integer]
+
+    def scan: (Integer | String cursor, ?match: String?, ?count: Integer?, ?type: (String | Symbol)?) -> Future[[String, Array[String]]]
+
+    def persist: (arg key) -> Future[bool]
+
+    def expire: (arg key, Integer seconds, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> Future[bool]
+
+    def expireat: (arg key, Integer unix_time, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> Future[bool]
+
+    def expiretime: (arg key) -> Future[Integer]
+
+    def ttl: (arg key) -> Future[Integer]
+
+    def pexpire: (arg key, Integer milliseconds, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> Future[bool]
+
+    def pexpireat: (arg key, Integer ms_unix_time, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> Future[bool]
+
+    def pexpiretime: (arg key) -> Future[Integer]
+
+    def pttl: (arg key) -> Future[Integer]
+
+    def dump: (arg key) -> Future[String?]
+
+    def restore: (arg key, Integer | String ttl, String serialized_value, ?replace: boolish) -> Future[String]
+
+    def migrate: (arg | Array[arg] key, Hash[Symbol, untyped] options) -> Future[String]
+
+    def exists: (*(arg | Array[arg]) keys) -> Future[Integer]
+
+    def exists?: (*(arg | Array[arg]) keys) -> Future[bool]
+
+    def keys: (?arg pattern) -> Future[Array[String]]
+
+    def move: (arg key, Integer db) -> Future[bool]
+
+    def copy: (arg source, arg destination, ?db: Integer?, ?replace: boolish) -> Future[bool]
+
+    def object: (*arg args) -> Future[untyped]
+
+    def randomkey: () -> Future[String?]
+
+    def rename: (arg old_name, arg new_name) -> Future[String]
+
+    def renamenx: (arg old_name, arg new_name) -> Future[bool]
+
+    def sort: (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?, store: arg) -> Future[Integer]
+            | (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?, ?store: nil) -> Future[Array[String?] | Array[Array[String?]]]
+
+    def sort_ro: (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?) -> Future[Array[String?] | Array[Array[String?]]]
+
+    def type: (arg key) -> Future[String]
+
+    def hdel: (arg key, *arg fields) -> Future[Integer]
+            | (arg key, Array[arg]) -> Future[Integer]
+
+    def hexists: (arg key, arg field) -> Future[bool]
+
+    def hget: (arg key, arg field) -> Future[String?]
+
+    def hgetall: (arg key) -> Future[Hash[String, String?]]
+
+    def hincrby: (arg key, arg field, _ToI | _ToInt increment) -> Future[Integer]
+
+    def hincrbyfloat: (arg key, arg field, _ToF increment) -> Future[Float]
+
+    def hkeys: (arg key) -> Future[Array[String]]
+
+    def hlen: (arg key) -> Future[Integer]
+
+    def hmget: (arg key, arg field1) -> Future[[String?]]
+             | (arg key, [arg]) -> Future[[String?]]
+             | (arg key, arg field1, arg field2) -> Future[[String?, String?]]
+             | (arg key, [arg, arg]) -> Future[[String?, String?]]
+             | (arg key, arg field1, arg field2, arg field3) -> Future[[String?, String?, String?]]
+             | (arg key, [arg, arg, arg]) -> Future[[String?, String?, String?]]
+             | (arg key, arg field1, arg field2, arg field3, arg field4) -> Future[[String?, String?, String?, String?]]
+             | (arg key, [arg, arg, arg, arg]) -> Future[[String?, String?, String?, String?]]
+             | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5) -> Future[[String?, String?, String?, String?, String?]]
+             | (arg key, [arg, arg, arg, arg, arg]) -> Future[[String?, String?, String?, String?, String?]]
+             | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5, arg field6) -> Future[[String?, String?, String?, String?, String?, String?]]
+             | (arg key, [arg, arg, arg, arg, arg, arg]) -> Future[[String?, String?, String?, String?, String?, String?]]
+             | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5, arg field6, arg field7) -> Future[[String?, String?, String?, String?, String?, String?, String?]]
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg]) -> Future[[String?, String?, String?, String?, String?, String?, String?]]
+             | (arg key, *arg) -> Future[Array[String?]]
+             | (arg key, Array[arg]) -> Future[Array[String?]]
+             | [T] (arg key, *(arg | Array[arg]) fields) { (Array[String?] reply) -> T } -> Future[T]
+
+    def hmset: (arg key, arg field1, arg value1) -> Future["OK"]
+             | (arg key, [arg, arg]) -> Future["OK"]
+             | (arg key, arg field1, arg value1, arg field2, arg value2) -> Future["OK"]
+             | (arg key, [arg, arg, arg, arg]) -> Future["OK"]
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3) -> Future["OK"]
+             | (arg key, [arg, arg, arg, arg, arg, arg]) -> Future["OK"]
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4) -> Future["OK"]
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg]) -> Future["OK"]
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5) -> Future["OK"]
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg, arg, arg]) -> Future["OK"]
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6) -> Future["OK"]
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg, arg, arg, arg, arg]) -> Future["OK"]
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6, *arg) -> Future["OK"]
+             | (arg key, Array[arg]) -> Future["OK"]
+             | (arg key, Hash[arg, arg]) -> Future["OK"]
+
+    def hrandfield: (arg key, ?nil count) -> Future[String?]
+                  | (arg key, Integer count) -> Future[Array[String]]
+                  | (arg key, Integer count, with_values: false) -> Future[Array[String]]
+                  | (arg key, Integer count, with_values: true) -> Future[Array[[String, String]]]
+                  | (arg key, Integer count, withvalues: false) -> Future[Array[String]]
+                  | (arg key, Integer count, withvalues: true) -> Future[Array[[String, String]]]
+
+    def hset: (arg key, arg field1, arg value1) -> Future[Integer]
+            | (arg key, arg field1, arg value1, arg field2, arg value2) -> Future[Integer]
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3) -> Future[Integer]
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4) -> Future[Integer]
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5) -> Future[Integer]
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6) -> Future[Integer]
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6, *arg) -> Future[Integer]
+            | (arg key, Hash[arg, arg]) -> (Future[Integer] | Integer)
+
+    def hsetnx: (arg key, arg field, arg value) -> Future[bool]
+
+    def hvals: (arg key) -> Future[Array[String]]
+
+    def mapped_hmget: [K < arg] (arg key, *K fields) -> Future[Hash[K, String?]]
+                    | [K < arg] (arg key, Array[K] fields) -> Future[Hash[K, String?]]
+
+    def mapped_hmset: (arg key, Hash[arg, arg]) -> Future["OK"]
+
+    def hscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?, ?novalues: false) -> Future[[String, Array[[String, String]]]]
+             | (arg key, Integer | String cursor, ?match: String?, ?count: Integer?, novalues: true) -> Future[[String, Array[String]]]
+
+    def llen: (arg key) -> Future[Integer]
+
+    def lmove: (arg source, arg destination, String | Symbol where_source, String | Symbol where_destination) -> Future[String?]
+
+    def blmove: (arg source, arg destination, String | Symbol where_source, String | Symbol where_destination, ?timeout: time) -> Future[String?]
+
+    def lpush: (arg key, arg | Array[arg] value) -> Future[Integer]
+
+    def lpushx: (arg key, arg | Array[arg] value) -> Future[Integer]
+
+    def rpush: (arg key, arg | Array[arg] value) -> Future[Integer]
+
+    def rpushx: (arg key, arg | Array[arg] value) -> Future[Integer]
+
+    def lpop: (arg key, ?nil count) -> Future[String?]
+            | (arg key, Integer count) -> Future[Array[String]?]
+
+    def rpop: (arg key, ?nil count) -> Future[String?]
+            | (arg key, Integer count) -> Future[Array[String]?]
+
+    def rpoplpush: (arg source, arg destination) -> Future[String?]
+
+    def blpop: (*(arg | Array[arg]) keys, ?timeout: time) -> Future[[String, String]?]
+
+    def brpop: (*(arg | Array[arg]) keys, ?timeout: time) -> Future[[String, String]?]
+
+    def brpoplpush: (arg source, arg destination, ?timeout: time) -> Future[String?]
+
+    def blmpop: (time timeout, *arg keys, ?modifier: "LEFT" | "RIGHT", ?count: Integer?) -> Future[[String, Array[String]]?]
+
+    def lmpop: (*arg keys, ?modifier: "LEFT" | "RIGHT", ?count: Integer?) -> Future[[String, Array[String]]?]
+
+    def lindex: (arg key, Integer index) -> Future[String?]
+
+    def linsert: (arg key, String | Symbol where, arg pivot, arg value) -> Future[Integer]
+
+    def lrange: (arg key, Integer start, Integer stop) -> Future[Array[String]]
+
+    def lrem: (arg key, Integer count, arg value) -> Future[Integer]
+
+    def lset: (arg key, Integer index, arg value) -> Future[String]
+
+    def ltrim: (arg key, Integer start, Integer stop) -> Future[String]
+
+    def scard: (arg key) -> Future[Integer]
+
+    def sadd: (arg key, *(arg | Array[arg]) members) -> Future[Integer]
+
+    def sadd?: (arg key, *(arg | Array[arg]) members) -> Future[bool]
+
+    def srem: (arg key, *(arg | Array[arg]) members) -> Future[Integer]
+
+    def srem?: (arg key, *(arg | Array[arg]) members) -> Future[bool]
+
+    def spop: (arg key, ?nil count) -> Future[String?]
+            | (arg key, Integer count) -> Future[Array[String]]
+
+    def srandmember: (arg key, ?nil count) -> Future[String?]
+                   | (arg key, Integer count) -> Future[Array[String]]
+
+    def smove: (arg source, arg destination, arg member) -> Future[bool]
+
+    def sismember: (arg key, arg member) -> Future[bool]
+
+    def smismember: (arg key, *(arg | Array[arg]) members) -> Future[Array[bool]]
+
+    def smembers: (arg key) -> Future[Array[String]]
+
+    def sdiff: (*(arg | Array[arg]) keys) -> Future[Array[String]]
+
+    def sdiffstore: (arg destination, *(arg | Array[arg]) keys) -> Future[Integer]
+
+    def sinter: (*(arg | Array[arg]) keys) -> Future[Array[String]]
+
+    def sintercard: (*(arg | Array[arg]) keys, ?limit: Integer?) -> Future[Integer]
+
+    def sinterstore: (arg destination, *(arg | Array[arg]) keys) -> Future[Integer]
+
+    def sunion: (*(arg | Array[arg]) keys) -> Future[Array[String]]
+
+    def sunionstore: (arg destination, *(arg | Array[arg]) keys) -> Future[Integer]
+
+    def sscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?) -> Future[[String, Array[String]]]
+
+    def zcard: (arg key) -> Future[Integer]
+
+    def zadd: (arg key, score score, arg member, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, ?incr: false?) -> Future[bool]
+            | (arg key, score score, arg member, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, incr: true) -> Future[Float?]
+            | (arg key, Array[arg | [score, arg]] members, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, ?incr: false?) -> (Future[Integer] | Integer)
+            | (arg key, Array[arg | [score, arg]] members, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, incr: true) -> (Future[Float?] | Integer)
+
+    def zincrby: (arg key, score increment, arg member) -> Future[Float]
+
+    def zrem: (arg key, arg member) -> Future[bool]
+            | (arg key, Array[arg] members) -> (Future[Integer] | Integer)
+
+    def zpopmax: (arg key, ?nil count) -> Future[[String, Float]?]
+               | (arg key, Integer count) -> Future[Array[[String, Float]] | [String, Float] | nil]
+
+    def zpopmin: (arg key, ?nil count) -> Future[[String, Float]?]
+               | (arg key, Integer count) -> Future[Array[[String, Float]] | [String, Float] | nil]
+
+    def bzmpop: (time timeout, *arg keys, ?modifier: "MIN" | "MAX", ?count: Integer?) -> Future[[String, Array[[String, Float]]]?]
+
+    def zmpop: (*arg keys, ?modifier: "MIN" | "MAX", ?count: Integer?) -> Future[[String, Array[[String, Float]]]?]
+
+    def bzpopmax: (*(arg | Array[arg]) keys, ?timeout: time) -> Future[[String, String, Float]?]
+
+    def bzpopmin: (*(arg | Array[arg]) keys, ?timeout: time) -> Future[[String, String, Float]?]
+
+    def zscore: (arg key, arg member) -> Future[Float?]
+
+    def zmscore: (arg key, *(arg | Array[arg]) members) -> Future[Array[Float?]]
+
+    def zrandmember: (arg key, ?nil count) -> Future[String?]
+                   | (arg key, Integer count, ?withscores: false, ?with_scores: false) -> Future[Array[String]]
+                   | (arg key, Integer count, withscores: true) -> Future[Array[[String, Float]]]
+                   | (arg key, Integer count, with_scores: true) -> Future[Array[[String, Float]]]
+
+    def zrange: (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, ?withscores: false, ?with_scores: false) -> Future[Array[String]]
+              | (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, withscores: true) -> Future[Array[[String, Float]]]
+              | (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, with_scores: true) -> Future[Array[[String, Float]]]
+
+    def zrangestore: (arg dest_key, arg src_key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?) -> Future[Integer]
+
+    def zrevrange: (arg key, Integer start, Integer stop, ?withscores: false, ?with_scores: false) -> Future[Array[String]]
+                 | (arg key, Integer start, Integer stop, withscores: true) -> Future[Array[[String, Float]]]
+                 | (arg key, Integer start, Integer stop, with_scores: true) -> Future[Array[[String, Float]]]
+
+    def zrank: (arg key, arg member, ?withscore: false, ?with_score: false) -> Future[Integer?]
+             | (arg key, arg member, withscore: true) -> Future[[Integer, Float]?]
+             | (arg key, arg member, with_score: true) -> Future[[Integer, Float]?]
+
+    def zrevrank: (arg key, arg member, ?withscore: false, ?with_score: false) -> Future[Integer?]
+                | (arg key, arg member, withscore: true) -> Future[[Integer, Float]?]
+                | (arg key, arg member, with_score: true) -> Future[[Integer, Float]?]
+
+    def zremrangebyrank: (arg key, Integer start, Integer stop) -> Future[Integer]
+
+    def zlexcount: (arg key, String min, String max) -> Future[Integer]
+
+    def zrangebylex: (arg key, String min, String max, ?limit: [Integer, Integer]?) -> Future[Array[String]]
+
+    def zrevrangebylex: (arg key, String max, String min, ?limit: [Integer, Integer]?) -> Future[Array[String]]
+
+    def zrangebyscore: (arg key, score min, score max, ?withscores: false, ?with_scores: false, ?limit: [Integer, Integer]?) -> Future[Array[String]]
+                     | (arg key, score min, score max, withscores: true, ?limit: [Integer, Integer]?) -> Future[Array[[String, Float]]]
+                     | (arg key, score min, score max, with_scores: true, ?limit: [Integer, Integer]?) -> Future[Array[[String, Float]]]
+
+    def zrevrangebyscore: (arg key, score max, score min, ?withscores: false, ?with_scores: false, ?limit: [Integer, Integer]?) -> Future[Array[String]]
+                        | (arg key, score max, score min, withscores: true, ?limit: [Integer, Integer]?) -> Future[Array[[String, Float]]]
+                        | (arg key, score max, score min, with_scores: true, ?limit: [Integer, Integer]?) -> Future[Array[[String, Float]]]
+
+    def zremrangebyscore: (arg key, score min, score max) -> Future[Integer]
+
+    def zcount: (arg key, score min, score max) -> Future[Integer]
+
+    def zinter: (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, ?with_scores: false) -> Future[Array[String]]
+              | (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, with_scores: true) -> Future[Array[[String, Float]]]
+
+    def zintercard: (*(arg | Array[arg]) keys, ?limit: Integer?) -> Future[Integer]
+
+    def zinterstore: (arg destination, Array[arg] keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?) -> Future[Integer]
+
+    def zunion: (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, ?with_scores: false) -> Future[Array[String]]
+              | (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, with_scores: true) -> Future[Array[[String, Float]]]
+
+    def zunionstore: (arg destination, Array[arg] keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?) -> Future[Integer]
+
+    def zdiff: (*(arg | Array[arg]) keys, ?with_scores: false) -> Future[Array[String]]
+             | (*(arg | Array[arg]) keys, with_scores: true) -> Future[Array[[String, Float]]]
+
+    def zdiffstore: (arg destination, Array[arg] keys) -> Future[Integer]
+
+    def zscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?) -> Future[[String, Array[[String, Float]]]]
+
+    def pfadd: (arg key, arg | Array[arg] member) -> Future[bool]
+
+    def pfcount: (*(arg | Array[arg] | Array[Array[arg]]) keys) -> Future[Integer]
+
+    def pfmerge: (arg dest_key, *(arg | Array[arg]) source_key) -> Future[bool]
+
+    def geoadd: (arg key, *(arg | Array[arg]) member, ?nx: boolish, ?xx: boolish, ?ch: boolish) -> Future[Integer]
+
+    def geohash: (arg key, arg | Array[arg] member) -> Future[Array[String?]]
+
+    def geopos: (arg key, arg | Array[arg] member) -> Future[Array[[String | Float, String | Float]?]]
+
+    def geodist: (arg key, arg member1, arg member2, ?arg unit) -> Future[String | Float | nil]
+
+    def georadius: (*arg args, ?options: (arg | Array[arg])?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish) -> Future[Array[untyped]]
+
+    def georadiusbymember: (*arg args, ?options: (arg | Array[arg])?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish) -> Future[Array[untyped]]
+
+    def geosearch: (arg key, ?frommember: arg?, ?fromlonlat: [Numeric, Numeric]?, ?byradius: [Numeric, arg]?, ?bybox: [Numeric, Numeric, arg]?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish, ?withcoord: boolish, ?withdist: boolish, ?withhash: boolish) -> Future[Array[untyped]]
+
+    def geosearchstore: (arg destination, arg source, ?frommember: arg?, ?fromlonlat: [Numeric, Numeric]?, ?byradius: [Numeric, arg]?, ?bybox: [Numeric, Numeric, arg]?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish, ?storedist: boolish) -> Future[Integer]
+
+    def xinfo: (:stream | "stream", arg key) -> Future[Hash[String, untyped]]
+             | (:groups | "groups", arg key) -> Future[Array[Hash[String, untyped]]]
+             | (:consumers | "consumers", arg key, arg group) -> Future[Array[Hash[String, untyped]]]
+             | (String | Symbol subcommand, arg key, ?arg? group) -> Future[untyped]
+
+    def xadd: (arg key, Hash[arg, arg] | Array[arg] entry, ?approximate: boolish, ?maxlen: Integer?, ?minid: String?, ?limit: Integer?, ?nomkstream: false?, ?id: String, ?policy: (String | Symbol)?, ?idmp: [arg, arg]?, ?idmpauto: arg?) -> Future[String]
+            | (arg key, Hash[arg, arg] | Array[arg] entry, ?approximate: boolish, ?maxlen: Integer?, ?minid: String?, ?limit: Integer?, nomkstream: true, ?id: String, ?policy: (String | Symbol)?, ?idmp: [arg, arg]?, ?idmpauto: arg?) -> Future[String?]
+
+    def xtrim: (arg key, Integer | String len_or_id, ?strategy: String | Symbol, ?approximate: boolish, ?limit: Integer?, ?policy: (String | Symbol)?) -> Future[Integer]
+
+    def xdel: (arg key, *(arg | Array[arg]) ids) -> Future[Integer]
+
+    def xrange: (arg key, ?String start, ?String range_end, ?count: Integer?) -> Future[Array[[String, Hash[String, String]]]]
+
+    def xrevrange: (arg key, ?String range_end, ?String start, ?count: Integer?) -> Future[Array[[String, Hash[String, String]]]]
+
+    def xlen: (arg key) -> Future[Integer]
+
+    def xread: (arg | Array[arg] keys, arg | Array[arg] ids, ?count: Integer?, ?max_count: Integer?, ?max_size: Integer?, ?block: Numeric?) -> Future[Hash[String, Array[[String, Hash[String, String]]]]]
+
+    def xgroup: (String | Symbol subcommand, arg key, arg group, ?arg? id_or_consumer, ?mkstream: boolish, ?entriesread: Integer?) -> Future[String | Integer]
+
+    def xsetid: (arg key, String id, ?entriesadded: Integer?, ?maxdeletedid: String?) -> Future[String]
+
+    def xreadgroup: (arg group, arg consumer, arg | Array[arg] keys, arg | Array[arg] ids, ?count: Integer?, ?max_count: Integer?, ?max_size: Integer?, ?block: Numeric?, ?claim: nil, ?noack: boolish) -> Future[Hash[String, Array[[String, Hash[String, String]?]]]]
+                  | (arg group, arg consumer, arg | Array[arg] keys, arg | Array[arg] ids, ?count: Integer?, ?max_count: Integer?, ?max_size: Integer?, ?block: Numeric?, claim: Integer, ?noack: boolish) -> Future[Hash[String, Array[Array[untyped]]]]
+
+    def xack: (arg key, arg group, *(arg | Array[arg]) ids) -> Future[Integer]
+
+    def xclaim: (arg key, arg group, arg consumer, Integer min_idle_time, *(arg | Array[arg]) ids, ?idle: (Integer | String)?, ?time: (Integer | String)?, ?retrycount: Integer?, ?force: boolish, ?justid: false?) -> Future[Array[[String, Hash[String, String]?]]]
+              | (arg key, arg group, arg consumer, Integer min_idle_time, *(arg | Array[arg]) ids, ?idle: (Integer | String)?, ?time: (Integer | String)?, ?retrycount: Integer?, ?force: boolish, justid: true) -> Future[Array[String]]
+
+    def xautoclaim: (arg key, arg group, arg consumer, Integer min_idle_time, String start, ?count: Integer?, ?justid: boolish) -> Future[Hash[String, untyped]]
+
+    def xpending: (arg key, arg group, ?idle: Integer?) -> Future[Hash[String, untyped]]
+                | (arg key, arg group, String start, String end, Integer count, ?arg consumer, ?idle: Integer?) -> Future[Array[Hash[String, untyped]]]
+
+    def publish: (arg channel, arg message) -> Future[Integer]
+
+    def pubsub: (String | Symbol subcommand, *arg args) -> Future[untyped]
+
+    def spublish: (arg channel, arg message) -> Future[Integer]
+
+    def script: (:exists | "exists", Array[String] shas) -> Future[Array[bool]]
+              | (:exists | "exists", String sha) -> Future[bool]
+              | (:load | "load", String script) -> Future[String]
+              | (String | Symbol subcommand, *untyped args) -> Future[untyped]
+
+    def eval: (String script, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> Future[untyped]
+
+    def evalsha: (String sha, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> Future[untyped]
+
+    def function: (String | Symbol subcommand, *arg args, ?replace: boolish, ?libraryname: String?, ?withcode: boolish, ?policy: (String | Symbol)?) -> Future[untyped]
+
+    def fcall: (String function, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> Future[untyped]
+
+    def fcall_ro: (String function, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> Future[untyped]
+
+    def bgrewriteaof: () -> Future[String]
+
+    def bgsave: () -> Future[String]
+
+    def config: (:get, *arg args) -> Future[Hash[String, String]]
+              | (String | Symbol action, *arg args) -> Future[untyped]
+
+    def client: (:list | "list", *arg args) -> Future[Array[Hash[String, String]]]
+              | (String | Symbol subcommand, *arg args) -> Future[untyped]
+
+    def dbsize: () -> Future[Integer]
+
+    def flushall: (?{ ?async: boolish }? options) -> Future[String]
+
+    def flushdb: (?{ ?async: boolish }? options) -> Future[String]
+
+    def info: (:commandstats | "commandstats") -> Future[Hash[String, Hash[String, String]]]
+            | (*(String | Symbol | Array[String | Symbol] | nil) sections) -> Future[Hash[String, String]]
+
+    def lastsave: () -> Future[Integer]
+
+    def save: () -> Future[String]
+
+    def slaveof: (arg host, arg port) -> Future[String]
+
+    def slowlog: (String | Symbol subcommand, ?Integer? length) -> Future[untyped]
+
+    def time: () -> Future[[Integer, Integer]]
+
+    def debug: (*arg args) -> Future[untyped]
+
+    def auth: (*String args) -> Future[String]
+
+    def ping: (?String? message) -> Future[String]
+
+    def echo: (arg value) -> Future[String]
+
+    def select: (Integer | String db) -> Future[String]
+
+    def unwatch: () -> Future[String]
+
+    def exec: () -> Future[Array[untyped]?]
+
+    def discard: () -> Future[String]
+
+    def cluster: (String | Symbol subcommand, *arg args) -> Future[untyped]
+
+    def call: (*(arg | Array[arg]) command) -> Future[untyped]
+            | [T] (*(arg | Array[arg]) command) { (untyped reply) -> T } -> Future[T]
+
+    def sentinel: (String | Symbol subcommand, *arg args) -> Future[untyped]
+  end
+
+  # Yielded by Redis#multi.
+  class MultiConnection < PipelinedConnection
+    # Transactions cannot be nested: always raises Redis::BaseError.
+    def multi: () ?{ (MultiConnection transaction) -> void } -> bot
+  end
+
+  # Spreads keys over several Redis servers by consistent hashing. Commands
+  # whose keys must be on one server raise CannotDistribute when they are
+  # not.
+  class Distributed
+    class CannotDistribute < RuntimeError
+      def initialize: (_ToS command) -> void
+      def message: () -> String
+    end
+
+    attr_reader ring: HashRing
+
+    # Each node config is a URL or a Hash of Redis.new options. The options are
+    # Redis.new options for every node, plus `:tag` (a Regexp whose first group
+    # is the part of the key used for hashing) and `:ring` (a HashRing).
+    def initialize: (Array[String | Hash[Symbol, untyped]] node_configs, ?Hash[Symbol, untyped] options) -> void
+
+    # The node for the key (nil only when the ring has no node). Raises
+    # CannotDistribute for another key than the one watched with #watch.
+    def node_for: (arg key) -> Redis?
+
+    def nodes: () -> Array[Redis]
+
+    def add_node: (String | Hash[Symbol, untyped] options) -> void
+
+    def inspect: () -> String
+
+    def dup: () -> self
+
+    # Get the value of a key.
+    def []: (arg key) -> String?
+
+    # Set the value of a key.
+    def []=: (arg key, top value) -> String
+
+    # Commands sent to every node return one reply per node.
+    def select: (Integer | String db) -> Array[String]
+    def ping: () -> Array[String]
+    def echo: (arg value) -> Array[String]
+    def quit: () -> Array[String?]
+    def close: () -> void
+    def bgsave: () -> Array[String]
+    def dbsize: () -> Array[Integer]
+    def flushall: () -> Array[String]
+    def flushdb: () -> Array[String]
+    def info: (:commandstats | "commandstats") -> Array[Hash[String, Hash[String, String]]]
+            | (*(String | Symbol | Array[String | Symbol] | nil) sections) -> Array[Hash[String, String]]
+    def lastsave: () -> Array[Integer]
+    def save: () -> Array[String]
+    def time: () -> Array[[Integer, Integer]]
+    def script: (String | Symbol subcommand, *untyped args) -> Array[untyped]
+
+    # Run on each server once; `:kill` returns the reply of the node that
+    # killed a function.
+    def function: (String | Symbol subcommand, *arg args, ?replace: boolish, ?libraryname: String?, ?withcode: boolish, ?policy: (String | Symbol)?) -> untyped
+
+    def keys: (?arg glob) -> Array[String]
+    def mget: (*(arg | Array[arg]) keys) -> Array[String?]
+    def zinterstore: (arg destination, *(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?) -> Integer
+    def zunionstore: (arg destination, *(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?) -> Integer
+    def zdiffstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+    def subscribe: (arg channel, *arg channels) ?{ (Subscription on) -> void } -> nil
+    def watch: (*arg keys) -> String
+             | [T] (*arg keys) { (Redis node) -> T } -> T
+    def multi: () { (MultiConnection transaction) -> void } -> Array[untyped]?
+
+    def persist: (arg key) -> bool
+
+    def expire: (arg key, Integer seconds, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+
+    def expireat: (arg key, Integer unix_time, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+
+    def expiretime: (arg key) -> Integer
+
+    def ttl: (arg key) -> Integer
+
+    def pexpire: (arg key, Integer milliseconds, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+
+    def pexpireat: (arg key, Integer ms_unix_time, ?nx: boolish, ?xx: boolish, ?gt: boolish, ?lt: boolish) -> bool
+
+    def pexpiretime: (arg key) -> Integer
+
+    def pttl: (arg key) -> Integer
+
+    def dump: (arg key) -> String?
+
+    def restore: (arg key, Integer | String ttl, String serialized_value, ?replace: boolish) -> String
+
+    def del: (*(arg | Array[arg | Array[arg]]) keys) -> Integer
+
+    def unlink: (*(arg | Array[arg | Array[arg]]) keys) -> Integer
+
+    def exists: (*(arg | Array[arg]) keys) -> Integer
+
+    def exists?: (*(arg | Array[arg]) keys) -> bool
+
+    def move: (arg key, Integer db) -> bool
+
+    def copy: (arg source, arg destination, ?db: Integer?, ?replace: boolish) -> bool
+
+    def rename: (arg old_name, arg new_name) -> String
+
+    def renamenx: (arg old_name, arg new_name) -> bool
+
+    def sort: (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?, store: arg) -> Integer
+            | (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?, ?store: nil) -> (Array[String?] | Array[Array[String?]])
+
+    def sort_ro: (arg key, ?by: String?, ?limit: [Integer, Integer]?, ?get: (String | Array[String])?, ?order: String?) -> (Array[String?] | Array[Array[String?]])
+
+    def type: (arg key) -> String
+
+    def decr: (arg key) -> Integer
+
+    def decrby: (arg key, Integer decrement) -> Integer
+
+    def incr: (arg key) -> Integer
+
+    def incrby: (arg key, Integer increment) -> Integer
+
+    def incrbyfloat: (arg key, Numeric | String increment) -> Float
+
+    def set: (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?keepttl: boolish, ?get: false?) -> String
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, nx: true, ?keepttl: boolish, ?get: false?) -> bool
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, xx: true, ?keepttl: boolish, ?get: false?) -> bool
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?nx: boolish, ?xx: boolish, ?ifeq: _ToS?, ?ifne: _ToS?, ?ifdeq: _ToS?, ?ifdne: _ToS?, ?keepttl: boolish, ?get: false?) -> (String | bool)
+           | (arg key, top value, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?nx: boolish, ?xx: boolish, ?ifeq: _ToS?, ?ifne: _ToS?, ?ifdeq: _ToS?, ?ifdne: _ToS?, ?keepttl: boolish, get: true) -> String?
+
+    def setex: (arg key, Integer ttl, _ToS value) -> String
+
+    def psetex: (arg key, Integer ttl, _ToS value) -> String
+
+    def setnx: (arg key, _ToS value) -> bool
+
+    def get: (arg key) -> String?
+
+    def getdel: (arg key) -> String?
+
+    def getex: (arg key, ?ex: Integer?, ?px: Integer?, ?exat: Integer?, ?pxat: Integer?, ?persist: boolish) -> String?
+
+    def mapped_mget: [K < arg] (*K keys) -> Hash[K, String?]
+
+    def setrange: (arg key, Integer offset, _ToS value) -> Integer
+
+    def getrange: (arg key, Integer start, Integer stop) -> String
+
+    def setbit: (arg key, Integer offset, Integer value) -> Integer
+
+    def getbit: (arg key, Integer offset) -> Integer
+
+    def append: (arg key, arg value) -> Integer
+
+    def bitcount: (arg key, ?Integer start, ?Integer stop, ?scale: (String | Symbol)?) -> Integer
+
+    def bitop: (arg operation, arg destkey, *(arg | Array[arg]) keys) -> Integer
+
+    def bitpos: (arg key, Integer bit, ?Integer? start, ?Integer? stop, ?scale: (String | Symbol)?) -> Integer
+
+    def getset: (arg key, _ToS value) -> String?
+
+    def strlen: (arg key) -> Integer
+
+    def lcs: (arg key1, arg key2, idx: true, ?len: boolish, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Hash[String, untyped]
+           | (arg key1, arg key2, len: true, ?idx: false?, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> Integer
+           | (arg key1, arg key2, ?len: false?, ?idx: false?, ?minmatchlen: Integer?, ?withmatchlen: boolish) -> String
+
+    def llen: (arg key) -> Integer
+
+    def lmove: (arg source, arg destination, String | Symbol where_source, String | Symbol where_destination) -> String?
+
+    def blmove: (arg source, arg destination, String | Symbol where_source, String | Symbol where_destination, ?timeout: time) -> String?
+
+    def lpush: (arg key, arg | Array[arg] value) -> Integer
+
+    def lpushx: (arg key, arg | Array[arg] value) -> Integer
+
+    def rpush: (arg key, arg | Array[arg] value) -> Integer
+
+    def rpushx: (arg key, arg | Array[arg] value) -> Integer
+
+    def lpop: (arg key, ?nil count) -> String?
+            | (arg key, Integer count) -> Array[String]?
+
+    def rpop: (arg key, ?nil count) -> String?
+            | (arg key, Integer count) -> Array[String]?
+
+    def rpoplpush: (arg source, arg destination) -> String?
+
+    def blpop: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String]?
+
+    def bzpopmax: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String, Float]?
+
+    def bzpopmin: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String, Float]?
+
+    def brpop: (*(arg | Array[arg]) keys, ?timeout: time) -> [String, String]?
+
+    def brpoplpush: (arg source, arg destination, ?timeout: time) -> String?
+
+    def lindex: (arg key, Integer index) -> String?
+
+    def linsert: (arg key, String | Symbol where, arg pivot, arg value) -> Integer
+
+    def lrange: (arg key, Integer start, Integer stop) -> Array[String]
+
+    def lrem: (arg key, Integer count, arg value) -> Integer
+
+    def lset: (arg key, Integer index, arg value) -> String
+
+    def ltrim: (arg key, Integer start, Integer stop) -> String
+
+    def blmpop: (time timeout, *arg keys, ?modifier: "LEFT" | "RIGHT", ?count: Integer?) -> [String, Array[String]]?
+
+    def lmpop: (*arg keys, ?modifier: "LEFT" | "RIGHT", ?count: Integer?) -> [String, Array[String]]?
+
+    def scard: (arg key) -> Integer
+
+    def sadd: (arg key, *(arg | Array[arg]) members) -> Integer
+
+    def sadd?: (arg key, *(arg | Array[arg]) members) -> bool
+
+    def srem: (arg key, *(arg | Array[arg]) members) -> Integer
+
+    def srem?: (arg key, *(arg | Array[arg]) members) -> bool
+
+    def spop: (arg key, ?nil count) -> String?
+            | (arg key, Integer count) -> Array[String]
+
+    def srandmember: (arg key, ?nil count) -> String?
+                   | (arg key, Integer count) -> Array[String]
+
+    def smove: (arg source, arg destination, arg member) -> bool
+
+    def sismember: (arg key, arg member) -> bool
+
+    def smismember: (arg key, *(arg | Array[arg]) members) -> Array[bool]
+
+    def smembers: (arg key) -> Array[String]
+
+    def sscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?) -> [String, Array[String]]
+
+    def sscan_each: (arg key, ?match: String?, ?count: Integer?) { (String member) -> void } -> nil
+                  | (arg key, ?match: String?, ?count: Integer?) -> Enumerator[String, nil]
+
+    def sdiff: (*(arg | Array[arg]) keys) -> Array[String]
+
+    def sdiffstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+
+    def sinter: (*(arg | Array[arg]) keys) -> Array[String]
+
+    def sintercard: (*(arg | Array[arg]) keys, ?limit: Integer?) -> Integer
+
+    def sinterstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+
+    def sunion: (*(arg | Array[arg]) keys) -> Array[String]
+
+    def sunionstore: (arg destination, *(arg | Array[arg]) keys) -> Integer
+
+    def zcard: (arg key) -> Integer
+
+    def zadd: (arg key, score score, arg member, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, ?incr: false?) -> bool
+            | (arg key, score score, arg member, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, incr: true) -> Float?
+            | (arg key, Array[arg | [score, arg]] members, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, ?incr: false?) -> Integer
+            | (arg key, Array[arg | [score, arg]] members, ?nx: boolish, ?xx: boolish, ?lt: boolish, ?gt: boolish, ?ch: boolish, incr: true) -> (Float | Integer)?
+
+    def zincrby: (arg key, score increment, arg member) -> Float
+
+    def zrem: (arg key, arg member) -> bool
+            | (arg key, Array[arg] members) -> Integer
+
+    def zscore: (arg key, arg member) -> Float?
+
+    def zrandmember: (arg key, ?nil count) -> String?
+                   | (arg key, Integer count, ?withscores: false, ?with_scores: false) -> Array[String]
+                   | (arg key, Integer count, withscores: true) -> Array[[String, Float]]
+                   | (arg key, Integer count, with_scores: true) -> Array[[String, Float]]
+
+    def zmscore: (arg key, *(arg | Array[arg]) members) -> Array[Float?]
+
+    def bzmpop: (time timeout, *arg keys, ?modifier: "MIN" | "MAX", ?count: Integer?) -> [String, Array[[String, Float]]]?
+
+    def zmpop: (*arg keys, ?modifier: "MIN" | "MAX", ?count: Integer?) -> [String, Array[[String, Float]]]?
+
+    def zrange: (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, ?withscores: false, ?with_scores: false) -> Array[String]
+              | (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, withscores: true) -> Array[[String, Float]]
+              | (arg key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?, with_scores: true) -> Array[[String, Float]]
+
+    def zrangestore: (arg dest_key, arg src_key, score start, score stop, ?byscore: boolish, ?by_score: boolish, ?bylex: boolish, ?by_lex: boolish, ?rev: boolish, ?limit: [Integer, Integer]?) -> Integer
+
+    def zrevrange: (arg key, Integer start, Integer stop, ?withscores: false, ?with_scores: false) -> Array[String]
+                 | (arg key, Integer start, Integer stop, withscores: true) -> Array[[String, Float]]
+                 | (arg key, Integer start, Integer stop, with_scores: true) -> Array[[String, Float]]
+
+    def zrank: (arg key, arg member, ?withscore: false, ?with_score: false) -> Integer?
+             | (arg key, arg member, withscore: true) -> [Integer, Float]?
+             | (arg key, arg member, with_score: true) -> [Integer, Float]?
+
+    def zrevrank: (arg key, arg member, ?withscore: false, ?with_score: false) -> Integer?
+                | (arg key, arg member, withscore: true) -> [Integer, Float]?
+                | (arg key, arg member, with_score: true) -> [Integer, Float]?
+
+    def zremrangebyrank: (arg key, Integer start, Integer stop) -> Integer
+
+    def zrangebyscore: (arg key, score min, score max, ?withscores: false, ?with_scores: false, ?limit: [Integer, Integer]?) -> Array[String]
+                     | (arg key, score min, score max, withscores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+                     | (arg key, score min, score max, with_scores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+
+    def zrevrangebyscore: (arg key, score max, score min, ?withscores: false, ?with_scores: false, ?limit: [Integer, Integer]?) -> Array[String]
+                        | (arg key, score max, score min, withscores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+                        | (arg key, score max, score min, with_scores: true, ?limit: [Integer, Integer]?) -> Array[[String, Float]]
+
+    def zremrangebyscore: (arg key, score min, score max) -> Integer
+
+    def zcount: (arg key, score min, score max) -> Integer
+
+    def zinter: (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, ?with_scores: false) -> Array[String]
+              | (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, with_scores: true) -> Array[[String, Float]]
+
+    def zintercard: (*(arg | Array[arg]) keys, ?limit: Integer?) -> Integer
+
+    def zunion: (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, ?with_scores: false) -> Array[String]
+              | (*(arg | Array[arg]) keys, ?weights: Array[time]?, ?aggregate: (String | Symbol)?, with_scores: true) -> Array[[String, Float]]
+
+    def zdiff: (*(arg | Array[arg]) keys, ?with_scores: false) -> Array[String]
+             | (*(arg | Array[arg]) keys, with_scores: true) -> Array[[String, Float]]
+
+    def hlen: (arg key) -> Integer
+
+    def hset: (arg key, arg field1, arg value1) -> Integer
+            | (arg key, arg field1, arg value1, arg field2, arg value2) -> Integer
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3) -> Integer
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4) -> Integer
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5) -> Integer
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6) -> Integer
+            | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6, *arg) -> Integer
+            | (arg key, Hash[arg, arg]) -> Integer
+
+    def hsetnx: (arg key, arg field, arg value) -> bool
+
+    def hmset: (arg key, arg field1, arg value1) -> "OK"
+             | (arg key, [arg, arg]) -> "OK"
+             | (arg key, arg field1, arg value1, arg field2, arg value2) -> "OK"
+             | (arg key, [arg, arg, arg, arg]) -> "OK"
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3) -> "OK"
+             | (arg key, [arg, arg, arg, arg, arg, arg]) -> "OK"
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4) -> "OK"
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg]) -> "OK"
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5) -> "OK"
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg, arg, arg]) -> "OK"
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6) -> "OK"
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg, arg, arg, arg, arg, arg]) -> "OK"
+             | (arg key, arg field1, arg value1, arg field2, arg value2, arg field3, arg value3, arg field4, arg value4, arg field5, arg value5, arg field6, arg value6, *arg) -> "OK"
+             | (arg key, Array[arg]) -> "OK"
+             | (arg key, Hash[arg, arg]) -> "OK"
+
+    def mapped_hmset: (arg key, Hash[arg, arg]) -> "OK"
+
+    def hget: (arg key, arg field) -> String?
+
+    def mapped_hmget: [K < arg] (arg key, *K fields) -> Hash[K, String?]
+                    | [K < arg] (arg key, Array[K] fields) -> Hash[K, String?]
+
+    def hrandfield: (arg key, ?nil count) -> String?
+                  | (arg key, Integer count) -> Array[String]
+                  | (arg key, Integer count, with_values: false) -> Array[String]
+                  | (arg key, Integer count, with_values: true) -> Array[[String, String]]
+                  | (arg key, Integer count, withvalues: false) -> Array[String]
+                  | (arg key, Integer count, withvalues: true) -> Array[[String, String]]
+
+    def hdel: (arg key, *arg fields) -> Integer
+            | (arg key, Array[arg]) -> Integer
+
+    def hexists: (arg key, arg field) -> bool
+
+    def hincrby: (arg key, arg field, _ToI | _ToInt increment) -> Integer
+
+    def hincrbyfloat: (arg key, arg field, _ToF increment) -> Float
+
+    def hkeys: (arg key) -> Array[String]
+
+    def hvals: (arg key) -> Array[String]
+
+    def hgetall: (arg key) -> Hash[String, String?]
+
+    def hscan: (arg key, Integer | String cursor, ?match: String?, ?count: Integer?, ?novalues: false) -> [String, Array[[String, String]]]
+             | (arg key, Integer | String cursor, ?match: String?, ?count: Integer?, novalues: true) -> [String, Array[String]]
+
+    def hscan_each: (arg key, ?match: String?, ?count: Integer?, ?novalues: false) { ([String, String] pair) -> void } -> nil
+                  | (arg key, ?match: String?, ?count: Integer?, ?novalues: false) -> Enumerator[[String, String], nil]
+                  | (arg key, ?match: String?, ?count: Integer?, novalues: true) { (String field) -> void } -> nil
+                  | (arg key, ?match: String?, ?count: Integer?, novalues: true) -> Enumerator[String, nil]
+
+    def geoadd: (arg key, *(arg | Array[arg]) member, ?nx: boolish, ?xx: boolish, ?ch: boolish) -> Integer
+
+    def geohash: (arg key, arg | Array[arg] member) -> Array[String?]
+
+    def geopos: (arg key, arg | Array[arg] member) -> Array[[String | Float, String | Float]?]
+
+    def geodist: (arg key, arg member1, arg member2, ?arg unit) -> (String | Float | nil)
+
+    def georadius: (*arg args, ?options: (arg | Array[arg])?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish) -> Array[untyped]
+
+    def georadiusbymember: (*arg args, ?options: (arg | Array[arg])?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish) -> Array[untyped]
+
+    def geosearch: (arg key, ?frommember: arg?, ?fromlonlat: [Numeric, Numeric]?, ?byradius: [Numeric, arg]?, ?bybox: [Numeric, Numeric, arg]?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish, ?withcoord: boolish, ?withdist: boolish, ?withhash: boolish) -> Array[untyped]
+
+    def geosearchstore: (arg destination, arg source, ?frommember: arg?, ?fromlonlat: [Numeric, Numeric]?, ?byradius: [Numeric, arg]?, ?bybox: [Numeric, Numeric, arg]?, ?sort: (String | Symbol)?, ?count: Integer?, ?count_any: boolish, ?storedist: boolish) -> Integer
+
+    def publish: (arg channel, arg message) -> Integer
+
+    def subscribed?: () -> bool
+
+    def unsubscribe: (*arg channels) -> nil
+
+    def unwatch: () -> String
+
+    def exec: () -> Array[untyped]?
+
+    def discard: () -> String
+
+    def pfadd: (arg key, arg | Array[arg] member) -> bool
+
+    def pfcount: (*(arg | Array[arg] | Array[Array[arg]]) keys) -> Integer
+
+    def pfmerge: (arg dest_key, *arg source_key) -> bool
+
+    def eval: (String script, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+
+    def evalsha: (String sha, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+
+    def fcall: (String function, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+
+    def fcall_ro: (String function, ?Array[arg] keys, ?Array[arg] argv, ?keys: Array[arg], ?argv: Array[arg]) -> untyped
+
+    def hmget: (arg key, arg field1) -> [String?]
+             | (arg key, [arg]) -> [String?]
+             | (arg key, arg field1, arg field2) -> [String?, String?]
+             | (arg key, [arg, arg]) -> [String?, String?]
+             | (arg key, arg field1, arg field2, arg field3) -> [String?, String?, String?]
+             | (arg key, [arg, arg, arg]) -> [String?, String?, String?]
+             | (arg key, arg field1, arg field2, arg field3, arg field4) -> [String?, String?, String?, String?]
+             | (arg key, [arg, arg, arg, arg]) -> [String?, String?, String?, String?]
+             | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5) -> [String?, String?, String?, String?, String?]
+             | (arg key, [arg, arg, arg, arg, arg]) -> [String?, String?, String?, String?, String?]
+             | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5, arg field6) -> [String?, String?, String?, String?, String?, String?]
+             | (arg key, [arg, arg, arg, arg, arg, arg]) -> [String?, String?, String?, String?, String?, String?]
+             | (arg key, arg field1, arg field2, arg field3, arg field4, arg field5, arg field6, arg field7) -> [String?, String?, String?, String?, String?, String?, String?]
+             | (arg key, [arg, arg, arg, arg, arg, arg, arg]) -> [String?, String?, String?, String?, String?, String?, String?]
+             | (arg key, *arg) -> Array[String?]
+             | (arg key, Array[arg]) -> Array[String?]
+  end
+end
+
+class Redis
+  # The command methods are declared on Redis, PipelinedConnection (where
+  # they return Futures) and Distributed.
+  module Commands
+    module Arrays
+    end
+
+    module Bitmaps
+    end
+
+    module Bless
+    end
+
+    module Cluster
+    end
+
+    module Connection
+    end
+
+    module Geo
+    end
+
+    module Hashes
+    end
+
+    module HyperLogLog
+    end
+
+    module Keys
+    end
+
+    module Lists
+    end
+
+    module Json
+    end
+
+    module Pubsub
+    end
+
+    module Scripting
+    end
+
+    module Search
+    end
+
+    module Server
+    end
+
+    module Sets
+    end
+
+    module SortedSets
+    end
+
+    module Streams
+    end
+
+    module Strings
+    end
+
+    module Transactions
+    end
+
+    module VectorSets
+    end
+
+    include Arrays
+    include Bitmaps
+    include Bless
+    include Cluster
+    include Connection
+    include Geo
+    include Hashes
+    include HyperLogLog
+    include Keys
+    include Lists
+    include Json
+    include Pubsub
+    include Scripting
+    include Search
+    include Server
+    include Sets
+    include SortedSets
+    include Streams
+    include Strings
+    include Transactions
+    include VectorSets
+  end
+
+  # Base error for all redis-rb errors.
+  class BaseError < StandardError
+  end
+
+  # Raised by the connection when a protocol error occurs.
+  class ProtocolError < BaseError
+    def initialize: (_ToS reply_type) -> void
+  end
+
+  # Raised by the client when command execution returns an error reply.
+  class CommandError < BaseError
+  end
+
+  class PermissionError < CommandError
+  end
+
+  class WrongTypeError < CommandError
+  end
+
+  class OutOfMemoryError < CommandError
+  end
+
+  class NoScriptError < CommandError
+  end
+
+  # Base error for connection related errors.
+  class BaseConnectionError < BaseError
+  end
+
+  # Raised when connection to a Redis server cannot be made.
+  class CannotConnectError < BaseConnectionError
+  end
+
+  # Raised when connection to a Redis server is lost.
+  class ConnectionError < BaseConnectionError
+  end
+
+  # Raised when performing I/O times out.
+  class TimeoutError < BaseConnectionError
+  end
+
+  # Raised when the connection was inherited by a child process.
+  class InheritedError < BaseConnectionError
+  end
+
+  # Generally raised during Redis failover scenarios
+  class ReadOnlyError < BaseConnectionError
+  end
+
+  # Raised when client options are invalid.
+  class InvalidClientOptionError < BaseError
+  end
+
+  class SubscriptionError < BaseError
+  end
+
+  # Raised by Future#value before the pipeline has run.
+  class FutureNotReady < RuntimeError
+    def initialize: () -> void
+  end
+
+  # The reply of a command sent in a pipeline or a transaction, available
+  # once the pipeline has run.
+  class Future[out T] < BasicObject
+    def inspect: () -> String
+
+    # Raises FutureNotReady before the pipeline has run, and the command's
+    # error when the reply was an error. With pipelined(exception: false),
+    # and for the future of a multi block, it returns the error instead.
+    def value: () -> T
+
+    def is_a?: (Module other) -> bool
+
+    def class: () -> singleton(Future)
+  end
+
+  # Yielded by Redis#subscribe and the other subscribe methods to register
+  # the callbacks; each method returns the block it was given.
+  class Subscription
+    attr_reader callbacks: Hash[String, Proc]
+
+    def subscribe: () { (String channel, Integer subscriptions) -> void } -> Proc
+    def unsubscribe: () { (String channel, Integer subscriptions) -> void } -> Proc
+    def message: () { (String channel, String message) -> void } -> Proc
+    def psubscribe: () { (String pattern, Integer subscriptions) -> void } -> Proc
+    def punsubscribe: () { (String pattern, Integer subscriptions) -> void } -> Proc
+    def pmessage: () { (String pattern, String channel, String message) -> void } -> Proc
+    def ssubscribe: () { (String channel, Integer subscriptions) -> void } -> Proc
+    def sunsubscribe: () { (String channel, Integer subscriptions) -> void } -> Proc
+    def smessage: () { (String channel, String message) -> void } -> Proc
+  end
+
+  # Consistent hashing of keys to the nodes of a Redis::Distributed.
+  class HashRing
+    POINTS_PER_SERVER: Integer
+
+    attr_reader ring: Hash[Integer, Redis]
+    attr_reader sorted_keys: Array[Integer]
+    attr_reader replicas: Integer
+    attr_reader nodes: Array[Redis]
+
+    def initialize: (?Array[Redis] nodes, ?Integer replicas) -> void
+    def add_node: (Redis node) -> void
+    def remove_node: (Redis node) -> Integer
+
+    # The node for the key; nil when the ring has no node.
+    def get_node: (String key) -> Redis?
+
+    # Yields every node, starting with the one for the key.
+    def iter_nodes: (String key) { (Redis node) -> void } -> (Integer | [nil, nil])
+  end
+end
