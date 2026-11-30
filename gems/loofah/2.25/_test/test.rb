@@ -129,7 +129,7 @@ class LinkScrubber < Loofah::Scrubber
 end
 Loofah.html5_fragment("<a href='/'>x</a>").scrub!(LinkScrubber.new)
 
-Span2Div.new.scrub(Loofah.fragment("<p/>").children.first)
+Span2Div.new.scrub(Loofah.fragment("<p/>").children.first || raise)
 Loofah::Scrubbers::Strip.new
 Loofah::Scrubbers::Prune.new
 Loofah::Scrubbers::Escape.new
