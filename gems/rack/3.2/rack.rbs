@@ -97,7 +97,7 @@ module Rack
     end
 
     class AbstractRequest
-      AUTHORIZATION_KEYS: Array[String]
+      AUTHORIZATION_KEYS: [String, String, String]
 
       def initialize: (env env) -> void
       def request: () -> Request
@@ -157,7 +157,6 @@ module Rack
   end
 
   class BodyProxy
-    # The block runs when the proxy is closed; close fails without one
     def initialize: (untyped? body) { () -> void } -> void
 
     def close: () -> void
@@ -181,7 +180,6 @@ module Rack
   class CommonLogger
     FORMAT: String
 
-    # logger: an object that responds to #write or #<<; env["rack.errors"] when nil
     def initialize: (untyped app, ?untyped logger) -> void
     def call: (env env) -> response
 
@@ -224,7 +222,6 @@ module Rack
   end
 
   class Events
-    # What Events calls on each handler; Abstract provides empty defaults
     interface _Handler
       def on_start: (Request req, nil res) -> void
       def on_commit: (Request req, Response::Raw res) -> void
@@ -270,7 +267,7 @@ module Rack
   end
 
   class Files
-    ALLOWED_VERBS: Array[String]
+    ALLOWED_VERBS: [String, String, String]
     ALLOW_HEADER: String
     MULTIPART_BOUNDARY: String
 
@@ -308,7 +305,6 @@ module Rack
   end
 
   class Deflater
-    # options: :if (a callable taking env, status, headers, body), :include (Array of content types), :sync
     def initialize: (untyped app, ?Hash[Symbol, untyped] options) -> void
     def call: (env env) -> response
 
@@ -330,7 +326,7 @@ module Rack
     DIR_FILE: String
     DIR_PAGE_HEADER: String
     DIR_PAGE_FOOTER: String
-    FILESIZE_FORMAT: Array[[String, Integer]]
+    FILESIZE_FORMAT: [[String, Integer], [String, Integer], [String, Integer], [String, Integer]]
 
     attr_reader root: String
     def initialize: (path root, ?untyped app) -> void
@@ -390,7 +386,6 @@ module Rack
   end
 
   class Lock
-    # Any object with lock and unlock, Thread::Mutex by default
     interface _Mutex
       def lock: () -> untyped
       def unlock: () -> untyped
@@ -415,14 +410,13 @@ module Rack
   end
 
   class MethodOverride
-    HTTP_METHODS: Array[String]
+    HTTP_METHODS: [String, String, String, String, String, String, String, String, String]
     METHOD_OVERRIDE_PARAM_KEY: String
     HTTP_METHOD_OVERRIDE_HEADER: String
-    ALLOWED_METHODS: Array[String]
+    ALLOWED_METHODS: [String]
 
     def initialize: (untyped app) -> void
     def call: (env env) -> response
-    # nil when the method name cannot be upcased (invalid byte sequence)
     def method_override: (env env) -> String?
 
     private
@@ -479,7 +473,6 @@ module Rack
     def initialize: (untyped app, ?Numeric cooldown, ?Module backend) -> void
     def call: (env env) -> response
     def reload!: (?(IO | StringIO) stderr) -> void
-    # Returns the file, or nil when loading it raised LoadError or SyntaxError
     def safe_load: (String file, Time mtime, ?(IO | StringIO) stderr) -> String?
 
     module Stat
@@ -516,7 +509,6 @@ module Rack
   end
 
   class Static
-    # options: :urls, :root, :index, :gzip, :cascade, :header_rules, :cache_control
     def initialize: (untyped app, ?Hash[Symbol, untyped] options) -> void
     def add_index_root?: (String path) -> bool?
     def overwrite_file_path: (String path) -> bool?
@@ -612,7 +604,6 @@ module Rack
       def authority: () -> String?
       def server_authority: () -> String?
       def server_name: () -> String
-      # The SERVER_PORT env value, a String
       def server_port: () -> String?
       def cookies: () -> Hash[String, String?]
       def content_type: () -> String?
@@ -621,7 +612,6 @@ module Rack
       def host_with_port: (?String? authority) -> String?
       def host: () -> String?
       def hostname: () -> String?
-      # SERVER_PORT (a String) when the scheme has no default port (ws, wss).
       def port: () -> (Integer | String)?
       def forwarded_for: () -> Array[String?]?
       def forwarded_port: () -> Array[Integer]?
@@ -677,7 +667,6 @@ module Rack
     attr_accessor status: _ToI
     attr_accessor body: _Each[String] | _StreamingBody
     attr_reader headers: Headers
-    # headers must be a Hash; anything else raises ArgumentError
     def initialize: (?nil | _Each[String] | _ToStr | _StreamingBody body, ?_ToI status, ?_Each[[String, String | Array[String]]] headers) ?{ (self) -> void } -> void
     def no_entity_body?: () -> bool?
     def redirect: (String target, ?_ToI status) -> void
@@ -721,7 +710,6 @@ module Rack
       def request_timeout?: () -> bool
       def redirect?: () -> bool
       def include?: (String header) -> bool
-      # A nil value returns the current value without changing it; a second value turns the header into an Array
       def add_header: (String key, nil v) -> (String | Array[String])?
                     | (String key, _ToS v) -> (String | Array[String])
       def content_type: () -> String?
@@ -801,7 +789,6 @@ module Rack
     attr_reader param_depth_limit: Integer
     attr_reader bytesize_limit: Integer
     def initialize: (singleton(Params) params_class, Integer param_depth_limit, ?bytesize_limit: Integer, ?params_limit: Integer) -> void
-    # A key without "=" maps to nil; with a block, keys and values are what the block returns
     def parse_query: (String? qs, ?String? separator) -> Hash[String, String | Array[String?] | nil]
                    | (String? qs, ?String? separator) { (String) -> untyped } -> Hash[untyped, untyped]
     def parse_nested_query: (String? qs, ?String? separator) -> Hash[String, untyped]
@@ -866,14 +853,12 @@ module Rack
                          | (String? qs, ?String? d) { (String) -> untyped } -> Hash[untyped, untyped]
     def self?.parse_nested_query: (String? qs, ?String? d) -> Hash[String, untyped]
     def self?.build_query: (Enumerable[[untyped, untyped]] params) -> String
-    # Raises ArgumentError for a value that is not a Hash, Array or nil when prefix is nil
     def self?.build_nested_query: (untyped value, ?_ToS? prefix) -> String
     def self?.q_values: (String? q_value_header) -> Array[[String?, Float]]
     def self?.best_q_match: (String? q_value_header, Array[String] available_mimes) -> String?
     def self?.escape_html: (_ToS string) -> String
     def self?.select_best_encoding: (Array[String] available_encodings, Array[[String?, Numeric]] accept_encoding) -> String?
     def self?.parse_cookies: (env env) -> Hash[String, String?]
-    # A cookie without "=" maps to nil
     def self?.parse_cookies_header: (String? value) -> Hash[String, String?]
     def self?.set_cookie_header!: (Hash[String, untyped] headers, String key, String | Array[String] | Hash[Symbol, untyped] value) -> (String | Array[String])
     def self?.set_cookie_header: (String key, String | Array[String] | Hash[Symbol, untyped] value) -> String
@@ -890,7 +875,6 @@ module Rack
     def self?.valid_path?: (String path) -> bool
 
     class Context
-      # What Context calls on the running middleware
       interface _Contextual
         def context: (env env, untyped app) -> untyped
       end
@@ -914,7 +898,6 @@ module Rack
     MULTIPART_CONTENT_DISPOSITION: Regexp
     MULTIPART_CONTENT_ID: Regexp
 
-    # Returns the parsed params, nil when the body is empty or not multipart
     def self.parse_multipart: (env env, ?QueryParser params) -> Hash[String, untyped]?
                             | (env env, untyped params) -> untyped
     def self.extract_multipart: (Request | Request::Helpers req, ?untyped params) -> Hash[String, untyped]?
@@ -1013,7 +996,6 @@ module Rack
     class UploadedFile
       attr_reader original_filename: String?
       attr_accessor content_type: String
-      # io: an IO-like object used instead of copying the file at path into a Tempfile
       def initialize: (?path? filepath, ?String ct, ?boolish bin, ?path: path?, ?content_type: String, ?binary: boolish, ?filename: String?, ?io: untyped) -> void
       def path: () -> String?
       alias local_path path
@@ -1056,7 +1038,6 @@ module Rack
       def initialize: (_Application | ^(env) -> untyped app) -> void
     end
 
-    # The input stream: read(length, buffer) is called until it returns nil
     interface _Input
       def read: (Integer length, String buffer) -> String?
     end
@@ -1087,7 +1068,6 @@ module Rack
     def options: (String uri, ?Hash[Symbol | String, untyped] opts) -> MockResponse
     def request: (?_ToS method, ?String uri, ?Hash[Symbol | String, untyped] opts) -> MockResponse
     def self.parse_uri_rfc2396: (String uri) -> URI::Generic
-    # String keys in opts are copied into the env
     def self.env_for: (?String uri, ?Hash[Symbol | String, untyped] opts) -> env
 
     class FatalWarning < RuntimeError
@@ -1105,7 +1085,6 @@ module Rack
     alias self.[] self.new
     attr_reader original_headers: _Each[[String, String]]
     attr_reader cookies: Hash[String, Cookie]
-    # nil when errors was given but does not respond to #string
     attr_accessor errors: String?
     # FIXME: write SPEC-specified duck type for errors parameter
     def initialize: (_ToI status, _Each[[String, String]] headers, nil | _Each[String] | _ToStr | _StreamingBody body, ?untyped errors) ?{ (self) -> void } -> void
@@ -1128,7 +1107,6 @@ module Rack
       attr_reader expires: Time?
       attr_reader secure: bool
       def initialize: (Hash[String, untyped] args) -> void
-      # Other methods are forwarded to #value
       def method_missing: (Symbol method_name, *untyped args) ?{ (*untyped) -> untyped } -> untyped
       private def respond_to_missing?: (Symbol method_name, ?bool include_all) -> bool
     end
