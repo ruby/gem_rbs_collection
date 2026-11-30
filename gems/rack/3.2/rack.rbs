@@ -740,13 +740,15 @@ module Rack
     class Raw
       include Helpers
 
-      attr_reader headers: Hash[String, untyped]
-      attr_accessor status: untyped
-      def initialize: (untyped status, Hash[String, untyped] headers) -> void
+      attr_reader headers: Hash[String, (String | Array[String])?]
+      attr_accessor status: Integer
+      def initialize: (Integer status, Hash[String, (String | Array[String])?] headers) -> void
       def has_header?: (String key) -> bool
-      def get_header: (String key) -> untyped
-      def set_header: [V] (String key, V v) -> V
-      def delete_header: (String key) -> untyped
+      def get_header: (String key) -> (String | Array[String])?
+      def set_header: (String key, String v) -> String
+                    | (String key, Array[String] v) -> Array[String]
+                    | (String key, nil v) -> nil
+      def delete_header: (String key) -> (String | Array[String])?
     end
   end
 
