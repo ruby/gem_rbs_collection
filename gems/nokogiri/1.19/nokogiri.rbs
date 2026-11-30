@@ -1,10 +1,10 @@
 class Object
-  def Nokogiri: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML::Document | Nokogiri::XML::Document)
-              | () { (Nokogiri::HTML::Builder) -> untyped } -> Nokogiri::XML::Node
+  def Nokogiri: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML4::Document | Nokogiri::XML::Document)
+              | () { (Nokogiri::HTML4::Builder) -> untyped } -> Nokogiri::XML::Node
 end
 
 module Nokogiri
-  def self.HTML: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) ?{ (*untyped) -> untyped } -> HTML::Document
+  def self.HTML: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) ?{ (*untyped) -> untyped } -> HTML4::Document
 
   def self.Slop: (*untyped args) { (*untyped) -> untyped } -> (XML::Document & Nokogiri::Decorators::Slop)
 
@@ -18,7 +18,7 @@ module Nokogiri
 
   def self.make: (?untyped input, ?untyped opts) { (*untyped) -> untyped } -> untyped
 
-  def self.parse: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML::Document | Nokogiri::XML::Document)
+  def self.parse: (untyped string, ?untyped url, ?untyped encoding, ?untyped options) -> (Nokogiri::HTML4::Document | Nokogiri::XML::Document)
 
   def self.uses_libxml?: () -> boolish
 end
@@ -338,21 +338,23 @@ class Nokogiri::EncodingHandler
   def name: () -> untyped
 end
 
-module Nokogiri::HTML
-  def self.fragment: (String string, ?untyped encoding) -> Nokogiri::HTML::DocumentFragment
+module Nokogiri::HTML = Nokogiri::HTML4
+
+module Nokogiri::HTML4
+  def self.fragment: (String string, ?untyped encoding) -> Nokogiri::HTML4::DocumentFragment
 
   def self.parse: (untyped thing, ?untyped url, ?untyped encoding, ?untyped options) { (*untyped) -> untyped } -> untyped
 end
 
-Nokogiri::HTML::NamedCharacters: Nokogiri::HTML::EntityLookup
+Nokogiri::HTML4::NamedCharacters: Nokogiri::HTML4::EntityLookup
 
-class Nokogiri::HTML::Builder < Nokogiri::XML::Builder
+class Nokogiri::HTML4::Builder < Nokogiri::XML::Builder
   public
 
   def to_html: () -> untyped
 end
 
-class Nokogiri::HTML::Document < Nokogiri::XML::Document
+class Nokogiri::HTML4::Document < Nokogiri::XML::Document
   def self.new: (*untyped) -> untyped
 
   def self.parse: (untyped string_or_io, ?untyped url, ?untyped encoding, ?untyped options) -> untyped
@@ -384,7 +386,7 @@ class Nokogiri::HTML::Document < Nokogiri::XML::Document
   def set_metadata_element: (untyped element) -> untyped
 end
 
-class Nokogiri::HTML::Document::EncodingFound < StandardError
+class Nokogiri::HTML4::EncodingReader::EncodingFound < StandardError
   public
 
   def found_encoding: () -> untyped
@@ -394,7 +396,7 @@ class Nokogiri::HTML::Document::EncodingFound < StandardError
   def initialize: (untyped encoding) -> untyped
 end
 
-class Nokogiri::HTML::Document::EncodingReader
+class Nokogiri::HTML4::EncodingReader
   def self.detect_encoding: (untyped chunk) -> untyped
 
   def self.detect_encoding_for_jruby_without_fix: (untyped chunk) -> untyped
@@ -412,7 +414,7 @@ class Nokogiri::HTML::Document::EncodingReader
   def initialize: (untyped io) -> untyped
 end
 
-class Nokogiri::HTML::Document::EncodingReader::JumpSAXHandler < Nokogiri::HTML::Document::EncodingReader::SAXHandler
+class Nokogiri::HTML4::EncodingReader::JumpSAXHandler < Nokogiri::HTML4::EncodingReader::SAXHandler
   public
 
   def start_element: (untyped name, ?untyped attrs) -> untyped
@@ -422,7 +424,7 @@ class Nokogiri::HTML::Document::EncodingReader::JumpSAXHandler < Nokogiri::HTML:
   def initialize: (untyped jumptag) -> untyped
 end
 
-class Nokogiri::HTML::Document::EncodingReader::SAXHandler < Nokogiri::XML::SAX::Document
+class Nokogiri::HTML4::EncodingReader::SAXHandler < Nokogiri::XML::SAX::Document
   public
 
   def encoding: () -> untyped
@@ -434,7 +436,7 @@ class Nokogiri::HTML::Document::EncodingReader::SAXHandler < Nokogiri::XML::SAX:
   def initialize: () -> untyped
 end
 
-class Nokogiri::HTML::DocumentFragment < Nokogiri::XML::DocumentFragment
+class Nokogiri::HTML4::DocumentFragment < Nokogiri::XML::DocumentFragment
   def self.parse: (untyped tags, ?untyped encoding) -> untyped
 
   private
@@ -442,7 +444,7 @@ class Nokogiri::HTML::DocumentFragment < Nokogiri::XML::DocumentFragment
   def initialize: (untyped document, ?untyped tags, ?untyped ctx) -> untyped
 end
 
-class Nokogiri::HTML::ElementDescription
+class Nokogiri::HTML4::ElementDescription
   def self.[]: (untyped) -> untyped
 
   public
@@ -484,226 +486,226 @@ class Nokogiri::HTML::ElementDescription
   def default_desc: () -> untyped
 end
 
-Nokogiri::HTML::ElementDescription::ACTION_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::ACTION_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::ALIGN_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::ALIGN_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::ALT_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::ALT_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::APPLET_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::APPLET_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::AREA_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::AREA_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::A_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::A_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BASEFONT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BASEFONT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BGCOLOR_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BGCOLOR_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BLOCK: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BLOCK: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BLOCKLI_ELT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BLOCKLI_ELT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BODY_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BODY_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BODY_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BODY_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BODY_DEPR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BODY_DEPR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::BUTTON_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::BUTTON_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::CELLHALIGN: Array[untyped]
+Nokogiri::HTML4::ElementDescription::CELLHALIGN: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::CELLVALIGN: Array[untyped]
+Nokogiri::HTML4::ElementDescription::CELLVALIGN: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::CLEAR_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::CLEAR_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::COL_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::COL_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::COL_ELT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::COL_ELT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::COMPACT_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::COMPACT_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::COMPACT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::COMPACT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::CONTENT_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::CONTENT_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::COREATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::COREATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::CORE_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::CORE_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::CORE_I18N_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::CORE_I18N_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::DIR_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::DIR_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::DL_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::DL_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::DefaultDescriptions: Hash[untyped, untyped]
+Nokogiri::HTML4::ElementDescription::DefaultDescriptions: Hash[untyped, untyped]
 
-Nokogiri::HTML::ElementDescription::EDIT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::EDIT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::EMBED_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::EMBED_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::EMPTY: Array[untyped]
+Nokogiri::HTML4::ElementDescription::EMPTY: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::EVENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::EVENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FIELDSET_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FIELDSET_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FLOW: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FLOW: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FLOW_PARAM: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FLOW_PARAM: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FONTSTYLE: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FONTSTYLE: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FONT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FONT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FORMCTRL: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FORMCTRL: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FORM_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FORM_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FORM_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FORM_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FRAMESET_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FRAMESET_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FRAMESET_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FRAMESET_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::FRAME_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::FRAME_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HEADING: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HEADING: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HEAD_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HEAD_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HEAD_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HEAD_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HREF_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HREF_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HR_DEPR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HR_DEPR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HTML_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HTML_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HTML_CDATA: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HTML_CDATA: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HTML_CONTENT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HTML_CONTENT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HTML_FLOW: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HTML_FLOW: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HTML_INLINE: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HTML_INLINE: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::HTML_PCDATA: Array[untyped]
+Nokogiri::HTML4::ElementDescription::HTML_PCDATA: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::I18N: Array[untyped]
+Nokogiri::HTML4::ElementDescription::I18N: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::I18N_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::I18N_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::IFRAME_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::IFRAME_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::IMG_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::IMG_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::INLINE: Array[untyped]
+Nokogiri::HTML4::ElementDescription::INLINE: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::INLINE_P: Array[untyped]
+Nokogiri::HTML4::ElementDescription::INLINE_P: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::INPUT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::INPUT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LABEL_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LABEL_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LABEL_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LABEL_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LANGUAGE_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LANGUAGE_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LEGEND_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LEGEND_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LINK_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LINK_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LIST: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LIST: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::LI_ELT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::LI_ELT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::MAP_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::MAP_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::META_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::META_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::MODIFIER: Array[untyped]
+Nokogiri::HTML4::ElementDescription::MODIFIER: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::NAME_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::NAME_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::NOFRAMES_CONTENT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::NOFRAMES_CONTENT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OBJECT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OBJECT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OBJECT_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OBJECT_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OBJECT_DEPR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OBJECT_DEPR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OL_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OL_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OPTGROUP_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OPTGROUP_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OPTION_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OPTION_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::OPTION_ELT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::OPTION_ELT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::PARAM_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::PARAM_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::PCDATA: Array[untyped]
+Nokogiri::HTML4::ElementDescription::PCDATA: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::PHRASE: Array[untyped]
+Nokogiri::HTML4::ElementDescription::PHRASE: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::PRE_CONTENT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::PRE_CONTENT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::PROMPT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::PROMPT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::QUOTE_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::QUOTE_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::ROWS_COLS_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::ROWS_COLS_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::SCRIPT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::SCRIPT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::SELECT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::SELECT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::SELECT_CONTENT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::SELECT_CONTENT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::SPECIAL: Array[untyped]
+Nokogiri::HTML4::ElementDescription::SPECIAL: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::SRC_ALT_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::SRC_ALT_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::STYLE_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::STYLE_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TABLE_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TABLE_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TABLE_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TABLE_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TABLE_DEPR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TABLE_DEPR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TALIGN_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TALIGN_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TARGET_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TARGET_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TEXTAREA_ATTRS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TEXTAREA_ATTRS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TH_TD_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TH_TD_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TH_TD_DEPR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TH_TD_DEPR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TR_CONTENTS: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TR_CONTENTS: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TR_ELT: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TR_ELT: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::TYPE_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::TYPE_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::UL_DEPR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::UL_DEPR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::VERSION_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::VERSION_ATTR: Array[untyped]
 
-Nokogiri::HTML::ElementDescription::WIDTH_ATTR: Array[untyped]
+Nokogiri::HTML4::ElementDescription::WIDTH_ATTR: Array[untyped]
 
-class Nokogiri::HTML::EntityDescription
+class Nokogiri::HTML4::EntityDescription
 end
 
-class Nokogiri::HTML::EntityLookup
+class Nokogiri::HTML4::EntityLookup
   public
 
   def []: (untyped name) -> untyped
@@ -711,10 +713,10 @@ class Nokogiri::HTML::EntityLookup
   def get: (untyped) -> untyped
 end
 
-module Nokogiri::HTML::SAX
+module Nokogiri::HTML4::SAX
 end
 
-class Nokogiri::HTML::SAX::Parser < Nokogiri::XML::SAX::Parser
+class Nokogiri::HTML4::SAX::Parser < Nokogiri::XML::SAX::Parser
   public
 
   def parse_file: (untyped filename, ?untyped encoding) -> untyped
@@ -724,7 +726,7 @@ class Nokogiri::HTML::SAX::Parser < Nokogiri::XML::SAX::Parser
   def parse_memory: (untyped data, ?untyped encoding) -> untyped
 end
 
-class Nokogiri::HTML::SAX::ParserContext < Nokogiri::XML::SAX::ParserContext
+class Nokogiri::HTML4::SAX::ParserContext < Nokogiri::XML::SAX::ParserContext
   def self.file: (untyped, untyped) -> untyped
 
   def self.memory: (untyped, untyped) -> untyped
@@ -736,7 +738,7 @@ class Nokogiri::HTML::SAX::ParserContext < Nokogiri::XML::SAX::ParserContext
   def parse_with: (untyped) -> untyped
 end
 
-class Nokogiri::HTML::SAX::PushParser < Nokogiri::XML::SAX::PushParser
+class Nokogiri::HTML4::SAX::PushParser < Nokogiri::XML::SAX::PushParser
   public
 
   alias << write
