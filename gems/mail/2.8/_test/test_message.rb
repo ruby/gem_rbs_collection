@@ -13,7 +13,7 @@ Mail::Message.new("Subject: hi\r\n\r\nbody")
 Mail::Message.new(to: "you@example.com", body: "hi")
 
 # Header accessors: no argument reads the field, an argument sets it and returns it
-# @type var to: Mail::AddressContainer[String] | String | nil
+# @type var to: Mail::AddressContainer[String?] | String | nil
 to = message.to
 # @type var set_to: String
 set_to = message.to("other@example.com")
@@ -34,9 +34,9 @@ received = message.received
 content_type = message.content_type
 # @type var envelope_from: String?
 envelope_from = message.smtp_envelope_from
-# @type var envelope_to: Array[String]
+# @type var envelope_to: Array[String?]
 envelope_to = message.smtp_envelope_to
-# @type var addrs: Array[String]
+# @type var addrs: Array[String?]
 addrs = message.destinations + message.from_addrs + message.to_addrs + message.cc_addrs + message.bcc_addrs
 # @type var field: Mail::Field | Array[Mail::Field] | nil
 field = message[:to]

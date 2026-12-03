@@ -1,7 +1,7 @@
 # encoding: utf-8
 # frozen_string_literal: true
 module Mail
-  def self.register_autoload: (Symbol name, String path) -> nil
+  def self.register_autoload: (interned name, String path) -> nil
 
   # This runs through the autoload list and explictly requires them for you.
   # Useful when running mail in a threaded process.
@@ -10,7 +10,7 @@ module Mail
   #
   #   require 'mail'
   #   Mail.eager_autoload!
-  def self.eager_autoload!: () -> untyped
+  def self.eager_autoload!: () -> Hash[Symbol, String]
 end
 
 # frozen_string_literal: true
@@ -132,7 +132,7 @@ module Mail
     # set with :set_sort_order.
     #
     # sort_parts! is also called from :encode, so there is no need for you to call this explicitly
-    def sort_parts!: () -> untyped
+    def sort_parts!: () -> Array[Message]
 
     def negotiate_best_encoding: (untyped message_encoding, ?Array[singleton(Encodings::TransferEncoding)]? allowed_encodings) -> singleton(Encodings::TransferEncoding)?
 
@@ -593,7 +593,7 @@ module Mail
     # Example
     #
     # Encodings.register "base64", Mail::Encodings::Base64
-    def self.register: (untyped name, untyped cls) -> untyped
+    def self.register: (untyped name, singleton(TransferEncoding) cls) -> singleton(TransferEncoding)
 
     # Is the encoding we want defined?
     #
@@ -610,9 +610,9 @@ module Mail
     # Example:
     #
     #  Encodings.get_encoding(:base64) #=> Mail::Encodings::Base64
-    def self.get_encoding: (untyped name) -> untyped
+    def self.get_encoding: (untyped name) -> singleton(TransferEncoding)?
 
-    def self.get_all: () -> untyped
+    def self.get_all: () -> Array[singleton(TransferEncoding)]
 
     def self.get_name: (untyped name) -> String
 
@@ -662,7 +662,7 @@ module Mail
     # Takes an encoded string of the format =?<encoding>?[QB]?<string>?=
     def self.unquote_and_convert_to: (String str, (String | Encoding)? to_encoding) -> String
 
-    def self.address_encode: (Array[String?] | String | nil address, ?::String charset) -> String?
+    def self.address_encode: (Array[String?] | String | nil address, ?::String? charset) -> String?
 
     def self.encode_non_usascii: (String address, String? charset) -> String
 
@@ -673,7 +673,7 @@ module Mail
     #
     #  Encodings.b_value_encode('This is あ string', 'UTF-8')
     #  #=> "=?UTF-8?B?VGhpcyBpcyDjgYIgc3RyaW5n?="
-    def self.b_value_encode: (String string, ?untyped? encoding) -> String
+    def self.b_value_encode: (String string, ?(String | Encoding)? encoding) -> String
 
     # Encode a string with Quoted-Printable Encoding and returns it ready to be inserted
     # as a value for a field, that is, in the =?<charset>?Q?<string>?= format
@@ -682,7 +682,7 @@ module Mail
     #
     #  Encodings.q_value_encode('This is あ string', 'UTF-8')
     #  #=> "=?UTF-8?Q?This_is_=E3=81=82_string?="
-    def self.q_value_encode: (String encoded_str, ?untyped? encoding) -> String
+    def self.q_value_encode: (String encoded_str, ?(String | Encoding)? encoding) -> String
 
     private
 
@@ -812,7 +812,7 @@ module Mail
 
       PRIORITY: 2
 
-      def self.can_encode?: (untyped enc) -> bool?
+      def self.can_encode?: (singleton(TransferEncoding)? enc) -> bool?
 
       # Decode the string from Quoted-Printable. Cope with hard line breaks
       # that were incorrectly encoded as hex instead of literal CRLF.
@@ -839,24 +839,24 @@ module Mail
 
       # And encoding's superclass can always transport it since the
       # class hierarchy is arranged e.g. Base64 < 7bit < 8bit < Binary.
-      def self.can_transport?: (untyped enc) -> bool?
+      def self.can_transport?: (singleton(TransferEncoding)? enc) -> bool?
 
       # Override in subclasses to indicate that they can encode text
       # that couldn't be directly transported, e.g. Base64 has 7bit output,
       # but it can encode binary.
-      def self.can_encode?: (untyped enc) -> bool?
+      def self.can_encode?: (singleton(TransferEncoding)? enc) -> bool?
 
-      def self.cost: (untyped str) -> untyped
+      def self.cost: (String str) -> Float
 
-      def self.compatible_input?: (untyped str) -> true
+      def self.compatible_input?: (String str) -> bool
 
       def self.to_s: () -> String
 
-      def self.negotiate: (untyped message_encoding, untyped source_encoding, untyped str, ?untyped? allowed_encodings) -> untyped
+      def self.negotiate: (untyped message_encoding, untyped source_encoding, String str, ?Array[singleton(TransferEncoding)]? allowed_encodings) -> singleton(TransferEncoding)?
 
-      def self.renegotiate: (untyped message_encoding, untyped source_encoding, untyped str, ?untyped? allowed_encodings) -> untyped
+      def self.renegotiate: (untyped message_encoding, untyped source_encoding, String str, ?Array[singleton(TransferEncoding)]? allowed_encodings) -> singleton(TransferEncoding)?
 
-      def self.lowest_cost: (untyped str, untyped encodings) -> untyped
+      def self.lowest_cost: (String str, Array[singleton(TransferEncoding)] encodings) -> singleton(TransferEncoding)?
     end
   end
 end
@@ -1167,7 +1167,7 @@ module Mail
   class AddressContainer[T] < Array[T]
     def initialize: (CommonAddressField field, ?::Array[T]? list) -> void
 
-    def <<: (::String address) -> (CommonAddressField | ::String)
+    def <<: (::String | ::Array[::String] address) -> (CommonAddressField | ::String)
   end
 
   class CommonAddressField < NamedStructuredField
@@ -1180,12 +1180,12 @@ module Mail
     # Allows you to iterate through each address object in the address_list
     def each: () { (Address) -> void } -> ::Array[Address]
 
-    def default: () -> AddressContainer[::String]
+    def default: () -> AddressContainer[::String?]
 
     def address: () -> ::String?
 
     # Returns the address string of all the addresses in the address list
-    def addresses: () -> AddressContainer[::String]
+    def addresses: () -> AddressContainer[::String?]
 
     # Returns the formatted string of all the addresses in the address list
     def formatted: () -> AddressContainer[::String]
@@ -1211,7 +1211,7 @@ module Mail
     # Returns the name of all the groups in a string
     def group_names: () -> ::Array[::String]
 
-    def <<: (::String val) -> (self | ::String)
+    def <<: (::String | ::Array[::String] val) -> (self | ::String)
 
     def encode_if_needed: ((::String | ::Array[::String?])? val, ?::String? val_charset) -> ::String?
 
@@ -1592,7 +1592,7 @@ end
 
 module Mail
   class MimeVersionField < NamedStructuredField
-    NAME: "Mime-Version"
+    NAME: "Mime-Version" | "MIME-Version"
 
     def self.singular?: () -> true
 
@@ -1620,7 +1620,7 @@ end
 
 module Mail
   class NamedUnstructuredField < UnstructuredField
-    def initialize: (?untyped? value, ?::String? charset) -> void
+    def initialize: (?untyped? value, ?(::String | ::Encoding)? charset) -> void
   end
 end
 
@@ -2086,7 +2086,7 @@ module Mail
   #     with no further processing (except for header "folding" and
   #     "unfolding" as described in section 2.2.3).
   class UnstructuredField < CommonField
-    def initialize: (::String name, untyped value, ?::String? charset) -> void
+    def initialize: (::String name, untyped value, ?(::String | ::Encoding)? charset) -> void
 
     # An unstructured field does not parse
     def parse: () -> self
@@ -2653,7 +2653,7 @@ module Mail
 
       def failure_message_when_negated: () -> String
 
-      def filter_matched_deliveries: (untyped deliveries) -> untyped
+      def filter_matched_deliveries: (Array[Message] deliveries) -> Array[Message]
 
       def matches_on_sender?: (untyped delivery) -> bool
 
@@ -2679,9 +2679,9 @@ module Mail
 
       def matches_on_text_part_body?: (untyped delivery) -> bool
 
-      def explain_expectations: () -> untyped
+      def explain_expectations: () -> String
 
-      def dump_deliveries: () -> untyped
+      def dump_deliveries: () -> String
     end
   end
 end
@@ -2786,6 +2786,9 @@ module Mail
     #
     #  mail.to_s #=> "From: mikel@test.lindsaar.net\r\nTo: you@...
     #
+    # A block without parameters is instance_eval'd; a block with one gets the
+    # message and runs with the caller's self, which Steep still types as the
+    # message.
     def initialize: (*untyped args) ?{ (self) [self: self] -> void } -> void
 
     # If you assign a delivery handler, mail will call :deliver_mail on the
@@ -3030,7 +3033,7 @@ module Mail
     #  mail.bcc 'Mikel <mikel@test.lindsaar.net>'
     #  mail.bcc << 'ada@test.lindsaar.net'
     #  mail.bcc #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def bcc: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def bcc: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
            | [T] (T val) -> T
 
     # Sets the Bcc value of the mail object, pass in a string of the field
@@ -3068,7 +3071,7 @@ module Mail
     #  mail.cc 'Mikel <mikel@test.lindsaar.net>'
     #  mail.cc << 'ada@test.lindsaar.net'
     #  mail.cc #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def cc: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def cc: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
           | [T] (T val) -> T
 
     # Sets the Cc value of the mail object, pass in a string of the field
@@ -3151,7 +3154,7 @@ module Mail
     #  mail.from 'Mikel <mikel@test.lindsaar.net>'
     #  mail.from << 'ada@test.lindsaar.net'
     #  mail.from #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def from: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def from: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
             | [T] (T val) -> T
 
     # Sets the From value of the mail object, pass in a string of the field
@@ -3256,7 +3259,7 @@ module Mail
     #  mail.reply_to 'Mikel <mikel@test.lindsaar.net>'
     #  mail.reply_to << 'ada@test.lindsaar.net'
     #  mail.reply_to #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def reply_to: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def reply_to: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
                 | [T] (T val) -> T
 
     # Sets the Reply-To value of the mail object, pass in a string of the field
@@ -3294,7 +3297,7 @@ module Mail
     #  mail.resent_bcc 'Mikel <mikel@test.lindsaar.net>'
     #  mail.resent_bcc << 'ada@test.lindsaar.net'
     #  mail.resent_bcc #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def resent_bcc: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def resent_bcc: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
                   | [T] (T val) -> T
 
     # Sets the Resent-Bcc value of the mail object, pass in a string of the field
@@ -3332,7 +3335,7 @@ module Mail
     #  mail.resent_cc 'Mikel <mikel@test.lindsaar.net>'
     #  mail.resent_cc << 'ada@test.lindsaar.net'
     #  mail.resent_cc #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def resent_cc: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def resent_cc: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
                  | [T] (T val) -> T
 
     # Sets the Resent-Cc value of the mail object, pass in a string of the field
@@ -3375,7 +3378,7 @@ module Mail
     #  mail.resent_from 'Mikel <mikel@test.lindsaar.net>'
     #  mail.resent_from << 'ada@test.lindsaar.net'
     #  mail.resent_from #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def resent_from: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def resent_from: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
                    | [T] (T val) -> T
 
     # Sets the Resent-From value of the mail object, pass in a string of the field
@@ -3408,7 +3411,7 @@ module Mail
     #
     #  mail.resent_sender 'Mikel <mikel@test.lindsaar.net>'
     #  mail.resent_sender #=> 'mikel@test.lindsaar.net'
-    def resent_sender: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def resent_sender: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
                      | [T] (T val) -> T
 
     # Sets the Resent-Sender value of the mail object, pass in a string of the field
@@ -3444,7 +3447,7 @@ module Mail
     #  mail.resent_to 'Mikel <mikel@test.lindsaar.net>'
     #  mail.resent_to << 'ada@test.lindsaar.net'
     #  mail.resent_to #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def resent_to: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def resent_to: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
                  | [T] (T val) -> T
 
     # Sets the Resent-To value of the mail object, pass in a string of the field
@@ -3531,7 +3534,7 @@ module Mail
     #
     #  mail.smtp_envelope_to ['Mikel <mikel@test.lindsaar.net>', 'Lindsaar <lindsaar@test.lindsaar.net>']
     #  mail.smtp_envelope_to #=> ['mikel@test.lindsaar.net', 'lindsaar@test.lindsaar.net']
-    def smtp_envelope_to: (?nil val) -> ::Array[::String]
+    def smtp_envelope_to: (?nil val) -> ::Array[::String?]
                         | [T] (T val) -> T
 
     # Sets the To addresses on the SMTP Envelope.
@@ -3596,7 +3599,7 @@ module Mail
     #  mail.to 'Mikel <mikel@test.lindsaar.net>'
     #  mail.to << 'ada@test.lindsaar.net'
     #  mail.to #=> ['mikel@test.lindsaar.net', 'ada@test.lindsaar.net']
-    def to: (?nil val) -> (AddressContainer[::String] | ::String | nil)
+    def to: (?nil val) -> (AddressContainer[::String?] | ::String | nil)
           | [T] (T val) -> T
 
     # Sets the To value of the mail object, pass in a string of the field
@@ -3673,23 +3676,23 @@ module Mail
     #  mail.bcc = 'bob@test.lindsaar.net'
     #  mail.destinations.length #=> 3
     #  mail.destinations.first #=> 'mikel@test.lindsaar.net'
-    def destinations: () -> ::Array[::String]
+    def destinations: () -> ::Array[::String?]
 
     # Returns an array of addresses (the encoded value) in the From field,
     # if no From field, returns an empty array
-    def from_addrs: () -> ::Array[::String]
+    def from_addrs: () -> ::Array[::String?]
 
     # Returns an array of addresses (the encoded value) in the To field,
     # if no To field, returns an empty array
-    def to_addrs: () -> ::Array[::String]
+    def to_addrs: () -> ::Array[::String?]
 
     # Returns an array of addresses (the encoded value) in the Cc field,
     # if no Cc field, returns an empty array
-    def cc_addrs: () -> ::Array[::String]
+    def cc_addrs: () -> ::Array[::String?]
 
     # Returns an array of addresses (the encoded value) in the Bcc field,
     # if no Bcc field, returns an empty array
-    def bcc_addrs: () -> ::Array[::String]
+    def bcc_addrs: () -> ::Array[::String?]
 
     # Allows you to add an arbitrary header
     #
@@ -3906,15 +3909,15 @@ module Mail
     # Helper to add a html part to a multipart/alternative email.  If this and
     # text_part are both defined in a message, then it will be a multipart/alternative
     # message and set itself that way.
-    def html_part=: (untyped msg) -> (untyped | untyped | nil)
+    def html_part=: (untyped msg) -> ::Array[Message]?
 
     # Helper to add a text part to a multipart/alternative email.  If this and
     # html_part are both defined in a message, then it will be a multipart/alternative
     # message and set itself that way.
-    def text_part=: (untyped msg) -> (untyped | untyped | nil)
+    def text_part=: (untyped msg) -> ::Array[Message]?
 
     # Adds a part to the parts list or creates the part list
-    def add_part: (Message part) -> untyped
+    def add_part: (Message part) -> ::Array[Message]
 
     # Allows you to add a part in block form to an existing mail message object
     #
@@ -3926,7 +3929,7 @@ module Mail
     #      p.part :content_type => "text/html", :body => "<b>test</b> HTML<br/>\nline #2"
     #    end
     #  end
-    def part: (?::Hash[untyped, untyped] | ::String params) ?{ (Part) -> void } -> untyped
+    def part: (?::Hash[untyped, untyped] | ::String params) ?{ (Part) -> void } -> ::Array[Message]
 
     # Adds a file to the message.  You have two options with this method, you can
     # just pass in the absolute path to the file you want and Mail will read the file,
@@ -4225,8 +4228,9 @@ module Mail
       #   # => "Möler"
       def []=: (Integer index, String | Integer replace_by) -> String
              | (Integer start, Integer length, String | Integer replace_by) -> String
-             | (Range[Integer] range, String replace_by) -> String
-             | (Regexp regexp, ?Integer | String capture, String replace_by) -> String
+             | (Range[Integer?] range, String replace_by) -> String
+             | (Regexp regexp, String replace_by) -> String
+             | (Regexp regexp, Integer | String capture, String replace_by) -> String
              | (String needle, String replace_by) -> String
 
       # Reverses all characters in the string.
@@ -4751,7 +4755,7 @@ module Mail
   class SMTP
     attr_accessor settings: Hash[Symbol, untyped]
 
-    DEFAULTS: { address: "localhost", port: 25, domain: "localhost.localdomain", user_name: nil, password: nil, authentication: nil, enable_starttls: nil, enable_starttls_auto: true, openssl_verify_mode: nil, ssl: nil, tls: nil, open_timeout: 5, read_timeout: 5 }
+    DEFAULTS: { address: "localhost", port: 25, domain: "localhost.localdomain", user_name: nil, password: nil, authentication: nil, enable_starttls: nil, enable_starttls_auto: true?, openssl_verify_mode: nil, ssl: nil, tls: nil, open_timeout: 5, read_timeout: 5 }
 
     def initialize: (Hash[Symbol, untyped] values) -> void
 

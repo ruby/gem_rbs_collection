@@ -53,8 +53,10 @@ string = optional.encoded
 
 # Mail::CommonAddressField
 to = Mail::ToField.new("Mikel <mikel@test.lindsaar.net>, bob@test.lindsaar.net")
+# An address without a domain ("Foo <bar>") gives nil
+# @type var maybe_strings: Array[String?]
+maybe_strings = to.addresses
 # @type var strings: Array[String]
-strings = to.addresses
 strings = to.formatted
 strings = to.group_names
 strings = to.decoded_group_addresses
