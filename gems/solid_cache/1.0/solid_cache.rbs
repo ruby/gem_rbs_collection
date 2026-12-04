@@ -1,0 +1,286 @@
+module SolidCache
+  VERSION: String
+
+  def self.executor: () -> untyped
+
+  def self.executor=: (untyped executor) -> untyped
+
+  def self.configuration: () -> Configuration
+
+  def self.configuration=: (Configuration configuration) -> Configuration
+
+  class Configuration
+    attr_reader store_options: Hash[Symbol, untyped]
+
+    attr_reader connects_to: Hash[Symbol, untyped]?
+
+    attr_reader executor: untyped
+
+    attr_reader size_estimate_samples: Integer
+
+    attr_reader encrypt: boolish
+
+    attr_reader encryption_context_properties: Hash[Symbol, untyped]?
+
+    def initialize: (?store_options: Hash[Symbol, untyped], ?database: Symbol | String | nil, ?databases: Array[Symbol | String] | Symbol | String | nil, ?connects_to: Hash[Symbol, untyped]?, ?executor: untyped, ?encrypt: boolish, ?encryption_context_properties: Hash[Symbol, untyped]?, ?size_estimate_samples: Integer) -> void
+
+    def sharded?: () -> boolish
+
+    def shard_keys: () -> Array[Symbol]
+
+    def encrypt?: () -> bool
+  end
+
+  class Engine < ::Rails::Engine
+  end
+
+  class MaglevHash[T]
+    TABLE_SIZE: Integer
+
+    attr_reader nodes: Array[T]
+
+    def initialize: (Array[T] nodes) -> void
+
+    def node: (untyped key) -> T
+  end
+
+  module Connections
+    def self.from_config: (Array[Symbol | String]? options) -> (Single | Sharded | Unmanaged)
+
+    class Sharded
+      attr_reader names: Array[Symbol]
+
+      attr_reader consistent_hash: MaglevHash[Symbol]
+
+      def initialize: (Array[Symbol] names) -> void
+
+      def with_each: () { () -> untyped } -> Array[Symbol]
+                   | () -> Enumerator[untyped, Array[Symbol]]
+
+      def with: [T] (Symbol name) { () -> T } -> T
+
+      def with_connection_for: [T] (untyped key) { () -> T } -> T
+
+      def assign: [K] (Array[K] keys) -> Hash[Symbol, Array[K]]
+
+      def count: () -> Integer
+    end
+
+    class Single
+      attr_reader name: Symbol
+
+      def initialize: (Symbol name) -> void
+
+      def with_each: [T] () { () -> T } -> T
+                   | () -> Enumerator[untyped, untyped]
+
+      def with: [T] (Symbol name) { () -> T } -> T
+
+      def with_connection_for: [T] (untyped key) { () -> T } -> T
+
+      def assign: [K] (Array[K] keys) -> Hash[Symbol, Array[K]]
+
+      def count: () -> Integer
+
+      def names: () -> Array[Symbol]
+    end
+
+    class Unmanaged
+      def with_each: [T] () { () -> T } -> T
+                   | () -> Enumerator[untyped, untyped]
+
+      def with: [T] (Symbol? name) { () -> T } -> T
+
+      def with_connection_for: [T] (untyped key) { () -> T } -> T
+
+      def assign: [K] (Array[K] keys) -> Hash[:default, Array[K]]
+
+      def count: () -> Integer
+
+      def names: () -> Array[:default]
+    end
+  end
+
+  class Store < ActiveSupport::Cache::Store
+    module Api
+      DEFAULT_MAX_KEY_BYTESIZE: Integer
+      SQL_WILDCARD_CHARS: Array[String]
+
+      attr_reader max_key_bytesize: Integer
+
+      def increment: (untyped name, ?Integer amount, ?Hash[Symbol, untyped]? options) -> Integer?
+
+      def decrement: (untyped name, ?Integer amount, ?Hash[Symbol, untyped]? options) -> Integer?
+
+      def cleanup: (?Hash[Symbol, untyped]? options) -> bot
+
+      def clear: (?Hash[Symbol, untyped]? options) -> untyped
+    end
+
+    module Connections
+      attr_reader shard_options: Array[Symbol | String]?
+
+      def with_each_connection: (?async: bool) { () -> untyped } -> untyped
+                              | (?async: bool) -> Enumerator[untyped, untyped]
+
+      def connections: () -> (SolidCache::Connections::Single | SolidCache::Connections::Sharded | SolidCache::Connections::Unmanaged)
+    end
+
+    module Entries
+      attr_reader clear_with: :truncate | :delete
+    end
+
+    module Execution
+    end
+
+    module Expiry
+      EXPIRY_MULTIPLIER: Integer
+
+      attr_reader expiry_batch_size: Integer
+
+      attr_reader expiry_method: :thread | :job
+
+      attr_reader expiry_queue: Symbol | String
+
+      attr_reader expires_per_write: Float
+
+      attr_reader max_age: Integer?
+
+      attr_reader max_entries: Integer?
+
+      attr_reader max_size: Integer?
+
+      def track_writes: (Integer count) -> untyped
+    end
+
+    module Failsafe
+      TRANSIENT_ACTIVE_RECORD_ERRORS: Array[singleton(ActiveRecord::ActiveRecordError)]
+      DEFAULT_ERROR_HANDLER: ^(method: Symbol, returning: untyped, exception: Exception) -> untyped
+    end
+
+    module Stats
+      type connection_stat = {
+        max_age: Integer?,
+        oldest_age: Float?,
+        max_entries: Integer?,
+        entries: Integer
+      }
+
+      def stats: () -> { connections: Integer, connection_stats: Hash[Symbol, connection_stat] }
+    end
+
+    include Api
+    include Connections
+    include Entries
+    include Execution
+    include Expiry
+    include Failsafe
+    include Stats
+
+    def initialize: (?Hash[Symbol, untyped] options) -> void
+
+    def self.supports_cache_versioning?: () -> true
+
+    def setup!: () -> (SolidCache::Connections::Single | SolidCache::Connections::Sharded | SolidCache::Connections::Unmanaged)
+  end
+
+  class Record < ::ActiveRecord::Base
+    NULL_INSTRUMENTER: ActiveSupport::Notifications::Instrumenter
+
+    def self.disable_instrumentation: [T] () { () -> T } -> T
+
+    def self.with_instrumenter: [T] (ActiveSupport::Notifications::Instrumenter instrumenter) { () -> T } -> T
+
+    def self.with_shard: [T] (Symbol? shard) { () -> T } -> T
+
+    def self.each_shard: () { () -> untyped } -> untyped
+                       | () -> Enumerator[untyped, untyped]
+  end
+
+  class Entry < Record
+    ESTIMATED_ROW_OVERHEAD: Integer
+    ESTIMATED_ENCRYPTION_OVERHEAD: Integer
+    KEY_HASH_ID_RANGE: Range[Integer]
+    MULTI_BATCH_SIZE: Integer
+
+    module Encryption
+      extend ActiveSupport::Concern
+    end
+
+    module Expiration
+      extend ActiveSupport::Concern
+    end
+
+    module Size
+      extend ActiveSupport::Concern
+
+      class Estimate
+        attr_reader samples: Integer
+
+        attr_reader max_records: Integer
+
+        def initialize: (samples: Integer) -> void
+
+        def size: () -> Integer
+
+        def exact?: () -> bool
+      end
+
+      class MovingAverageEstimate
+        ESTIMATES_KEY: String
+        MAX_RETAINED_ESTIMATES: Integer
+        TARGET_SAMPLED_FRACTION: Float
+
+        attr_reader samples: Integer
+
+        attr_reader size: Integer
+
+        def exact?: () -> bool
+
+        def initialize: (samples: Integer) -> void
+      end
+    end
+
+    include Encryption
+    include Expiration
+    include Size
+
+    def self.write: (String key, String value) -> untyped
+
+    def self.write_multi: (Array[{ key: String, value: String }] payloads) -> untyped
+
+    def self.read: (String key) -> String?
+
+    def self.read_multi: (Array[String] keys) -> Hash[String, String]
+
+    def self.delete_by_key: (*String keys) -> Integer
+
+    def self.clear_truncate: () -> untyped
+
+    def self.clear_delete: () -> Integer
+
+    def self.lock_and_write: (String key) { (String?) -> String? } -> String?
+
+    def self.id_range: () -> Integer
+
+    def self.expire: (Integer count, max_age: Integer?, max_entries: Integer?, max_size: Integer?) -> Integer?
+
+    def self.estimated_size: (?samples: Integer) -> Integer
+
+    def self.largest_byte_sizes: (Integer limit) -> ActiveRecord::Relation
+
+    def self.in_key_hash_range: (Range[Integer] range) -> ActiveRecord::Relation
+
+    def self.up_to_byte_size: (Integer cutoff) -> ActiveRecord::Relation
+  end
+
+  class ExpiryJob < ::ActiveJob::Base
+    def perform: (Integer count, ?shard: Symbol?, ?max_age: Integer?, ?max_entries: Integer?, ?max_size: Integer?) -> Integer?
+  end
+end
+
+module ActiveSupport
+  module Cache
+    SolidCacheStore: singleton(SolidCache::Store)
+  end
+end
