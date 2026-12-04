@@ -1,0 +1,161 @@
+# `require 'colorize'` extends String with Colorize::ClassMethods and
+# Colorize::InstanceMethods. `require 'colorized_string'` defines
+# ColorizedString without modifying String.
+module Colorize
+  VERSION: String
+
+  class ColorAlreadyExist < StandardError
+  end
+
+  class ColorDontExist < StandardError
+  end
+
+  type colorize_options = { ?color: Symbol?, ?background: Symbol?, ?mode: Symbol? } | Hash[Symbol, Symbol?]
+
+  module ClassMethods
+    def enable_readline_support: (?bool? value) -> bool
+
+    def enable_readline_support=: (bool? value) -> bool
+
+    def disable_colorization: (?bool? value) -> bool
+
+    def disable_colorization=: (bool? value) -> bool
+
+    def prevent_colors: (?bool? value) -> bool
+
+    def prevent_colors=: (bool? value) -> bool
+
+    def colors: () -> Array[Symbol]
+
+    def modes: () -> Array[Symbol]
+
+    def color_samples: () -> Array[Symbol]
+
+    def add_color_alias: (Symbol alias_name, Symbol color_name) -> Array[[ Symbol, Symbol ]]
+                       | (Hash[Symbol, Symbol] aliases) -> Array[[ Symbol, Symbol ]]
+
+    def color_codes: () -> Hash[Symbol, Integer]
+
+    def mode_codes: () -> Hash[Symbol, Integer]
+
+    def color_exist?: (Symbol color) -> bool
+  end
+
+  module InstanceMethods
+    def colorize: (Symbol | colorize_options params) -> self
+
+    def uncolorize: () -> self
+
+    def colorized?: () -> bool
+  end
+end
+
+class String
+  extend Colorize::ClassMethods
+  include Colorize::InstanceMethods
+
+  def black: () -> self
+
+  def red: () -> self
+
+  def green: () -> self
+
+  def yellow: () -> self
+
+  def blue: () -> self
+
+  def magenta: () -> self
+
+  def cyan: () -> self
+
+  def white: () -> self
+
+  def light_black: () -> self
+
+  def light_red: () -> self
+
+  def light_green: () -> self
+
+  def light_yellow: () -> self
+
+  def light_blue: () -> self
+
+  def light_magenta: () -> self
+
+  def light_cyan: () -> self
+
+  def light_white: () -> self
+
+  def grey: () -> self
+
+  def gray: () -> self
+
+  def on_black: () -> self
+
+  def on_red: () -> self
+
+  def on_green: () -> self
+
+  def on_yellow: () -> self
+
+  def on_blue: () -> self
+
+  def on_magenta: () -> self
+
+  def on_cyan: () -> self
+
+  def on_white: () -> self
+
+  def on_light_black: () -> self
+
+  def on_light_red: () -> self
+
+  def on_light_green: () -> self
+
+  def on_light_yellow: () -> self
+
+  def on_light_blue: () -> self
+
+  def on_light_magenta: () -> self
+
+  def on_light_cyan: () -> self
+
+  def on_light_white: () -> self
+
+  def on_grey: () -> self
+
+  def on_gray: () -> self
+
+  def bold: () -> self
+
+  def dim: () -> self
+
+  def italic: () -> self
+
+  def underline: () -> self
+
+  def blink: () -> self
+
+  def blink_slow: () -> self
+
+  def blink_fast: () -> self
+
+  def invert: () -> self
+
+  def hide: () -> self
+
+  def strike: () -> self
+
+  def double_underline: () -> self
+
+  def reveal: () -> self
+
+  def overlined: () -> self
+end
+
+class ColorizedString < String
+  extend Colorize::ClassMethods
+  include Colorize::InstanceMethods
+
+  def self.[]: (String string) -> ColorizedString
+end
