@@ -1,0 +1,287 @@
+module Propshaft
+  # Defined in propshaft/version, which `require 'propshaft'` does not load.
+  VERSION: String
+
+  interface _Logger
+    def debug: (?untyped progname) ?{ () -> untyped } -> untyped
+
+    def info: (?untyped progname) ?{ () -> untyped } -> untyped
+
+    def warn: (?untyped progname) ?{ () -> untyped } -> untyped
+
+    def error: (?untyped progname) ?{ () -> untyped } -> untyped
+
+    def fatal: (?untyped progname) ?{ () -> untyped } -> untyped
+  end
+
+  def self.logger: () -> _Logger
+
+  def self.logger=: (_Logger logger) -> _Logger
+
+  class Error < StandardError
+  end
+
+  class MissingAssetError < Error
+    def initialize: (String | Pathname path) -> void
+
+    def message: () -> String
+  end
+
+  class Assembly
+    attr_reader config: ActiveSupport::OrderedOptions
+
+    def initialize: (ActiveSupport::OrderedOptions config) -> void
+
+    def load_path: () -> LoadPath
+
+    def resolver: () -> (Resolver::Static | Resolver::Dynamic)
+
+    def prefix: () -> String
+
+    def processor: () -> Processor
+
+    def compilers: () -> Compilers
+
+    def reveal: (?:logical_path | :path path_type) -> Array[Pathname]
+  end
+
+  class Asset
+    CONTENT_TYPES_WITH_UTF8_CHARSET: Array[Mime::Type?]
+
+    attr_reader path: Pathname
+
+    attr_reader logical_path: Pathname
+
+    attr_reader load_path: LoadPath
+
+    def self.extract_path_and_digest: (String digested_path) -> [ String, String? ]
+
+    def initialize: (Pathname path, logical_path: Pathname | String, load_path: LoadPath) -> void
+
+    def compiled_content: () -> String
+
+    def content: (?encoding: String | Encoding) -> String
+
+    def content_type: () -> Mime::Type?
+
+    def content_type_with_charset: () -> (String | Mime::Type | nil)
+
+    def length: () -> Integer
+
+    def digest: () -> String
+
+    def integrity: (hash_algorithm: String) -> String
+
+    def digested_path: () -> Pathname
+
+    def fresh?: (String? digest) -> boolish
+
+    def ==: (Asset other_asset) -> bool
+  end
+
+  class LoadPath
+    attr_reader paths: Array[Pathname]
+
+    attr_reader compilers: Compilers
+
+    attr_reader version: String?
+
+    attr_reader integrity_hash_algorithm: String?
+
+    def initialize: (?Array[Pathname | String] | Pathname | String paths, compilers: Compilers, ?version: String?, ?file_watcher: untyped, ?integrity_hash_algorithm: String?) -> void
+
+    def find: (String asset_name) -> Asset?
+
+    def find_referenced_by: (Asset asset) -> Set[Asset]
+
+    def assets: () -> Array[Asset]
+
+    def asset_paths_by_type: (String content_type) -> Array[String]
+
+    def asset_paths_by_glob: (String glob) -> Array[String]
+
+    def manifest: () -> Manifest
+
+    def cache_sweeper: () -> untyped
+  end
+
+  class Manifest
+    class ManifestEntry
+      attr_reader logical_path: String
+
+      attr_reader digested_path: String
+
+      attr_reader integrity: String?
+
+      def initialize: (logical_path: String, digested_path: String, integrity: String?) -> void
+
+      def to_h: () -> { digested_path: String, integrity: String? }
+    end
+
+    def self.from_path: (Pathname manifest_path) -> Manifest
+
+    def initialize: (?integrity_hash_algorithm: String?) -> void
+
+    def push_asset: (Asset asset) -> ManifestEntry
+
+    def push: (ManifestEntry entry) -> ManifestEntry
+
+    alias << push
+
+    def []: (String logical_path) -> ManifestEntry?
+
+    def delete: (String logical_path) -> ManifestEntry?
+
+    def to_json: () -> String
+
+    def transform_values: [U] () { (ManifestEntry) -> U } -> Hash[String, U]
+                        | () -> Enumerator[ManifestEntry, Hash[String, untyped]]
+  end
+
+  class OutputPath
+    type file_info = { logical_path: String, digest: String?, mtime: Time }
+
+    attr_reader path: Pathname
+
+    attr_reader manifest: Manifest
+
+    def initialize: (Pathname path, Manifest manifest) -> void
+
+    def clean: (Integer count, Numeric | ActiveSupport::Duration age) -> void
+
+    def files: () -> Hash[String, file_info]
+  end
+
+  class Processor
+    attr_reader load_path: LoadPath
+
+    attr_reader output_path: Pathname
+
+    attr_reader compilers: Compilers
+
+    attr_reader manifest_path: Pathname
+
+    def initialize: (load_path: LoadPath, output_path: Pathname, compilers: Compilers, manifest_path: Pathname) -> void
+
+    def process: () -> void
+
+    def clobber: () -> void
+
+    def clean: (Integer count) -> void
+  end
+
+  class Compilers
+    attr_reader registrations: Hash[String, Array[singleton(Compiler)]]
+
+    attr_reader assembly: Assembly
+
+    def initialize: (Assembly assembly) -> void
+
+    def register: (String mime_type, singleton(Compiler) klass) -> Array[singleton(Compiler)]
+
+    def any?: () -> bool
+
+    def compilable?: (Asset asset) -> bool
+
+    def compile: (Asset asset) -> String
+
+    def referenced_by: (Asset asset) -> Set[Asset]
+  end
+
+  class Compiler
+    attr_reader assembly: Assembly
+
+    def config: () -> ActiveSupport::OrderedOptions
+
+    def load_path: () -> LoadPath
+
+    def initialize: (Assembly assembly) -> void
+
+    def compile: (Asset asset, String input) -> String
+
+    def referenced_by: (Asset asset) -> Set[Asset]
+
+    class CssAssetUrls < Compiler
+      ASSET_URL_PATTERN: Regexp
+
+      def compile: (Asset asset, String input) -> String
+
+      def referenced_by: (Asset asset, ?references: Set[Asset]) -> Set[Asset]
+    end
+
+    class JsAssetUrls < Compiler
+      ASSET_URL_PATTERN: Regexp
+
+      def compile: (Asset asset, String input) -> String
+
+      def referenced_by: (Asset asset, ?references: Set[Asset]) -> Set[Asset]
+    end
+
+    class SourceMappingUrls < Compiler
+      SOURCE_MAPPING_PATTERN: Regexp
+
+      def compile: (Asset asset, String input) -> String
+    end
+  end
+
+  module Resolver
+    class Dynamic
+      attr_reader load_path: LoadPath
+
+      attr_reader prefix: String
+
+      def initialize: (load_path: LoadPath, prefix: String) -> void
+
+      def resolve: (String logical_path) -> String?
+
+      def integrity: (String logical_path) -> String?
+
+      def read: (String logical_path, ?Hash[Symbol, untyped] options) -> String?
+    end
+
+    class Static
+      attr_reader manifest_path: Pathname
+
+      attr_reader prefix: String
+
+      def initialize: (manifest_path: Pathname, prefix: String) -> void
+
+      def resolve: (String logical_path) -> String?
+
+      def integrity: (String logical_path) -> String?
+
+      def read: (String logical_path, ?encoding: String | Encoding) -> String?
+    end
+  end
+
+  class Server
+    def initialize: (untyped app, Assembly assembly) -> void
+
+    def call: (Hash[String, untyped] env) -> [ Integer, Hash[String, untyped], untyped ]
+
+    def inspect: () -> String
+  end
+
+  class QuietAssets
+    def initialize: (untyped app) -> void
+
+    def call: (Hash[String, untyped] env) -> untyped
+  end
+
+  module Helper
+    def asset_integrity: (String path, ?Hash[Symbol, untyped] options) -> String?
+
+    def compute_asset_path: (String path, ?Hash[Symbol, untyped] options) -> String
+
+    def stylesheet_link_tag: (*untyped sources) -> ActiveSupport::SafeBuffer
+
+    def javascript_include_tag: (*untyped sources) -> ActiveSupport::SafeBuffer
+
+    def all_stylesheets_paths: () -> Array[String]
+
+    def app_stylesheets_paths: () -> Array[String]
+  end
+
+  class Railtie < ::Rails::Railtie
+  end
+end
