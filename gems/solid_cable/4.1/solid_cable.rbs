@@ -1,0 +1,157 @@
+module SolidCable
+  VERSION: String
+
+  def self.configuration: () -> Configuration
+
+  def self.configure: (**untyped options) -> Configuration
+
+  def self.reset_configuration!: () -> nil
+
+  def self.connects_to: () -> Hash[Symbol, untyped]
+
+  def self.silence_polling?: () -> bool
+
+  def self.polling_interval: () -> ActiveSupport::Duration
+
+  def self.message_retention: () -> ActiveSupport::Duration
+
+  def self.autotrim?: () -> bool
+
+  def self.trim_batch_size: () -> Integer
+
+  def self.use_skip_locked: () -> bool
+
+  def self.reconnect_attempts: () -> Array[Numeric]
+
+  def self.writer_batch_size: () -> Integer
+
+  def self.writer_batch_delay: () -> (ActiveSupport::Duration | Integer)
+
+  def self.encrypt?: () -> bool
+
+  def self.encryption_context_properties: () -> Hash[Symbol, untyped]?
+
+  class Configuration
+    def initialize: (**untyped options) -> void
+
+    attr_writer connects_to: Hash[Symbol | String, untyped]?
+
+    attr_writer silence_polling: bool?
+
+    attr_writer polling_interval: String | Numeric | ActiveSupport::Duration | nil
+
+    attr_writer message_retention: String | Numeric | ActiveSupport::Duration | nil
+
+    attr_writer autotrim: bool?
+
+    attr_writer trim_batch_size: Integer?
+
+    attr_writer use_skip_locked: bool?
+
+    attr_writer reconnect_attempts: Integer | Array[Numeric] | nil
+
+    attr_writer writer_batch_size: Integer?
+
+    attr_writer writer_batch_delay: String | Numeric | ActiveSupport::Duration | nil
+
+    attr_writer encrypt: bool?
+
+    attr_writer encryption_context_properties: Hash[Symbol | String, untyped]?
+
+    def connects_to: () -> Hash[Symbol, untyped]
+
+    def silence_polling?: () -> bool
+
+    def polling_interval: () -> ActiveSupport::Duration
+
+    def message_retention: () -> ActiveSupport::Duration
+
+    def autotrim?: () -> bool
+
+    def trim_batch_size: () -> Integer
+
+    def use_skip_locked: () -> bool
+
+    def reconnect_attempts: () -> Array[Numeric]
+
+    def writer_batch_size: () -> Integer
+
+    def writer_batch_delay: () -> (ActiveSupport::Duration | Integer)
+
+    def encrypt?: () -> bool
+
+    def encryption_context_properties: () -> Hash[Symbol, untyped]?
+  end
+
+  class Engine < ::Rails::Engine
+  end
+
+  module Trimming
+    TRIM_MULTIPLIER: Integer
+  end
+
+  class BatchedBroadcaster
+    include Trimming
+
+    class Stopped < StandardError
+    end
+
+    class Message < Struct[untyped]
+      attr_accessor channel: String?
+
+      attr_accessor payload: String?
+
+      def self.new: (?channel: String?, ?payload: String?) -> instance
+    end
+
+    def initialize: (?batch_size: Integer, ?batch_delay: Numeric | ActiveSupport::Duration) -> void
+
+    def broadcast: (String channel, String payload) -> void
+
+    def shutdown: () -> void
+  end
+
+  class Record < ::ActiveRecord::Base
+    def self.non_blocking_lock: () -> ActiveRecord::Relation
+  end
+
+  class Message < SolidCable::Record
+    module Encryption
+      extend ActiveSupport::Concern
+    end
+
+    include Encryption
+
+    def self.trimmable: () -> ActiveRecord::Relation
+
+    def self.broadcastable: (Array[Integer] channel_hashes, Integer | String | nil last_id) -> ActiveRecord::Relation
+
+    def self.broadcast: (String channel, String payload) -> untyped
+
+    def self.broadcast_batch: (Array[BatchedBroadcaster::Message] broadcasts) -> untyped
+
+    def self.channel_hash_for: (String | Symbol channel) -> Integer
+  end
+
+  class TrimJob < ::ActiveJob::Base
+    def perform: (?trim_batch_size: Integer) -> Integer
+  end
+end
+
+module ActionCable
+  module SubscriptionAdapter
+    class SolidCable < ::ActionCable::SubscriptionAdapter::Base
+      prepend ::ActionCable::SubscriptionAdapter::ChannelPrefix
+
+      def initialize: (*untyped) -> void
+
+      def broadcast: (String channel, String payload) -> void
+
+      def subscribe: (String channel, untyped subscriber, ?(^() -> untyped)? success_callback) -> void
+
+      def unsubscribe: (String channel, untyped subscriber) -> void
+
+      def shutdown: () -> void
+    end
+  end
+end
