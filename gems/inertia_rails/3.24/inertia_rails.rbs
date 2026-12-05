@@ -1,0 +1,404 @@
+module InertiaRails
+  VERSION: String
+
+  def self.configure: () { (Configuration) -> void } -> untyped
+
+  def self.configuration: () -> Configuration
+
+  def self.cache_store: () -> ActiveSupport::Cache::Store
+
+  def self.deprecator: () -> ActiveSupport::Deprecation
+
+  def self.lazy: (?untyped value) ?{ () -> untyped } -> LazyProp
+
+  def self.optional: (**untyped options) { () -> untyped } -> OptionalProp
+
+  def self.always: (**untyped options) { () -> untyped } -> AlwaysProp
+
+  def self.once: (?fresh: bool, ?key: String?, ?expires_in: ActiveSupport::Duration | Numeric | nil, **untyped options) { () -> untyped } -> OnceProp
+
+  def self.merge: (?match_on: String | Array[String] | nil, ?append: bool | String | Array[String] | Hash[Symbol | String, untyped], ?prepend: bool | String | Array[String] | Hash[Symbol | String, untyped], **untyped options) { () -> untyped } -> MergeProp
+
+  def self.deep_merge: (?match_on: String | Array[String] | nil) { () -> untyped } -> MergeProp
+
+  def self.cache: (untyped key, **untyped options) { () -> untyped } -> CachedProp
+
+  def self.defer: (?group: String?, ?merge: bool, ?deep_merge: bool, ?match_on: String | Array[String] | nil, ?once: bool, ?rescue: bool, **untyped options) { () -> untyped } -> DeferProp
+
+  def self.scroll: (?untyped metadata, ?defer: bool, ?group: String?, ?wrapper: String?, **untyped options) { () -> untyped } -> ScrollProp
+
+  def self.live: (*untyped streamables, ?streams: untyped, ?throttle: ActiveSupport::Duration | Numeric | nil) { () -> untyped } -> LiveProp
+
+  def self.broadcast: (*untyped streamables, ?streams: untyped, ?props: Array[String | Symbol]?, ?to_others: bool) -> void
+
+  def self.broadcast_later: (*untyped streamables, ?streams: untyped, ?to_others: bool) -> void
+
+  def self.precognition!: (untyped model_or_errors) -> false
+
+  class Error < StandardError
+  end
+
+  class DoublePrecognitionError < StandardError
+    def initialize: () -> void
+  end
+
+  class SSRError < Error
+    attr_reader type: String?
+    attr_reader hint: String?
+    attr_reader browser_api: String?
+    attr_reader stack: String?
+    attr_reader source_location: untyped
+
+    def initialize: (?String? message, ?type: String?, ?hint: String?, ?browser_api: String?, ?stack: String?, ?source_location: untyped) -> void
+
+    def self.from_response: (Hash[String, untyped] body) -> SSRError
+  end
+
+  class PrecognitionResponse < Exception
+    attr_reader errors: Hash[untyped, untyped]
+
+    def initialize: (Hash[untyped, untyped] errors) -> void
+  end
+
+  module Precognition
+    def self.validate: (untyped model_or_errors) -> Hash[untyped, untyped]?
+  end
+
+  class Configuration
+    DEFAULT_SSR_URL: String
+    XSRF_COOKIE_REFRESH_OPTIONS: Array[Symbol]
+    DEFAULTS: Hash[Symbol, untyped]
+    OPTION_NAMES: Array[Symbol]
+
+    def self.default: () -> Configuration
+
+    def initialize: (?controller: untyped, **untyped attrs) -> void
+
+    def bind_controller: (untyped controller) -> Configuration
+
+    def freeze: () -> self
+
+    def merge!: (Configuration config) -> self
+
+    def merge: (Configuration config) -> Configuration
+
+    def with_defaults: (Configuration config) -> self
+
+    def component_path_resolver: (path: String, action: String) -> String
+
+    def component_path_resolver=: (untyped value) -> untyped
+
+    def prop_transformer: (props: Hash[untyped, untyped]) -> Hash[untyped, untyped]
+
+    def prop_transformer=: (untyped value) -> untyped
+
+    def on_ssr_error: () -> untyped
+
+    def on_ssr_error=: (untyped value) -> untyped
+
+    def cache_store: () -> ActiveSupport::Cache::Store
+
+    def cache_store=: (ActiveSupport::Cache::Store? value) -> ActiveSupport::Cache::Store?
+
+    def devtools: () -> untyped
+
+    def xsrf_cookie_refresh: () -> Symbol
+
+    def xsrf_cookie_refresh=: (Symbol | String | Proc value) -> untyped
+
+    def ssr_timeout: () -> Float
+
+    def ssr_timeout=: (Numeric | String | Proc value) -> untyped
+
+    def head_attribute: () -> Symbol
+
+    def meta_prop: () -> Symbol
+
+    def meta_title_template: () -> untyped
+
+    def meta_title_template=: (untyped value) -> untyped
+
+    attr_accessor deep_merge_shared_data: untyped
+    attr_accessor default_render: untyped
+    attr_accessor layout: untyped
+    attr_accessor encrypt_history: untyped
+    attr_accessor preserve_big_integers: untyped
+    attr_accessor live_streams_secret: untyped
+    attr_accessor ssr_enabled: untyped
+    attr_accessor ssr_url: untyped
+    attr_accessor ssr_raise_on_error: untyped
+    attr_accessor ssr_bundle: untyped
+    attr_accessor ssr_cache: untyped
+    attr_accessor ssr_runtime: untyped
+    attr_accessor version: untyped
+    attr_accessor parent_controller: untyped
+    attr_accessor always_include_errors_hash: untyped
+    attr_accessor convert_external_redirects: untyped
+    attr_accessor convert_fragment_redirects: untyped
+    attr_accessor use_script_element_for_initial_page: untyped
+    attr_accessor use_data_inertia_head_attribute: untyped
+    attr_accessor server_head: untyped
+    attr_accessor root_dom_id: untyped
+    attr_accessor flash_keys: untyped
+    attr_accessor precognition_prevent_writes: untyped
+    attr_accessor expose_shared_prop_keys: untyped
+  end
+
+  class RawJson
+    def self.encoder_embeds_fragments?: () -> bool
+
+    def initialize: (String json_string) -> void
+
+    def to_json: (*untyped) -> String
+
+    def as_json: (*untyped) -> untyped
+  end
+
+  module PropOnceable
+    attr_reader once_key: String?
+    attr_reader once_expires_in: ActiveSupport::Duration | Numeric | nil
+
+    def once?: () -> bool
+
+    def fresh?: () -> bool
+
+    def expires_at: () -> Integer?
+  end
+
+  module PropMergeable
+    attr_reader match_on: Array[String]?
+    attr_reader appends_at_paths: Array[String]
+    attr_reader prepends_at_paths: Array[String]
+
+    def appends_at_root?: () -> bool
+
+    def prepends_at_root?: () -> bool
+
+    def merges_at_root?: () -> bool
+
+    def merge?: () -> bool
+
+    def deep_merge?: () -> bool
+  end
+
+  module PropCacheable
+    def cached?: () -> bool
+  end
+
+  module PropLiveable
+    def live?: () -> bool
+
+    def live_metadata: () -> Hash[Symbol, untyped]
+  end
+
+  class BaseProp
+    def initialize: (**untyped) ?{ () -> untyped } -> void
+
+    def call: (untyped controller, **untyped) -> untyped
+  end
+
+  class IgnoreOnFirstLoadProp < BaseProp
+  end
+
+  class AlwaysProp < BaseProp
+    include PropLiveable
+  end
+
+  class LazyProp < IgnoreOnFirstLoadProp
+    def initialize: (?untyped value) ?{ () -> untyped } -> void
+
+    def value: () -> untyped
+  end
+
+  class OptionalProp < IgnoreOnFirstLoadProp
+    include PropOnceable
+    include PropCacheable
+    include PropLiveable
+  end
+
+  class CachedProp < BaseProp
+    include PropCacheable
+    include PropLiveable
+
+    def initialize: (untyped key, **untyped options) { () -> untyped } -> void
+  end
+
+  class DeferProp < IgnoreOnFirstLoadProp
+    include PropOnceable
+    include PropMergeable
+    include PropCacheable
+    include PropLiveable
+
+    DEFAULT_GROUP: String
+
+    attr_reader group: String
+
+    def initialize: (**untyped props) { () -> untyped } -> void
+
+    def deferred?: () -> true
+
+    def rescue?: () -> bool
+  end
+
+  class MergeProp < BaseProp
+    include PropOnceable
+    include PropMergeable
+    include PropLiveable
+  end
+
+  class OnceProp < BaseProp
+    include PropOnceable
+    include PropLiveable
+  end
+
+  class LiveProp < BaseProp
+    include PropLiveable
+  end
+
+  class ScrollProp < BaseProp
+    include PropMergeable
+    include PropLiveable
+
+    attr_reader group: String
+
+    def initialize: (**untyped options) { () -> untyped } -> void
+
+    def deferred?: () -> bool
+
+    def metadata: () -> Hash[Symbol, untyped]
+
+    def with_merge_intent: (String scroll_intent) -> ScrollProp
+  end
+
+  class MetaTag
+    UNARY_TAGS: Array[Symbol]
+    LD_JSON_TYPE: String
+    DEFAULT_SCRIPT_TYPE: String
+    GENERATABLE_HEAD_KEY_PROPERTIES: Array[Symbol]
+
+    def initialize: (?tag_name: (String | Symbol)?, ?head_key: String?, ?allow_duplicates: bool, ?type: String?, **untyped tag_data) -> void
+
+    def as_json: (?untyped _options) -> Hash[Symbol, untyped]
+
+    def to_tag: (?untyped tag_helper, ?inertia_attribute: Symbol?) -> ActiveSupport::SafeBuffer
+
+    def []: (String | Symbol key) -> untyped
+  end
+
+  class MetaTagBuilder
+    def initialize: () -> void
+
+    def meta_tags: () -> Array[MetaTag]
+
+    def title: () -> String?
+
+    def add: (Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]] meta_tag) -> self
+
+    def remove: (?String? head_key) ?{ (MetaTag) -> boolish } -> self
+
+    def clear: () -> self
+  end
+
+  module FlashExtension
+    INERTIA_KEY: String
+
+    def inertia: () -> InertiaFlashScope
+
+    def inertia_now_keys: () -> Set[String]
+
+    class InertiaFlashScope
+      def initialize: (untyped flash_or_now) -> void
+
+      def []=: (String | Symbol key, untyped value) -> untyped
+
+      def []: (String | Symbol key) -> untyped
+
+      def to_hash: () -> Hash[String, untyped]
+      alias to_h to_hash
+    end
+  end
+
+  module InertiaRequest
+    def inertia?: () -> bool
+
+    def inertia_partial?: () -> bool
+
+    def inertia_precognitive?: () -> bool
+
+    def inertia_precognitive_validate_only: () -> Array[String]?
+  end
+
+  module InertiaMapper
+    def inertia: (*untyped args, **untyped options) -> untyped
+  end
+
+  module Helper
+    def inertia_ssr_head: () ?{ () -> untyped } -> untyped
+
+    def inertia_headers: () -> untyped
+
+    def inertia_rendering?: () -> boolish
+
+    def inertia_page: () -> Hash[Symbol, untyped]?
+
+    def inertia_meta_tags: (?default_title: String?) -> ActiveSupport::SafeBuffer
+
+    def inertia_root: (?id: String?, ?page: Hash[Symbol, untyped]?) -> ActiveSupport::SafeBuffer
+
+    def inertia_devtools_tag: () -> ActiveSupport::SafeBuffer?
+  end
+
+  module Controller
+    extend ActiveSupport::Concern
+
+    module ClassMethods
+      def inertia_share: (?Hash[untyped, untyped]? hash, **untyped props) ?{ () -> Hash[untyped, untyped]? } -> untyped
+
+      def inertia_config: (**untyped attrs) -> Configuration
+
+      def use_inertia_instance_props: () -> untyped
+
+      def _inertia_configuration: () -> Configuration
+    end
+
+    def inertia_share: (**untyped props) ?{ () -> Hash[untyped, untyped]? } -> untyped
+
+    def inertia_meta: () -> MetaTagBuilder
+
+    def precognition!: (untyped model_or_errors) -> false
+
+    def precognition: (untyped model_or_errors) -> true?
+  end
+
+  class Engine < ::Rails::Engine
+  end
+end
+
+module ActionController
+  class Base
+    include InertiaRails::Controller
+    extend InertiaRails::Controller::ClassMethods
+  end
+end
+
+module ActionDispatch
+  class Request
+    include InertiaRails::InertiaRequest
+  end
+
+  module Routing
+    class Mapper
+      include InertiaRails::InertiaMapper
+    end
+  end
+
+  class Flash
+    class FlashHash
+      include InertiaRails::FlashExtension
+    end
+
+    class FlashNow
+      include InertiaRails::FlashExtension
+    end
+  end
+end
