@@ -1,0 +1,291 @@
+module Typelizer
+  VERSION: String
+  TYPE_MAPPING: Hash[Symbol, Symbol]
+  DEFAULT_TYPES_GLOBAL: Array[String]
+  CONFIGS_AFFECTING_OUTPUT: Array[Symbol]
+  CONFIGS_AFFECTING_INDEX_ONLY_OUTPUT: Array[Symbol]
+  CONFIGS_AFFECTING_INDEX_OUTPUT: Array[Symbol]
+  CONFIGS_NOT_AFFECTING_OUTPUT: Array[Symbol]
+
+  def self.enabled?: () -> bool
+
+  def self.logger: () -> Logger
+
+  def self.logger=: (Logger) -> Logger
+
+  def self.base_classes: () -> Set[String]
+
+  def self.configuration: () -> Configuration
+
+  def self.configure: () { (Configuration) -> void } -> untyped
+
+  def self.interfaces: (?writer_name: (String | Symbol)?) -> Array[Interface]
+
+  def self.openapi_schemas: (?writer_name: (String | Symbol)?, ?openapi_version: String) -> Hash[String, Hash[Symbol | String, untyped]]
+
+  def self.dirs: () -> Array[Pathname | String]
+
+  def self.dirs=: (Array[Pathname | String]) -> Array[Pathname | String]
+
+  def self.reject_class: () -> untyped
+
+  def self.reject_class=: (untyped) -> untyped
+
+  def self.listen: () -> untyped
+
+  def self.listen=: (untyped) -> untyped
+
+  def self.writer: (?(String | Symbol)? name, ?from: (String | Symbol)?) ?{ (Config) -> void } -> Config
+
+  class Config < Struct[untyped]
+    attr_accessor serializer_name_mapper: untyped
+    attr_accessor filename_mapper: untyped
+    attr_accessor serializer_model_mapper: untyped
+    attr_accessor properties_transformer: untyped
+    attr_accessor properties_sort_order: Symbol | Proc | nil
+    attr_accessor imports_sort_order: Symbol | Proc | nil
+    attr_accessor model_plugin: Module
+    attr_accessor serializer_plugin: Module
+    attr_accessor plugin_configs: Hash[Symbol, untyped]
+    attr_accessor type_mapping: Hash[Symbol, Symbol]
+    attr_accessor null_strategy: Symbol
+    attr_writer output_dir: Pathname | String | Proc
+    attr_accessor types_import_path: String
+    attr_accessor types_global: Array[String]
+    attr_accessor verbatim_module_syntax: bool
+    attr_accessor inheritance_strategy: Symbol
+    attr_accessor associations_strategy: Symbol
+    attr_accessor reject_class: untyped
+    attr_accessor comments: bool
+    attr_accessor prefer_double_quotes: bool
+    attr_accessor enum_runtime: bool
+
+    def self.new: (?serializer_name_mapper: untyped, ?filename_mapper: untyped, ?serializer_model_mapper: untyped, ?properties_transformer: untyped, ?properties_sort_order: Symbol | Proc | nil, ?imports_sort_order: Symbol | Proc | nil, ?model_plugin: Module?, ?serializer_plugin: Module?, ?plugin_configs: Hash[Symbol, untyped]?, ?type_mapping: Hash[Symbol, Symbol]?, ?null_strategy: Symbol?, ?output_dir: Pathname | String | Proc | nil, ?types_import_path: String?, ?types_global: Array[String]?, ?verbatim_module_syntax: bool?, ?inheritance_strategy: Symbol?, ?associations_strategy: Symbol?, ?reject_class: untyped, ?comments: bool?, ?prefer_double_quotes: bool?, ?enum_runtime: bool?) -> Config
+
+    def self.defaults: () -> Hash[Symbol, untyped]
+
+    def self.build: (**untyped overrides) -> Config
+
+    def self.default_output_dir: () -> Pathname
+
+    def with_overrides: (**untyped overrides) -> Config
+
+    def output_dir: () -> (Pathname | String)
+  end
+
+  class RouteConfig < Struct[untyped]
+    attr_accessor enabled: bool
+    attr_writer output_dir: (Pathname | String)?
+    attr_accessor include: Array[Regexp | String]?
+    attr_accessor exclude: Array[Regexp | String]?
+    attr_accessor camel_case: bool
+    attr_accessor format: Symbol
+
+    def self.new: (?enabled: bool?, ?output_dir: (Pathname | String)?, ?include: Array[Regexp | String]?, ?exclude: Array[Regexp | String]?, ?camel_case: bool?, ?format: Symbol?) -> RouteConfig
+
+    def self.defaults: () -> Hash[Symbol, untyped]
+
+    def self.build: (**untyped overrides) -> RouteConfig
+
+    def ts?: () -> bool
+
+    def js?: () -> bool
+
+    def file_ext: () -> String
+
+    def output_dir: () -> (Pathname | String)
+  end
+
+  class Configuration
+    DEFAULT_WRITER_NAME: Symbol
+
+    attr_accessor dirs: Array[Pathname | String]
+    attr_accessor listen: untyped
+    attr_reader writers: Hash[Symbol, Config]
+    attr_reader global_settings: Hash[Symbol, untyped]
+
+    def initialize: () -> void
+
+    def routes: () -> RouteConfig
+
+    def writer: (?(String | Symbol)? name, ?from: (String | Symbol)?) ?{ (Config) -> void } -> Config
+
+    def writer_config: (?(String | Symbol)? name) -> Config
+
+    def reset_writers!: () -> untyped
+
+    attr_accessor serializer_name_mapper: untyped
+    attr_accessor filename_mapper: untyped
+    attr_accessor serializer_model_mapper: untyped
+    attr_accessor properties_transformer: untyped
+    attr_accessor properties_sort_order: Symbol | Proc | nil
+    attr_accessor imports_sort_order: Symbol | Proc | nil
+    attr_accessor model_plugin: Module
+    attr_accessor serializer_plugin: Module
+    attr_accessor plugin_configs: Hash[Symbol, untyped]
+    attr_accessor type_mapping: Hash[Symbol, Symbol]
+    attr_accessor null_strategy: Symbol
+    attr_accessor output_dir: Pathname | String
+    attr_accessor types_import_path: String
+    attr_accessor types_global: Array[String]
+    attr_accessor verbatim_module_syntax: bool
+    attr_accessor inheritance_strategy: Symbol
+    attr_accessor associations_strategy: Symbol
+    attr_accessor reject_class: untyped
+    attr_accessor comments: bool
+    attr_accessor prefer_double_quotes: bool
+    attr_accessor enum_runtime: bool
+  end
+
+  class SerializerConfigLayer
+    VALID_KEYS: Set[Symbol]
+
+    def initialize: (Hash[Symbol, untyped] target_hash) -> void
+
+    def to_h: () -> Hash[Symbol, untyped]
+
+    attr_accessor serializer_name_mapper: untyped
+    attr_accessor filename_mapper: untyped
+    attr_accessor serializer_model_mapper: untyped
+    attr_accessor properties_transformer: untyped
+    attr_accessor properties_sort_order: Symbol | Proc | nil
+    attr_accessor imports_sort_order: Symbol | Proc | nil
+    attr_accessor model_plugin: Module?
+    attr_accessor serializer_plugin: Module?
+    attr_accessor plugin_configs: Hash[Symbol, untyped]?
+    attr_accessor type_mapping: Hash[Symbol, Symbol]?
+    attr_accessor null_strategy: Symbol?
+    attr_accessor output_dir: (Pathname | String)?
+    attr_accessor types_import_path: String?
+    attr_accessor types_global: Array[String]?
+    attr_accessor verbatim_module_syntax: bool?
+    attr_accessor inheritance_strategy: Symbol?
+    attr_accessor associations_strategy: Symbol?
+    attr_accessor reject_class: untyped
+    attr_accessor comments: bool?
+    attr_accessor prefer_double_quotes: bool?
+    attr_accessor enum_runtime: bool?
+  end
+
+  module DSL
+    def self.disable!: () -> void
+
+    module ClassMethods
+      attr_accessor keyless_type: Array[untyped]?
+
+      def typelizer_config: () ?{ (SerializerConfigLayer) [self: SerializerConfigLayer] -> void } -> SerializerConfigLayer
+
+      def typelize_from: (Class | Module | String | Symbol model) -> Symbol
+
+      def typelize: (?untyped type, ?Hash[Symbol, untyped] type_params, **untyped attributes) -> untyped
+
+      def typelize_meta: (**untyped attributes) -> untyped
+
+      def store_type: (Symbol attribute_name, String | Symbol name, Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+    end
+  end
+
+  class Property < Struct[untyped]
+    attr_accessor name: String | Symbol
+    attr_accessor type: untyped
+    attr_accessor optional: bool?
+    attr_accessor nullable: bool?
+    attr_accessor multi: bool?
+    attr_accessor column_name: (String | Symbol)?
+    attr_accessor column_type: Symbol?
+    attr_accessor comment: String?
+    attr_accessor enum: Array[untyped]?
+    attr_accessor enum_type_name: String?
+    attr_accessor deprecated: bool?
+    attr_accessor with_traits: Array[Symbol | String]?
+
+    def self.new: (?name: (String | Symbol)?, ?type: untyped, ?optional: bool?, ?nullable: bool?, ?multi: bool?, ?column_name: (String | Symbol)?, ?column_type: Symbol?, ?comment: String?, ?enum: Array[untyped]?, ?enum_type_name: String?, ?deprecated: bool?, ?with_traits: Array[Symbol | String]?) -> Property
+
+    def with: (**untyped attrs) -> Property
+
+    def lookup_in: (Hash[Symbol, untyped] hash) -> untyped
+
+    def inspect: () -> String
+
+    def eql?: (untyped other) -> bool
+
+    def to_s: () -> String
+
+    def trait_type_names: () -> Array[String]
+
+    def render: (?sort_order: Symbol | Proc | nil, ?prefer_double_quotes: bool) -> String
+
+    def fingerprint: () -> String
+
+    def enum_definition: (?sort_order: Symbol | Proc | nil, ?prefer_double_quotes: bool) -> String?
+
+    def enum_runtime_definition: (?sort_order: Symbol | Proc | nil, ?prefer_double_quotes: bool) -> String?
+  end
+
+  class Interface
+    attr_reader serializer: untyped
+    attr_reader context: untyped
+
+    def initialize: (serializer: untyped, context: untyped) -> void
+
+    def config: () -> Config
+
+    def serializer_plugin: () -> untyped
+
+    def inline?: () -> bool
+
+    def name: () -> String
+
+    def filename: () -> String
+
+    def index_path: (String index_dir) -> String
+
+    def root_key: () -> (String | Symbol)?
+
+    def empty?: () -> bool
+
+    def meta_fields: () -> Array[Property]
+
+    def trait_interfaces: () -> Array[Interface]
+
+    def enum_types: () -> Array[Property]
+
+    def properties: () -> Array[Property]
+
+    def overwritten_properties: () -> Array[Property]
+
+    def own_properties: () -> Array[Property]
+
+    def properties_to_print: () -> Array[Property]
+
+    def parent_interface: () -> Interface?
+
+    def imports: () -> Array[String]
+
+    def inspect: () -> String
+
+    def fingerprint: () -> String
+
+    def quote: (String str) -> String
+  end
+
+  class Generator
+    def self.call: (?force: bool, ?skip_check: bool) -> untyped
+
+    def call: (?force: bool, ?skip_check: bool) -> untyped
+  end
+
+  module OpenAPI
+    SUPPORTED_VERSIONS: Array[String]
+    OPENAPI_TYPES: Array[Symbol]
+    TS_OBJECT_TYPES: Array[String]
+    COLUMN_TYPE_MAP: Hash[Symbol, Hash[Symbol, Symbol]]
+
+    def self.schema_for: (Interface interface, ?openapi_version: String) -> Hash[Symbol | String, untyped]
+
+    def self.property_schema: (Property property, ?openapi_version: String, ?type_mapping: Hash[Symbol, Symbol]) -> Hash[Symbol | String, untyped]
+  end
+
+  class Railtie < ::Rails::Railtie
+  end
+end
