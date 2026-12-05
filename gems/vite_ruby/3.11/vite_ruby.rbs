@@ -1,0 +1,247 @@
+class ViteRuby
+  VERSION: String
+  DEFAULT_VITE_VERSION: String
+  DEFAULT_PLUGIN_VERSION: String
+  ENV_PREFIX: String
+  COMPANION_LIBRARIES: Hash[String, String]
+
+  def self.instance: () -> ViteRuby
+
+  def self.bootstrap: () -> Hash[String, untyped]
+
+  def self.install_tasks: () -> bool
+
+  def self.reload_with: (**untyped config_options) -> ViteRuby
+
+  def self.framework_libraries: () -> Array[[String, untyped]]
+
+  def self.config: () -> Config
+
+  def self.configure: (**untyped options) -> Config
+
+  def self.commands: () -> Commands
+
+  def self.digest: () -> String
+
+  def self.env: () -> Hash[String, String]
+
+  def self.run: (Array[String] argv, **untyped options) -> untyped
+
+  def self.run_proxy?: () -> bool
+
+  def self.mode: () -> String
+
+  attr_writer logger: Logger
+
+  def initialize: (**untyped config_options) -> void
+
+  def logger: () -> Logger
+
+  def digest: () -> String
+
+  def dev_server_running?: () -> bool
+
+  def env: () -> Hash[String, String]
+
+  def dev_mode?: () -> bool
+  alias run_proxy? dev_mode?
+
+  def run: (Array[String] argv, **untyped options) -> untyped
+
+  def builder: () -> Builder
+
+  def commands: () -> Commands
+
+  def config: () -> Config
+
+  def configure: (**untyped options) -> Config
+
+  def manifest: () -> Manifest
+
+  class Error < StandardError
+    def message: () -> String
+  end
+
+  class MissingEntrypointError < Error
+    FAILED_BUILD_CAUSES: String
+    DEFAULT_CAUSES: String
+    NO_AUTO_BUILD_CAUSES: String
+
+    attr_reader file_name: String
+    attr_reader last_build: Build
+    attr_reader manifest: Hash[String, untyped]?
+    attr_reader config: Config
+
+    def initialize: (file_name: String, last_build: Build, manifest: Hash[String, untyped]?, config: Config) -> void
+
+    def possible_causes: (Build last_build) -> String
+  end
+
+  class MissingExecutableError < Error
+    def initialize: (?untyped error) -> void
+  end
+
+  class Config
+    DEV_SERVER_META_BASENAME: String
+    DEFAULT_CONFIG: Hash[String, untyped]
+    NOT_CONFIGURABLE_WITH_ENV: Array[String]
+    CONFIGURABLE_WITH_ENV: Array[String]
+    DEFAULT_WATCHED_PATHS: Array[String]
+
+    def self.resolve_config: (**untyped attrs) -> Config
+
+    def origin: () -> String
+
+    def protocol: () -> String
+
+    def host_with_port: () -> String
+
+    def known_manifest_paths: () -> Array[Pathname]
+
+    def manifest_paths: () -> Array[Pathname]
+
+    def build_output_dir: () -> Pathname
+
+    def dev_server_meta_path: () -> Pathname
+
+    def resolved_entrypoints_dir: () -> Pathname
+
+    def vite_cache_dir: () -> Pathname
+
+    def vite_root_dir: () -> Pathname
+
+    def load_ruby_config: () -> bool?
+
+    def to_env: (?Hash[String, String] env_vars) -> Hash[String, String]
+
+    def watched_paths: () -> Array[String]
+
+    def within_root: [T] () { (String) -> T } -> T
+
+    def additional_entrypoints: () -> Array[String]
+
+    def asset_host: () -> String?
+
+    def assets_dir: () -> String
+
+    def auto_build: () -> bool
+
+    def base: () -> String
+
+    def build_cache_dir: () -> Pathname
+
+    def config_path: () -> String
+
+    def dev_server_connect_timeout: () -> Float
+
+    def dev_server_connection_check: () -> bool
+
+    def entrypoints_dir: () -> String
+
+    def hide_build_console_output: () -> bool
+
+    def host: () -> String
+
+    def https: () -> bool
+
+    def mode: () -> String
+
+    def package_manager: () -> String
+
+    def port: () -> Integer
+
+    def public_dir: () -> String
+
+    def public_output_dir: () -> String
+
+    def root: () -> Pathname
+
+    def skip_compatibility_check: () -> bool
+
+    def skip_proxy: () -> bool
+
+    def source_code_dir: () -> String
+
+    def ssr_build_enabled: () -> bool
+
+    def ssr_entrypoint: () -> String
+
+    def ssr_output_dir: () -> Pathname
+
+    def vite_bin_path: () -> String?
+
+    def watch_additional_paths: () -> Array[String]
+  end
+
+  class Build < Struct[untyped]
+    attr_accessor success: bool?
+    attr_accessor timestamp: String?
+    attr_accessor vite_ruby: String?
+    attr_accessor digest: String?
+    attr_accessor current_digest: String?
+    attr_accessor last_build_path: Pathname?
+    attr_accessor errors: String?
+
+    def self.new: (?success: bool?, ?timestamp: String?, ?vite_ruby: String?, ?digest: String?, ?current_digest: String?, ?last_build_path: Pathname?, ?errors: String?) -> Build
+
+    def self.from_previous: (Pathname last_build_path, String current_digest) -> Build
+
+    def stale?: () -> bool
+
+    def fresh?: () -> bool
+
+    def retry_failed?: () -> bool
+
+    def with_result: (**untyped attrs) -> Build
+
+    def write_to_cache: () -> Integer
+
+    def to_json: (*untyped _args) -> String
+  end
+
+  class Builder
+    def initialize: (ViteRuby vite_ruby) -> void
+
+    def build: (*String args) -> bool
+
+    def last_build_metadata: (?ssr: bool) -> Build
+  end
+
+  class Commands
+    def initialize: (ViteRuby vite_ruby) -> void
+
+    def build_from_task: (*String args) -> untyped
+
+    def build: (*String args) -> bool
+
+    def clobber: () -> nil
+
+    def install_binstubs: () -> String
+
+    def legacy_npm_version?: () -> bool
+
+    def legacy_yarn_version?: () -> bool
+
+    def verify_install: () -> nil
+
+    def print_info: () -> untyped
+  end
+
+  class Manifest
+    def initialize: (ViteRuby vite_ruby) -> void
+
+    def path_for: (String | Symbol name, ?type: Symbol?, **untyped options) -> String
+
+    def import_chunks_for: (Hash[String, untyped] entry, ?seen_filenames: Set[String]) -> Array[Hash[String, untyped]]
+
+    def resolve_entries: (*String | Symbol names, ?type: Symbol?, **untyped options) -> Hash[Symbol, Array[String]]
+
+    def refresh: () -> Hash[String, untyped]
+
+    def vite_client_src: () -> String?
+
+    def react_refresh_preamble: () -> String?
+
+    def react_preamble_code: () -> String?
+  end
+end
