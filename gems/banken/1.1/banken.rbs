@@ -1,0 +1,75 @@
+module Banken
+  extend ActiveSupport::Concern
+  include Authorization
+
+  VERSION: String
+
+  def self.deprecator: () -> ActiveSupport::Deprecation
+
+  def self.loyalty!: (String | Symbol controller_name, untyped user, ?untyped record) -> untyped
+
+  class Error < StandardError
+  end
+
+  class NotAuthorizedError < Error
+    attr_reader controller: (String | Symbol)?
+    attr_reader query: (String | Symbol)?
+    attr_reader loyalty: untyped
+
+    def initialize: (?String? message) -> void
+                  | (Hash[Symbol, untyped] options) -> void
+                  | (?controller: (String | Symbol)?, ?query: (String | Symbol)?, ?loyalty: untyped, ?message: String?) -> void
+  end
+
+  class NotDefinedError < Error
+  end
+
+  class QueryNotDefinedError < NotDefinedError
+  end
+
+  class AuthorizationNotPerformedError < Error
+  end
+
+  class LoyaltyScopingNotPerformedError < AuthorizationNotPerformedError
+  end
+
+  class LoyaltyFinder
+    SUFFIX: String
+
+    attr_reader controller_name: String
+
+    def initialize: (String | Symbol | nil controller_name) -> void
+
+    def loyalty: () -> Class?
+
+    def loyalty!: () -> Class
+  end
+
+  module Authorization
+    extend ActiveSupport::Concern
+
+    HIDDEN_ACTIONS: Array[String]
+
+    module ClassMethods
+      def action_methods: () -> untyped
+
+      def clear_action_methods!: () -> untyped
+    end
+
+    def authorize!: (?untyped record) -> true
+
+    def permitted_attributes: (untyped record) -> untyped
+
+    def loyalty: (?untyped record, ?(String | Symbol)? controller_name) -> untyped
+
+    def banken_user: () -> untyped
+
+    def skip_authorization: () -> true
+
+    def verify_authorized: () -> nil
+
+    def banken_authorization_performed?: () -> bool
+
+    def banken_loyalty_authorized?: () -> bool
+  end
+end
