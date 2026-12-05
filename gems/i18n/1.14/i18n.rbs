@@ -2,43 +2,56 @@ module I18n
   extend Base
 
   RESERVED_KEYS: Array[Symbol]
-  DEFAULT_INTERPOLATION_PATTERNS: [Regexp]
+  DEFAULT_INTERPOLATION_PATTERNS: Array[Regexp]
   INTERPOLATION_PATTERN: Regexp
   VERSION: String
+
+  def self.reserve_key: (Symbol | String key) -> void
+
+  def self.interpolate: (String string, Hash[Symbol, untyped] values) -> String
+  def self.interpolate_hash: (String string, Hash[Symbol, untyped] values) -> String
 
   module Base
     def config: () -> I18n::Config
     def config=: (I18n::Config value) -> I18n::Config
 
     def locale: () -> Symbol
-    def locale=: (untyped value) -> untyped
+    def locale=: (Symbol | String | nil value) -> (Symbol | String | nil)
     def backend: () -> untyped
     def backend=: (untyped value) -> untyped
     def default_locale: () -> Symbol
-    def default_locale=: (untyped value) -> untyped
-    def available_locales: () -> Array[String | Symbol]
-    def available_locales=: (untyped value) -> untyped
+    def default_locale=: (Symbol | String | nil value) -> (Symbol | String | nil)
+    def available_locales: () -> Array[Symbol]
+    def available_locales=: (Array[Symbol | String] | _ToA[Symbol | String] | Symbol | String | nil value) -> (Array[Symbol | String] | _ToA[Symbol | String] | Symbol | String | nil)
     def default_separator: () -> String
-    def default_separator=: (String value) -> String
+    def default_separator=: (String? value) -> String?
     def exception_handler: () -> untyped
     def exception_handler=: (untyped value) -> untyped
     def load_path: () -> Array[untyped]
     def load_path=: (untyped value) -> untyped
-    def enforce_available_locales: () -> untyped
-    def enforce_available_locales=: (untyped value) -> untyped
+    def enforce_available_locales: () -> bool
+    def enforce_available_locales=: (bool value) -> bool
 
     def reload!: () -> void
     def eager_load!: () -> void
-    def translate: (String | Symbol | Array[untyped] key, ?throw: bool throw, ?raise: bool raise, ?locale: untyped? locale, **untyped options) -> String
+    # Returns whatever the translation data (YAML/Ruby/JSON files or store_translations) holds at the key:
+    # a String, a Hash for a subtree key (e.g. :date), an Array (e.g. :"date.month_names"), nil, a Proc's
+    # result or the :default object. RBS cannot map key strings to value types, so this stays untyped.
+    def translate: (?String | Symbol | Integer | bool | nil key, ?throw: bool throw, ?raise: bool raise, ?locale: Symbol | String | nil locale, **untyped options) -> untyped
+                 | (Array[String | Symbol | Integer | bool | nil] keys, ?throw: bool throw, ?raise: bool raise, ?locale: Symbol | String | nil locale, **untyped options) -> Array[untyped]
+                 | (String | Symbol | Integer | bool | Array[String | Symbol | Integer | bool | nil] | nil key, ?throw: bool throw, ?raise: bool raise, ?locale: Symbol | String | nil locale, **untyped options) -> untyped
     alias t translate
-    def translate!: (untyped key, **untyped options) -> String
+    def translate!: (String | Symbol | Integer | bool | nil key, **untyped options) -> untyped
+                  | (Array[String | Symbol | Integer | bool | nil] keys, **untyped options) -> Array[untyped]
+                  | (String | Symbol | Integer | bool | Array[String | Symbol | Integer | bool | nil] | nil key, **untyped options) -> untyped
     alias t! translate!
-    def exists?: (untyped key, ?untyped? _locale, ?locale: untyped locale, **untyped options) -> bool
-    def transliterate: (untyped key, ?throw: bool, ?raise: bool, ?locale: untyped?, ?replacement: untyped?, **untyped) -> untyped
-    def localize: (untyped object, ?locale: untyped, ?format: untyped, **untyped) -> untyped
+    def interpolation_keys: (String key, **untyped options) -> Array[String]
+    def exists?: (String | Symbol | Integer | bool | Array[String | Symbol | Integer | bool] key, ?(Symbol | String)? _locale, ?locale: Symbol | String | nil locale, **untyped options) -> bool
+    def transliterate: (String key, ?throw: bool, ?raise: bool, ?locale: Symbol | String | nil, ?replacement: String?, **untyped) -> String
+    def localize: (untyped object, ?locale: Symbol | String | nil, ?format: Symbol | String | nil, **untyped) -> untyped
     alias l localize
-    def with_locale: [T] (?untyped? tmp_locale) { () -> T } -> T
-    def normalize_keys: (untyped locale, untyped key, untyped scope, ?untyped separator) -> Array[Symbol]
+    def with_locale: [T] (?(Symbol | String)? tmp_locale) { () -> T } -> T
+    def normalize_keys: ((Symbol | String)? locale, untyped key, untyped scope, ?String? separator) -> Array[Symbol | Integer | bool]
     def locale_available?: (Symbol | String locale) -> bool
     def enforce_available_locales!: (untyped locale) -> nil
     def available_locales_initialized?: () -> bool
@@ -46,71 +59,230 @@ module I18n
 
   class Config
     def locale: () -> Symbol
-    def locale=: (untyped locale) -> untyped
+    def locale=: (Symbol | String | nil locale) -> Symbol?
     def backend: () -> untyped
     def backend=: (untyped backend) -> untyped
     def default_locale: () -> Symbol
-    def default_locale=: (untyped locale) -> untyped
-    def available_locales: () -> Array[String | Symbol]
-    def available_locales_set: () -> untyped
-    def available_locales=: (untyped locales) -> void
+    def default_locale=: (Symbol | String | nil locale) -> Symbol?
+    def available_locales: () -> Array[Symbol]
+    def available_locales_set: () -> Set[Symbol | String]
+    def available_locales=: (Array[Symbol | String] | _ToA[Symbol | String] | Symbol | String | nil locales) -> void
     def available_locales_initialized?: () -> bool
     def clear_available_locales_set: () -> void
     def default_separator: () -> String
-    def default_separator=: (String separator) -> String
+    def default_separator=: (String? separator) -> String?
     def exception_handler: () -> untyped
     def exception_handler=: (untyped exception_handler) -> untyped
     def missing_interpolation_argument_handler: () -> untyped
     def missing_interpolation_argument_handler=: (untyped exception_handler) -> untyped
     def load_path: () -> Array[untyped]
     def load_path=: (untyped load_path) -> void
-    def enforce_available_locales: () -> untyped
-    def enforce_available_locales=: (untyped enforce_available_locales) -> untyped
-    def interpolation_patterns: () -> untyped
-    def interpolation_patterns=: (untyped interpolation_patterns) -> untyped
+    def enforce_available_locales: () -> bool
+    def enforce_available_locales=: (bool enforce_available_locales) -> bool
+    def interpolation_patterns: () -> Array[Regexp]
+    def interpolation_patterns=: (Array[Regexp] interpolation_patterns) -> Array[Regexp]
   end
 
   module Utils
-    def self.except: (Hash[untyped, untyped] hash, *untyped keys) -> Hash[untyped, untyped]
-    def self.deep_merge: (Hash[untyped, untyped] hash, Hash[untyped, untyped] other_hash) -> Hash[untyped, untyped]
-    def self.deep_merge!: (untyped hash, untyped other_hash) -> Hash[untyped, untyped]
-    def self.deep_symbolize_keys: (Hash[untyped, untyped] hash) -> Hash[Symbol, untyped]
-    def self.deep_symbolize_keys_in_object: (untyped value) -> untyped
+    def self.except: [K, V] (Hash[K, V] hash, *untyped keys) -> Hash[K, V]
+    def self.deep_merge: (Hash[untyped, untyped] hash, Hash[untyped, untyped] other_hash) ?{ (untyped key, untyped this_val, untyped other_val) -> untyped } -> Hash[untyped, untyped]
+    def self.deep_merge!: (Hash[untyped, untyped] hash, Hash[untyped, untyped] other_hash) ?{ (untyped key, untyped this_val, untyped other_val) -> untyped } -> Hash[untyped, untyped]
+    def self.deep_symbolize_keys: (Hash[untyped, untyped] hash) -> Hash[untyped, untyped]
+  end
+
+  class ExceptionHandler
+    def call: (Exception exception, Symbol | String _locale, untyped _key, Hash[Symbol, untyped] _options) -> String
   end
 
   class ArgumentError < ::ArgumentError
   end
 
   class Disabled < ArgumentError
+    def initialize: (String method) -> void
   end
 
   class InvalidLocale < ArgumentError
+    attr_reader locale: untyped
+
+    def initialize: (untyped locale) -> void
   end
 
   class InvalidLocaleData < ArgumentError
+    attr_reader filename: String | _ToPath
+
+    def initialize: (String | _ToPath filename, String exception_message) -> void
   end
 
   class MissingTranslation < ArgumentError
+    module Base
+      PERMITTED_KEYS: Array[Symbol]
+
+      attr_reader locale: Symbol | String
+      attr_reader key: untyped
+      attr_reader options: Hash[Symbol, untyped]
+
+      def initialize: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> void
+      def keys: () -> Array[Symbol | Integer | bool | String]
+      def message: () -> String
+      def normalized_option: (untyped key) -> String
+      alias to_s message
+      def to_exception: () -> MissingTranslationData
+    end
+
+    include Base
   end
 
   class MissingTranslationData < ArgumentError
+    include MissingTranslation::Base
   end
 
   class InvalidPluralizationData < ArgumentError
+    attr_reader entry: untyped
+    attr_reader count: untyped
+    attr_reader key: Symbol
+
+    def initialize: (untyped entry, untyped count, Symbol key) -> void
   end
 
   class MissingInterpolationArgument < ArgumentError
+    attr_reader key: Symbol
+    attr_reader values: Hash[Symbol, untyped]
+    attr_reader string: String
+
+    def initialize: (Symbol key, Hash[Symbol, untyped] values, String string) -> void
   end
 
   class ReservedInterpolationKey < ArgumentError
+    attr_reader key: Symbol
+    attr_reader string: String
+
+    def initialize: (Symbol key, String string) -> void
   end
 
   class UnknownFileType < ArgumentError
+    attr_reader type: String
+    attr_reader filename: String | _ToPath
+
+    def initialize: (String type, String | _ToPath filename) -> void
   end
 
   class UnsupportedMethod < ArgumentError
+    attr_reader method: Symbol
+    attr_reader backend_klass: Class
+    attr_reader msg: String
+
+    def initialize: (Symbol method, Class backend_klass, String msg) -> void
   end
 
   class InvalidFilenames < ArgumentError
+    NUMBER_OF_ERRORS_SHOWN: Integer
+
+    def initialize: (Array[Exception] file_errors) -> void
+  end
+
+  module Locale
+    class Fallbacks < Hash[Symbol, Array[Symbol]]
+      def initialize: (*Symbol | String | Array[Symbol | String] | Hash[Symbol | String, Symbol | String | Array[Symbol | String]] mappings) -> void
+      def defaults=: (Array[Symbol | String | Array[Symbol | String]] defaults) -> Array[Symbol]
+      attr_reader defaults: Array[Symbol]
+      def []: (Symbol | String locale) -> Array[Symbol]
+      def map: (Hash[Symbol | String, Symbol | String | Array[Symbol | String]] mappings) -> void
+             | [U] () { ([Symbol, Array[Symbol]]) -> U } -> Array[U]
+      def empty?: () -> bool
+      def inspect: () -> String
+    end
+
+    module Tag
+      RFC4646_SUBTAGS: Array[Symbol]
+      RFC4646_FORMATS: Hash[Symbol, Symbol]
+
+      def self.implementation: () -> untyped
+      def self.implementation=: (untyped implementation) -> untyped
+      def self.tag: (Symbol | String tag) -> untyped
+
+      module Parents
+        def parent: () -> self?
+        def self_and_parents: () -> Array[self]
+        def parents: () -> Array[self]
+      end
+
+      class Simple
+        def self.tag: (Symbol | String tag) -> instance
+
+        include Parents
+
+        attr_reader tag: Symbol
+
+        def initialize: (*Symbol | String tag) -> void
+        def subtags: () -> Array[String]
+        def to_sym: () -> Symbol
+        def to_s: () -> String
+        def to_a: () -> Array[String]
+      end
+
+      class Rfc4646 < Struct[String?]
+        def self.new: (?String? language, ?String? script, ?String? region, ?String? variant, ?String? extension, ?String? privateuse, ?String? grandfathered) -> instance
+        def self.tag: (Symbol | String tag) -> instance?
+        def self.parser: () -> untyped
+        def self.parser=: (untyped parser) -> untyped
+
+        include Parents
+
+        def language: () -> String?
+        def language=: (String? language) -> String?
+        def script: () -> String?
+        def script=: (String? script) -> String?
+        def region: () -> String?
+        def region=: (String? region) -> String?
+        def variant: () -> String?
+        def variant=: (String? variant) -> String?
+        attr_accessor extension: String?
+        attr_accessor privateuse: String?
+        attr_accessor grandfathered: String?
+
+        def to_sym: () -> Symbol
+        def to_s: () -> String
+        def to_a: () -> Array[String?]
+
+        module Parser
+          PATTERN: Regexp
+
+          def self.match: (Symbol | String tag) -> (Array[String?] | false)
+        end
+      end
+    end
+  end
+
+  module Gettext
+    PLURAL_SEPARATOR: String
+    CONTEXT_SEPARATOR: String
+
+    def self.plural_keys: () -> Hash[Symbol, Array[Symbol]]
+                        | (Symbol locale) -> Array[Symbol]
+    def self.extract_scope: (String msgid, String separator) -> [Array[String], String?]
+
+    module Helpers
+      def `N_`: (String msgsid) -> String
+      def gettext: (String msgid, ?Hash[Symbol, untyped] options) -> untyped
+      alias _ gettext
+      def sgettext: (String msgid, ?String separator) -> untyped
+      alias s_ sgettext
+      def pgettext: (String msgctxt, String msgid) -> untyped
+      alias p_ pgettext
+      def ngettext: (String msgid, String msgid_plural, ?Integer n) -> untyped
+                  | (Array[String] msgids, Integer n) -> untyped
+      alias n_ ngettext
+      def nsgettext: (String msgid, String msgid_plural, ?Integer n, ?String separator) -> untyped
+                   | (Array[String] msgids, Integer n, ?String | Integer separator) -> untyped
+      alias ns_ nsgettext
+      def npgettext: (String msgctxt, String msgid, String msgid_plural, ?Integer n) -> untyped
+                   | (String msgctxt, Array[String] msgids, Integer n) -> untyped
+      alias np_ npgettext
+    end
+  end
+
+  class Middleware
+    def initialize: (untyped app) -> void
+    def call: (untyped env) -> untyped
   end
 end
