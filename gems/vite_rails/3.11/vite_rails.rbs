@@ -1,0 +1,35 @@
+module ViteRails
+  VERSION: String
+
+  module Config
+  end
+
+  module TagHelpers
+    def vite_client_tag: (?crossorigin: String | Symbol | bool | nil, **untyped options) -> ActiveSupport::SafeBuffer?
+
+    def vite_react_refresh_tag: (**untyped options) -> ActiveSupport::SafeBuffer?
+
+    def vite_asset_path: (String | Symbol name, ?type: Symbol?, **untyped options) -> String
+
+    def vite_asset_url: (String | Symbol name, ?type: Symbol?, **untyped options) -> String
+
+    def vite_javascript_tag: (*String | Symbol names, ?type: String | Symbol | nil, ?asset_type: Symbol, ?skip_preload_tags: boolish, ?skip_style_tags: boolish, ?crossorigin: String | Symbol | bool | nil, ?media: String | Symbol | nil, **untyped options) -> ActiveSupport::SafeBuffer
+
+    def vite_typescript_tag: (*String | Symbol names, ?type: String | Symbol | nil, ?skip_preload_tags: boolish, ?skip_style_tags: boolish, ?crossorigin: String | Symbol | bool | nil, ?media: String | Symbol | nil, **untyped options) -> ActiveSupport::SafeBuffer
+
+    def vite_stylesheet_tag: (*String | Symbol names, **untyped options) -> ActiveSupport::SafeBuffer
+
+    def vite_image_tag: (String | Symbol name, **untyped options) -> ActiveSupport::SafeBuffer
+
+    def vite_picture_tag: (*untyped sources) ?{ () -> untyped } -> ActiveSupport::SafeBuffer
+  end
+
+  class Engine < ::Rails::Engine
+  end
+end
+
+module ActionView
+  class Base
+    include ViteRails::TagHelpers
+  end
+end
