@@ -1,0 +1,89 @@
+module ActiveRecord
+  module Import
+    VERSION: String
+    ADAPTER_PATH: String
+    ALIASES: Hash[Class, Hash[Symbol, Symbol]]
+
+    def self.base_adapter: (String adapter) -> String
+
+    def self.require_adapter: (String adapter) -> bool?
+
+    def self.load_from_connection_pool: (ActiveRecord::ConnectionAdapters::ConnectionPool connection_pool) -> bool?
+
+    def self.load_from_connection_pool_once: (ActiveRecord::ConnectionAdapters::ConnectionPool connection_pool) -> true
+
+    def self.define_aliases: () -> untyped
+
+    def self.skip_aliases!: () -> untyped
+
+    def self.skip_aliases?: () -> bool
+
+    class Result < Struct[untyped]
+      attr_accessor failed_instances: Array[untyped]
+      attr_accessor num_inserts: Integer
+      attr_accessor ids: Array[untyped]
+      attr_accessor results: Array[untyped]?
+      attr_accessor affected_rows: Integer?
+
+      def self.new: (?Array[untyped] failed_instances, ?Integer num_inserts, ?Array[untyped] ids, ?Array[untyped]? results, ?Integer? affected_rows) -> Result
+    end
+
+    module ImportSupport
+      def supports_import?: () -> true
+    end
+
+    module OnDuplicateKeyUpdateSupport
+      def supports_on_duplicate_key_update?: () -> true
+    end
+
+    class MissingColumnError < StandardError
+      def initialize: (String | Symbol name, Integer index) -> void
+    end
+
+    class Validator
+      CURRENT: Symbol
+
+      attr_reader options: Hash[Symbol, untyped]
+
+      def self.skip_uniqueness?: () -> bool
+
+      def self.foreign_key_presence_validator: (untyped presence_validator, ActiveRecord::Base record) -> untyped
+
+      def initialize: (?Hash[Symbol, untyped] options) -> void
+
+      def valid_model?: (ActiveRecord::Base model) -> bool
+
+      def foreign_key_presence_validator: (untyped presence_validator, singleton(ActiveRecord::Base) klass) -> untyped
+    end
+  end
+
+  class Base
+    def self.supports_import?: (?ActiveRecord::ConnectionAdapters::AbstractAdapter? conn) -> bool
+
+    def self.supports_on_duplicate_key_update?: (?ActiveRecord::ConnectionAdapters::AbstractAdapter? conn) -> bool
+
+    def self.supports_setting_primary_key_of_imported_objects?: (?ActiveRecord::ConnectionAdapters::AbstractAdapter? conn) -> bool
+
+    def self.bulk_import: (*untyped args, ?validate: bool, ?validate_uniqueness: bool, ?validate_with_context: Symbol?, ?all_or_none: bool, ?ignore: bool, ?on_duplicate_key_ignore: bool, ?on_duplicate_key_update: :all | Array[Symbol | String] | Hash[Symbol | String, untyped] | nil, ?synchronize: Array[ActiveRecord::Base]?, ?synchronize_keys: Array[Symbol | String]?, ?timestamps: bool, ?recursive: bool, ?recursive_on_duplicate_key_update: Hash[Symbol, untyped]?, ?batch_size: Integer?, ?batch_progress: untyped, ?returning: untyped, ?no_returning: bool, ?track_validation_failures: bool, ?raise_error: bool, **untyped options) -> ActiveRecord::Import::Result
+    alias self.import self.bulk_import
+
+    def self.bulk_import!: (*untyped args, ?validate: bool, ?validate_uniqueness: bool, ?validate_with_context: Symbol?, ?all_or_none: bool, ?ignore: bool, ?on_duplicate_key_ignore: bool, ?on_duplicate_key_update: :all | Array[Symbol | String] | Hash[Symbol | String, untyped] | nil, ?synchronize: Array[ActiveRecord::Base]?, ?synchronize_keys: Array[Symbol | String]?, ?timestamps: bool, ?recursive: bool, ?recursive_on_duplicate_key_update: Hash[Symbol, untyped]?, ?batch_size: Integer?, ?batch_progress: untyped, ?returning: untyped, ?no_returning: bool, ?track_validation_failures: bool, **untyped options) -> ActiveRecord::Import::Result
+    alias self.import! self.bulk_import!
+
+    def self.synchronize: (Array[instance] instances, ?Array[Symbol | String] keys) -> Array[instance]?
+
+    def synchronize: (Array[ActiveRecord::Base] instances, ?Array[Symbol | String] key) -> Array[ActiveRecord::Base]?
+  end
+
+  module Associations
+    class CollectionProxy
+      def bulk_import: (*untyped args, **untyped options) ?{ (*untyped) -> untyped } -> ActiveRecord::Import::Result
+      alias import bulk_import
+    end
+
+    class CollectionAssociation
+      def bulk_import: (*untyped args, **untyped options) ?{ (*untyped) -> untyped } -> ActiveRecord::Import::Result
+      alias import bulk_import
+    end
+  end
+end
