@@ -12,6 +12,12 @@
 #
 # @since 0.6.0
 module YARD::Server
+  # Normalizes an HTTP request path into a relative command path.
+  # @api private
+  # @param [String] path the request path to normalize
+  # @return [String] a relative path using forward slashes
+  def self.clean_path: (String path) -> String
+
   # Registers a static path to be used in static asset lookup.
   # @param [String] path the pathname to register
   # @return [void]
@@ -198,6 +204,33 @@ class YARD::Server::Commands::Base
   # Add a conservative cache control policy to reduce load on
   # requests served with "?1234567890" style timestamp query strings.
   private def add_cache_control: () -> untyped
+  # Called by a router to return the cached object. By default, this
+  # method performs disk-based caching. To perform other forms of caching,
+  # implement your own +#check_static_cache+ method and mix the module into
+  # the Router class.
+  #
+  # This method checks for the existence of cached data. To actually cache
+  # a response, see {#cache}.
+  #
+  # @example Implementing In-Memory Cache Checking
+  #   module MemoryCaching
+  #     def check_static_cache
+  #       # $memory_cache is filled by {Commands::Base#cache}
+  #       cached_data = $memory_cache[request.path]
+  #       if cached_data
+  #         [200, {'Content-Type' => 'text/html'}, [cached_data]]
+  #       else
+  #         nil
+  #       end
+  #     end
+  #   end
+  #
+  #   class YARD::Server::Router; include MemoryCaching; end
+  # @return [Array(Numeric,Hash,Array)] the Rack-style response
+  # @return [nil] if no cache is available and routing should continue
+  # @see Commands::Base#cache
+  def check_static_cache: () -> [ Numeric, Hash[untyped, untyped], Array[untyped] ]?
+  private def cache_path: (untyped request_path) -> untyped
 end
 
 # Displays a README or extra file.
@@ -338,7 +371,7 @@ class YARD::Server::Commands::ListCommand < ::YARD::Server::Commands::LibraryCom
   #
   # @return [OpenStruct] a struct object that stores state
   # @since 0.6.0
-  def globals: () -> OpenStruct
+  def globals: () -> YARD::OpenStruct
   # Runs a list of objects against the {Verifier} object passed into the
   # template and returns the subset of verified objects.
   #
@@ -353,7 +386,7 @@ class YARD::Server::Commands::ListCommand < ::YARD::Server::Commands::LibraryCom
   # method depending on the arguments passed in.
   #
   # @example Linking a URL
-  #   linkify('http://example.com')
+  #   linkify('https://example.com')
   # @example Including docstring contents of an object
   #   linkify('include:YARD::Docstring')
   # @example Linking to an extra file
@@ -559,7 +592,7 @@ class YARD::Server::Commands::SearchCommand < ::YARD::Server::Commands::LibraryC
   #
   # @return [OpenStruct] a struct object that stores state
   # @since 0.6.0
-  def globals: () -> OpenStruct
+  def globals: () -> YARD::OpenStruct
   # Runs a list of objects against the {Verifier} object passed into the
   # template and returns the subset of verified objects.
   #
@@ -574,7 +607,7 @@ class YARD::Server::Commands::SearchCommand < ::YARD::Server::Commands::LibraryC
   # method depending on the arguments passed in.
   #
   # @example Linking a URL
-  #   linkify('http://example.com')
+  #   linkify('https://example.com')
   # @example Including docstring contents of an object
   #   linkify('include:YARD::Docstring')
   # @example Linking to an extra file
@@ -1207,7 +1240,7 @@ end
 #     def load_yardoc_from_http
 #       Thread.new do
 #         # zip/unzip method implementations are not shown
-#         download_zip_file("http://mysite.com/yardocs/#{self}.zip")
+#         download_zip_file("https://mysite.com/yardocs/#{self}.zip")
 #         unzip_file_to("/path/to/yardocs/#{self}")
 #       end
 #
@@ -1517,9 +1550,8 @@ class YARD::Server::Router
   # implement your own +#check_static_cache+ method and mix the module into
   # the Router class.
   #
-  # Note that caching does not occur here. This method simply checks for
-  # the existence of cached data. To actually cache a response, see
-  # {Commands::Base#cache}.
+  # This method checks for the existence of cached data. To actually cache
+  # a response, see {#cache}.
   #
   # @example Implementing In-Memory Cache Checking
   #   module MemoryCaching
@@ -1539,6 +1571,13 @@ class YARD::Server::Router
   # @return [nil] if no cache is available and routing should continue
   # @see Commands::Base#cache
   def check_static_cache: () -> [ Numeric, Hash[untyped, untyped], Array[untyped] ]?
+  # Caches rendered HTML response data to disk.
+  #
+  # @param [String] data the data to cache
+  # @return [void]
+  # @since 0.9.44
+  def cache: (String data) -> void
+  private def cache_path: (untyped request_path) -> untyped
 end
 
 # Implements static caching for requests.
@@ -1550,9 +1589,8 @@ module YARD::Server::StaticCaching
   # implement your own +#check_static_cache+ method and mix the module into
   # the Router class.
   #
-  # Note that caching does not occur here. This method simply checks for
-  # the existence of cached data. To actually cache a response, see
-  # {Commands::Base#cache}.
+  # This method checks for the existence of cached data. To actually cache
+  # a response, see {#cache}.
   #
   # @example Implementing In-Memory Cache Checking
   #   module MemoryCaching
@@ -1572,6 +1610,15 @@ module YARD::Server::StaticCaching
   # @return [nil] if no cache is available and routing should continue
   # @see Commands::Base#cache
   def check_static_cache: () -> [ Numeric, Hash[untyped, untyped], Array[untyped] ]?
+
+  # Caches rendered HTML response data to disk.
+  #
+  # @param [String] data the data to cache
+  # @return [void]
+  # @since 0.9.44
+  def cache: (String data) -> void
+
+  private def cache_path: (untyped request_path) -> untyped
 end
 
 # The main adapter to initialize a WEBrick server.

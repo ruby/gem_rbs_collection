@@ -5,7 +5,6 @@ require 'erb'
 
 stdlib_dependencies = %w[
   optparse
-  logger
   ripper
 ]
 
@@ -32,12 +31,20 @@ Orthoses::Builder.new do
     store['YARD::Server::Commands::Base'].delete("# @return [Rack::Request] request object\nattr_accessor request: Rack::Request")
     # FIXME: YARD's issue?
     store['YARD::CLI::YardocOptions'].delete("# @return [Numeric] An index value for rendering sequentially related templates\nattr_accessor index: Numeric")
+    # Since yard 0.9.37, `OpenStruct` inside `module YARD` is `YARD::OpenStruct`.
+    # In RBS, `class YARD::Foo` does not put `YARD` in scope, so qualify it.
+    store.each_value do |content|
+      content.body.map! do |entry|
+        entry.lines.map { |line|
+          line.start_with?('#') ? line : line.gsub(/(?<![\w:])OpenStruct\b/, 'YARD::OpenStruct')
+        }.join
+      end
+    end
   end
   use Orthoses::YARD,
     parse: [
       "#{gem_path}/**/*.rb",
     ],
-    log_level: :warn,
     allow_empty_doc: true
   use Orthoses::Autoload
   run -> {
