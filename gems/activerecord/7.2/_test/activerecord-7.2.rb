@@ -202,3 +202,12 @@ Test::Comment.where(id: 1).delete_all.zero?
 Test::Comment.where(id: 1).delete_by(title: "x").zero?
 Test::Comment.where(id: 1).update_all(title: "x").zero?
 Test::Comment.where(id: 1).touch_all.zero?
+
+# ReadonlyAttributeError is a subclass of ActiveRecordError
+begin
+  raise ActiveRecord::ReadonlyAttributeError, "title is marked as readonly"
+rescue ActiveRecord::ReadonlyAttributeError => e
+  # @type var err: ActiveRecord::ActiveRecordError
+  err = e
+  err.message.upcase
+end

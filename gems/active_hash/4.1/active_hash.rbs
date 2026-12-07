@@ -1,0 +1,260 @@
+module ActiveHash
+  module Gem
+    VERSION: String
+  end
+
+  class RecordNotFound < StandardError
+    attr_reader model: untyped
+    attr_reader primary_key: untyped
+    attr_reader id: untyped
+
+    def initialize: (?String? message, ?untyped model, ?untyped primary_key, ?untyped id) -> void
+  end
+
+  class ReservedFieldError < StandardError
+  end
+
+  class IdError < StandardError
+  end
+
+  class FileTypeMismatchError < StandardError
+  end
+
+  class Base
+    def self.cache_key: () -> String
+
+    def self.primary_key: () -> String
+
+    def self.field_names: () -> Array[Symbol]
+
+    def self.column_names: () -> Array[String]
+
+    def self.the_meta_class: () -> Class
+
+    def self.compute_type: (untyped type_name) -> self
+
+    def self.pluralize_table_names: () -> true
+
+    def self.empty?: () -> false
+
+    def self.data: () -> Array[Hash[untyped, untyped]]?
+
+    def self.data=: (Array[Hash[untyped, untyped]]? array_of_hashes) -> Array[Hash[untyped, untyped]]?
+
+    def self.exists?: (?untyped args) -> bool
+
+    def self.insert: (instance record) -> Array[instance]
+
+    def self.next_id: () -> untyped
+
+    def self.has_query_constraints?: () -> false
+
+    def self.create: (?Hash[untyped, untyped] attributes) -> instance
+    alias self.add self.create
+
+    def self.create!: (?Hash[untyped, untyped] attributes) -> instance
+
+    def self.all: (?Hash[untyped, untyped] options) -> Relation[instance]
+
+    def self.where: () -> Relation::WhereChain[instance]
+                  | (Hash[untyped, untyped] conditions_hash) -> Relation[instance]
+
+    def self.find_each: () { (instance) -> untyped } -> Array[instance]
+                      | () -> Enumerator[instance, Array[instance]]
+
+    def self.find: (:all) -> Relation[instance]
+                 | (:first, *untyped args) -> instance?
+                 | (Array[untyped] id) -> Array[instance]
+                 | (untyped id) -> instance
+                 | () { (instance) -> boolish } -> instance?
+
+    def self.find_by: (Hash[untyped, untyped] options) -> instance?
+
+    def self.find_by!: (Hash[untyped, untyped] options) -> instance
+
+    def self.find_by_id: (untyped id) -> instance?
+
+    def self.count: () -> Integer
+                  | () { (instance) -> boolish } -> Integer
+
+    def self.pluck: (Symbol | String column_names) -> Array[untyped]
+                  | (*Symbol | String column_names) -> Array[Array[untyped]]
+
+    def self.ids: () -> Array[untyped]
+
+    def self.pick: (Symbol | String column_names) -> untyped
+                 | (*Symbol | String column_names) -> Array[untyped]?
+
+    def self.first: () -> instance?
+                  | (Integer n) -> Array[instance]
+
+    def self.last: () -> instance?
+                 | (Integer n) -> Array[instance]
+
+    def self.order: (*untyped options) -> Relation[instance]
+
+    def self.transaction: [T] () { () -> T } -> T?
+
+    def self.delete_all: () -> Array[instance]
+
+    def self.fields: (*untyped args) -> Array[untyped]
+
+    def self.field: (Symbol | String field_name, ?Hash[Symbol, untyped] options) -> untyped
+
+    def self.base_class: () -> singleton(ActiveHash::Base)
+
+    def self.polymorphic_name: () -> String?
+
+    def self.composite_primary_key?: () -> false
+
+    def self.scope: (Symbol name, untyped body) -> untyped
+
+    def initialize: (?Hash[untyped, untyped] attributes) ?{ (self) -> untyped } -> void
+
+    def attributes: () -> Hash[Symbol, untyped]
+
+    def []: (Symbol key) -> untyped
+
+    def []=: (Symbol key, untyped val) -> untyped
+
+    def _read_attribute: (Symbol | String key) -> untyped
+    alias read_attribute _read_attribute
+
+    def id: () -> untyped
+
+    def id=: (untyped id) -> untyped
+
+    alias quoted_id id
+
+    def new_record?: () -> bool
+
+    def destroyed?: () -> false
+
+    def persisted?: () -> bool
+
+    def readonly?: () -> true
+
+    def eql?: (untyped other) -> bool
+    alias == eql?
+
+    def hash: () -> Integer
+
+    def cache_key: () -> String
+
+    def errors: () -> untyped
+
+    def save: (*untyped args) -> true
+    alias save! save
+
+    def valid?: () -> true
+
+    def marked_for_destruction?: () -> false
+
+    def to_param: () -> String?
+  end
+
+  class Relation[T]
+    include Enumerable[T]
+
+    class WhereChain[Elem]
+      attr_reader relation: Relation[Elem]
+
+      def initialize: (Relation[Elem] relation) -> void
+
+      def not: (Hash[untyped, untyped] conditions_hash) -> Relation[Elem]
+    end
+
+    attr_reader conditions: untyped
+    attr_reader order_values: Array[untyped]
+    attr_reader klass: untyped
+    attr_reader all_records: Array[T]
+
+    def initialize: (untyped klass, Array[T] all_records, ?untyped conditions, ?Array[untyped]? order_values) -> void
+
+    def each: () { (T) -> untyped } -> Array[T]
+            | () -> Enumerator[T, Array[T]]
+    alias find_each each
+
+    def equal?: (untyped other) -> bool
+
+    def ==: (untyped other) -> bool
+
+    def ===: (untyped other) -> bool
+
+    def eql?: (untyped other) -> bool
+
+    def sort!: () -> Array[T]
+             | () { (T, T) -> Integer } -> Array[T]
+
+    def empty?: () -> bool
+
+    def length: () -> Integer
+
+    def first: () -> T?
+             | (Integer n) -> Array[T]
+
+    def second: () -> T?
+
+    def third: () -> T?
+
+    def last: () -> T?
+            | (Integer n) -> Array[T]
+
+    def sample: () -> T?
+              | (Integer n) -> Array[T]
+
+    def where: () -> WhereChain[T]
+             | (Hash[untyped, untyped] conditions_hash) -> Relation[T]
+
+    def where!: (Hash[untyped, untyped] conditions_hash, ?bool inverted) -> self
+
+    def or: (Relation[T] other) -> Relation[T]
+
+    def invert_where: () -> Relation[T]
+
+    def invert_where!: () -> self
+
+    def spawn: () -> Relation[T]
+
+    def find: (:all) -> Relation[T]
+            | (:first, *untyped args) -> T?
+            | (Array[untyped] id) -> Array[T]
+            | (untyped id) -> T
+            | () { (T) -> boolish } -> T?
+
+    def find_by: (Hash[untyped, untyped] options) -> T?
+
+    def find_by!: (Hash[untyped, untyped] options) -> T
+
+    def find_by_id: (untyped id) -> T?
+
+    def count: () -> Integer
+             | () { (T) -> boolish } -> Integer
+
+    def size: () -> Integer
+
+    def pluck: (Symbol | String column_names) -> Array[untyped]
+             | (*Symbol | String column_names) -> Array[Array[untyped]]
+
+    def ids: () -> Array[untyped]
+
+    def pick: (Symbol | String column_names) -> untyped
+            | (*Symbol | String column_names) -> Array[untyped]?
+
+    def order: (*untyped options) -> Relation[T]
+
+    def order!: (*untyped options) -> self
+
+    def reorder: (*untyped options) -> Relation[T]
+
+    def reorder!: (*untyped options) -> self
+
+    def records: () -> Array[T]
+
+    def to_ary: () -> Array[T]
+
+    def reload: () -> self
+
+    def all: (?Hash[untyped, untyped] options) -> Relation[T]
+  end
+end

@@ -1,0 +1,325 @@
+module Pastel
+  VERSION: String
+
+  class InvalidAttributeNameError < ::ArgumentError
+  end
+
+  class InvalidAliasNameError < ::ArgumentError
+  end
+
+  def self?.new: (?enabled: bool?, ?eachline: String | false | nil) -> Delegator
+
+  module ANSI
+    ATTRIBUTES: Hash[Symbol, Integer]
+
+    def self?.foreground?: (Integer | String code) -> bool
+
+    def self?.background?: (Integer | String code) -> bool
+
+    def self?.style?: (Integer | String code) -> bool
+  end
+
+  class AliasImporter
+    interface _Env
+      def []: (String) -> String?
+    end
+
+    interface _Output
+      def puts: (*untyped) -> void
+    end
+
+    def initialize: (Color color, _Env env, ?_Output output) -> void
+
+    def import: () -> Array[String]?
+
+    attr_reader color: Color
+    attr_reader output: _Output
+    attr_reader env: _Env
+  end
+
+  class Color
+    include ANSI
+
+    ALIASES: Hash[Symbol, Array[Integer]]
+
+    ANSI_COLOR_REGEXP: Regexp
+
+    attr_reader enabled: bool?
+    alias enabled? enabled
+
+    attr_reader eachline: String | false | nil
+
+    def initialize: (?enabled: bool?, ?eachline: String | false | nil) -> void
+
+    def disable!: () -> false
+
+    def decorate: (String string, *Symbol colors) -> String
+                | (untyped string, *Symbol colors) -> untyped
+
+    def apply_codes: (String string, String ansi_colors) -> String
+
+    def clear: () -> String
+
+    def strip: (String string) -> String
+             | (*String strings) -> Array[String]
+
+    def colored?: (String string) -> bool
+
+    def lookup: (*Symbol colors) -> String
+
+    def code: (*Symbol colors) -> Array[Integer | Array[Integer]]
+
+    def styles: () -> Hash[Symbol, Integer | Array[Integer]]
+
+    def style_names: () -> Array[Symbol]
+
+    def valid?: (*Symbol | String colors) -> bool
+
+    def alias_color: (Symbol | String alias_name, *Symbol colors) -> Array[Symbol]
+
+    def eql?: (untyped other) -> bool
+
+    def ==: (untyped other) -> bool
+
+    def inspect: () -> String
+
+    def hash: () -> Integer
+  end
+
+  class ColorParser
+    include ANSI
+
+    ESC: String
+    CSI: String
+
+    def self.parse: (String text) -> Array[Hash[Symbol, Symbol | String]]
+
+    def self.unpack_ansi: (Array[Integer | String] ansi_stack) { (Symbol?, Symbol?) -> void } -> Array[Integer | String]
+
+    def self.attribute_name: (Integer | String ansi) -> Symbol?
+
+    def self.color_name: (Integer | String ansi_code) -> Symbol?
+  end
+
+  class ColorResolver
+    attr_reader color: Color
+
+    def initialize: (Color color) -> void
+
+    def resolve: (DecoratorChain base, String unprocessed_string) -> (Detached | String)
+  end
+
+  class DecoratorChain
+    include Enumerable[Symbol]
+
+    def self.empty: () -> DecoratorChain
+
+    def initialize: (?Array[Symbol] decorators) -> void
+
+    def add: (Symbol decorator) -> DecoratorChain
+
+    def each: () { (Symbol) -> void } -> Array[Symbol]
+            | () -> Enumerator[Symbol, Array[Symbol]]
+
+    def eql?: (untyped other) -> bool
+
+    def ==: (untyped other) -> bool
+
+    def inspect: () -> String
+
+    def hash: () -> Integer
+
+    attr_reader decorators: Array[Symbol]
+  end
+
+  class Detached
+    def initialize: (Color color, *Symbol styles) -> void
+
+    def call: (*untyped args) -> String
+    alias [] call
+
+    def to_proc: () -> self
+
+    def eql?: (untyped other) -> bool
+
+    def ==: (untyped other) -> bool
+
+    def inspect: () -> String
+
+    def hash: () -> Integer
+
+    attr_reader styles: Array[Symbol]
+  end
+
+  class Delegator
+    extend Forwardable
+
+    def self.wrap: (ColorResolver resolver, ?DecoratorChain chain) -> Delegator
+
+    def initialize: (ColorResolver resolver, DecoratorChain chain) -> void
+
+    def valid?: (*Symbol | String colors) -> bool
+
+    def styles: () -> Hash[Symbol, Integer | Array[Integer]]
+
+    def strip: (String string) -> String
+             | (*String strings) -> Array[String]
+
+    def decorate: (String string, *Symbol colors) -> String
+                | (untyped string, *Symbol colors) -> untyped
+
+    def enabled?: () -> bool?
+
+    def colored?: (String string) -> bool
+
+    def alias_color: (Symbol | String alias_name, *Symbol colors) -> Array[Symbol]
+
+    def lookup: (*Symbol colors) -> String
+
+    def parse: (String text) -> Array[Hash[Symbol, Symbol | String]]
+    alias undecorate parse
+
+    def eql?: (untyped other) -> bool
+
+    def ==: (untyped other) -> bool
+
+    def inspect: () -> String
+    alias to_s inspect
+
+    def hash: () -> Integer
+
+    def detach: () -> Detached
+
+    def clear: () -> Delegator
+             | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def reset: () -> Delegator
+             | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bold: () -> Delegator
+            | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def dark: () -> Delegator
+            | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def dim: () -> Delegator
+           | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def italic: () -> Delegator
+              | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def underline: () -> Delegator
+                 | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def underscore: () -> Delegator
+                  | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def inverse: () -> Delegator
+               | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def hidden: () -> Delegator
+              | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def strikethrough: () -> Delegator
+                     | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def black: () -> Delegator
+             | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def red: () -> Delegator
+           | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def green: () -> Delegator
+             | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def yellow: () -> Delegator
+              | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def blue: () -> Delegator
+            | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def magenta: () -> Delegator
+               | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def cyan: () -> Delegator
+            | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def white: () -> Delegator
+             | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_black: () -> Delegator
+                | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_red: () -> Delegator
+              | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_green: () -> Delegator
+                | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_yellow: () -> Delegator
+                 | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_blue: () -> Delegator
+               | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_magenta: () -> Delegator
+                  | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_cyan: () -> Delegator
+               | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_white: () -> Delegator
+                | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_black: () -> Delegator
+                    | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_red: () -> Delegator
+                  | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_green: () -> Delegator
+                    | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_yellow: () -> Delegator
+                     | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_blue: () -> Delegator
+                   | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_magenta: () -> Delegator
+                      | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_cyan: () -> Delegator
+                   | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def bright_white: () -> Delegator
+                    | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_black: () -> Delegator
+                       | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_red: () -> Delegator
+                     | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_green: () -> Delegator
+                       | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_yellow: () -> Delegator
+                        | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_blue: () -> Delegator
+                      | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_magenta: () -> Delegator
+                         | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_cyan: () -> Delegator
+                      | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    def on_bright_white: () -> Delegator
+                       | (untyped first, *untyped rest) ?{ () [self: Delegator] -> untyped } -> String
+
+    attr_reader chain: DecoratorChain
+    attr_reader resolver: ColorResolver
+  end
+end

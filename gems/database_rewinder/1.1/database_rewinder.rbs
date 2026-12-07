@@ -1,0 +1,76 @@
+module DatabaseRewinder
+  VERSION: String
+
+  module Compatibility
+    def clean_with: (*untyped args, **untyped opts) -> Array[Cleaner]
+
+    def cleaning: [T] () { () -> T } -> T
+
+    def start: () -> nil
+
+    def strategy=: (untyped args) -> untyped
+
+    def []: (?(String | Symbol | Hash[Symbol, untyped])? orm, ?connection: (String | Symbol)?, **untyped) -> Cleaner
+  end
+
+  extend Compatibility
+
+  def self.database_configuration=: (untyped config) -> untyped
+
+  def self.database_configuration: () -> untyped
+
+  def self.init: () -> void
+
+  def self.create_cleaner: (String | Symbol connection_name) -> Cleaner
+
+  def self.[]: (?(String | Symbol | Hash[Symbol, untyped])? orm, ?connection: (String | Symbol)?, **untyped) -> Cleaner
+
+  def self.all=: (bool v) -> bool
+
+  def self.cleaners: () -> Array[Cleaner]
+
+  def self.record_inserted_table: (untyped connection, String sql) -> void
+
+  def self.clean: (?multiple: bool) -> Array[Cleaner]
+
+  def self.clean_all: (?multiple: bool) -> Array[Cleaner]
+
+  def self.all_table_names: (untyped connection) -> Array[String]
+
+  def self.database_configuration_for: (String | Symbol connection_name) -> untyped
+
+  def self.traditional_configuration_for: (String | Symbol connection_name) -> untyped
+
+  def self.multiple_database_configuration_for: (String | Symbol connection_name) -> untyped
+
+  class Cleaner
+    module Compatibility
+      def clean_with: (untyped _strategy, ?only: String | Array[String] | nil, ?except: String | Array[String] | nil, ?multiple: bool, **untyped) -> Array[String]
+
+      def strategy=: (untyped args) -> untyped
+    end
+
+    include Compatibility
+
+    attr_accessor config: Hash[String, untyped]?
+    attr_accessor connection_name: (String | Symbol)?
+    attr_accessor only: Array[String]
+    attr_accessor except: Array[String]
+    attr_accessor inserted_tables: Array[String]
+    attr_accessor pool: untyped
+
+    def initialize: (?config: Hash[String, untyped]?, ?connection_name: (String | Symbol)?, ?only: String | Array[String] | nil, ?except: String | Array[String] | nil) -> void
+
+    def db: () -> String?
+
+    def host: () -> String?
+
+    def clean: (?multiple: bool) -> Array[String]?
+
+    def clean_all: (?multiple: bool) -> Array[String]
+  end
+
+  module InsertRecorder
+    def self.prepended: (Module mod) -> void
+  end
+end

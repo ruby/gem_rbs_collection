@@ -1,6 +1,3 @@
-# !!! GENERATED FILE !!!
-# Please see yard/0.9/_generators/README.md
-
 # The parser namespace holds all parsing engines used by YARD.
 # Currently only Ruby and C (Ruby) parsers are implemented.
 module YARD::Parser
@@ -143,10 +140,19 @@ end
 # {SourceParser#globals} globals state list to re-enter
 # parsing for the remainder of files in the list recursively.
 #
-# @see Processor#parse_remaining_files
+# Handlers that need an object from a file later in the list can be
+# deferred (see {Handlers::Base#ensure_loaded!}). Deferred handlers are
+# processed again once all files have been parsed.
+#
+# @see Handlers::Processor#parse_remaining_files
 class YARD::Parser::OrderedParser
   # @return [Array<String>] the list of remaining files to parse
   attr_accessor files: Array[String]
+  # @return [Array<Array(Handlers::Processor, Object)>] the statements
+  #   whose handlers were deferred until all files are parsed, each with
+  #   the processor state to process it with
+  # @see Handlers::Base#ensure_loaded!
+  attr_reader deferred_statements: Array[[ YARD::Handlers::Processor, untyped ]]
   # Creates a new OrderedParser with the global state and a list
   # of files to parse.
   #
@@ -155,15 +161,113 @@ class YARD::Parser::OrderedParser
   # @param [OpenStruct] global_state a structure containing all global
   #   state during parsing
   # @param [Array<String>] files the list of files to parse
-  def initialize: (OpenStruct global_state, Array[String] files) -> void
-  # Parses the remainder of the {#files} list.
+  def initialize: (YARD::OpenStruct global_state, Array[String] files) -> void
+  # Parses the remainder of the {#files} list, then processes any
+  # handlers that were deferred while parsing.
   #
-  # @see Processor#parse_remaining_files
+  # @see Handlers::Processor#parse_remaining_files
   def parse: () -> untyped
+  # @return [Boolean] whether handlers can currently be deferred. Handlers
+  #   can no longer be deferred once all files have been parsed and no
+  #   deferred handler could be resolved.
+  def deferring?: () -> bool
 end
 
 # Raised when the parser sees a Ruby syntax error
 class YARD::Parser::ParserSyntaxError < ::YARD::Parser::UndocumentableError
+end
+
+# RBS type signature parser
+module YARD::Parser::RBS
+end
+
+# Parses RBS (Ruby type signature) files and produces a list of
+# {Statement} objects for post-processing by handlers.
+#
+# RBS is Ruby's official type signature format (introduced in Ruby 3.0).
+# This parser handles: class/module/interface declarations, method
+# signatures, attribute accessors, mixins, and constants.
+#
+# No external gem dependencies are used; the parser is hand-written.
+class YARD::Parser::RBS::RbsParser < ::YARD::Parser::Base
+  # @param source [String] source code to parse
+  # @param filename [String] path to the source file
+  def initialize: (String source, String filename) -> void
+  # Parses the source and returns self.
+  # @return [RbsParser] self
+  def parse: () -> YARD::Parser::RBS::RbsParser
+  # Tokenization is not implemented for RBS.
+  def tokenize: () -> untyped
+  # @return [Array<Statement>] top-level statements for the post-processor
+  def enumerator: () -> Array[YARD::Parser::RBS::Statement]
+  # Parse a sequence of lines, returning statements and the index after the last consumed line.
+  #
+  # @param lines [Array<String>] source lines
+  # @param start [Integer] index to start from (0-based)
+  # @param stop_at_end [Boolean] when true, stop parsing when we see a bare `end`
+  # @return [Array(Array<Statement>, Integer)] [statements, new_index]
+  private def parse_body: (Array[String] lines, Integer start, bool stop_at_end) -> [ Array[YARD::Parser::RBS::Statement], Integer ]
+  private def strip_inline_comment: (untyped line) -> untyped
+  private def sanitized_statement_lines: (untyped lines, untyped start_index) -> untyped
+  # Dispatch a single declaration line.
+  private def parse_statement: (untyped lines, untyped i, untyped comments, untyped comment_start_1) -> untyped
+  private def parse_namespace: (untyped type, untyped lines, untyped i, untyped docs, untyped crange) -> untyped
+  private def parse_method_def: (untyped sanitized, untyped lines, untyped i, untyped docs, untyped crange) -> untyped
+  # Append the lines of a method type that spans several lines to +sig+.
+  private def read_signature: (untyped sig, untyped lines, untyped j) -> untyped
+  # True while +sig+ has an unclosed bracket, or no top-level `->` yet and +next_line+ carries it on.
+  private def signature_continues?: (untyped sig, untyped next_line) -> bool
+  private def parse_attr: (untyped type, untyped lines, untyped i, untyped docs, untyped crange) -> untyped
+  # Optional visibility modifier before a member, e.g. `private def`.
+  MODIFIER: untyped
+end
+
+# Represents a single parsed declaration from an RBS file.
+# Each Statement may have a block of child statements for
+# namespace declarations (class, module, interface).
+class YARD::Parser::RBS::Statement
+  # @return [Symbol] declaration type:
+  #   :class, :module, :interface, :method_def,
+  #   :attr_reader, :attr_writer, :attr_accessor,
+  #   :include, :extend, :prepend, :constant, :alias, :visibility
+  attr_reader type: Symbol
+  # @return [String] the declaration name
+  attr_reader name: String
+  # @return [String, nil] the superclass name (for :class)
+  attr_reader superclass: String?
+  # @return [Integer] 1-indexed line number of this statement
+  attr_reader line: Integer
+  # @return [String] raw source text of the statement
+  attr_reader source: String
+  # @return [String, nil] adjacent comment text (the docstring)
+  attr_reader comments: String?
+  # @return [Range, nil] line range of the preceding comments
+  attr_reader comments_range: Range[untyped]?
+  # @return [false] RBS files don't use ## hash-flag comments
+  attr_reader comments_hash_flag: bool
+  # @return [Array<Statement>] child statements for namespace blocks
+  attr_reader block: Array[YARD::Parser::RBS::Statement]
+  # @return [Array<String>] RBS type signature strings for :method_def
+  #   Each element is one overload (e.g. "(String name) -> Integer")
+  attr_reader signatures: Array[String]
+  # @return [String, nil] mixin name for :include/:extend/:prepend
+  attr_reader mixin_name: String?
+  # @return [String, nil] aliased method name for :alias
+  attr_reader old_name: String?
+  # @return [String, nil] RBS type annotation for attrs and constants
+  attr_reader attr_rbs_type: String?
+  # @return [String, nil] aliased class or module name for constants
+  #   declared as `class Foo = Bar` or `module Foo = Bar`
+  attr_reader value: String?
+  # @return [Symbol, nil] :class, :instance or :module (`self?.`) scope
+  #   hint from parser
+  attr_reader scope: Symbol?
+  # @return [Symbol, nil] :public, :private or :protected, from a
+  #   visibility modifier on a method or attribute
+  attr_reader visibility: Symbol?
+  def initialize: (?untyped attrs) -> void
+  # @return [String] a textual snippet used in error messages
+  def show: () -> String
 end
 
 # Ruby parsing components.
@@ -400,6 +504,7 @@ class YARD::Parser::Ruby::Legacy::RubyLex
   def identify_gvar: () -> untyped
   def identify_identifier: () -> untyped
   def identify_here_document: () -> untyped
+  def dedent: (untyped str) -> untyped
   def identify_quotation: (untyped initial_char) -> untyped
   def identify_number: (untyped start) -> untyped
   def identify_string: (untyped ltype, ?untyped quoted, ?untyped opener, ?untyped initial_char) -> untyped
@@ -797,14 +902,20 @@ class YARD::Parser::Ruby::RipperParser < ::Ripper
   private def on_bodystmt: (*untyped args) -> untyped
   private def on_assoc_new: (*untyped args) -> untyped
   private def on_hash: (*untyped args) -> untyped
+  private def on_hshptn: (*untyped args) -> untyped
   private def on_bare_assoc_hash: (*untyped args) -> untyped
   private def on_assoclist_from_args: (*untyped args) -> untyped
   private def on_unary: (untyped op, untyped val) -> untyped
   private def on_aref: (*untyped args) -> untyped
   private def on_aref_field: (*untyped args) -> untyped
   private def on_array: (untyped other) -> untyped
+  private def on_aryptn: (*untyped args) -> untyped
+  private def on_fndptn: (*untyped args) -> untyped
   private def on_lbracket: (untyped tok) -> untyped
   private def on_rbracket: (untyped tok) -> untyped
+  # Maintained explicitly (unlike on_lbracket/on_rbracket) so on_hshptn can
+  # distinguish braced from bare hash patterns in Ruby 3.0+ pattern matching.
+  private def on_rbrace: (untyped tok) -> untyped
   private def on_dyna_symbol: (untyped sym) -> untyped
   private def on_top_const_ref: (*untyped args) -> untyped
   private def on_const_path_ref: (*untyped args) -> untyped
@@ -977,7 +1088,7 @@ class YARD::Parser::SourceParser
   # @return [OpenStruct] an open struct containing arbitrary global state
   #   shared between files and handlers.
   # @since 0.7.0
-  attr_reader globals: OpenStruct
+  attr_reader globals: YARD::OpenStruct
   # @return [String] the contents of the file to be parsed
   # @since 0.7.0
   attr_reader contents: String
@@ -1080,7 +1191,7 @@ class YARD::Parser::SourceParser
   # @see after_parse_list
   # @see before_parse_file
   # @since 0.7.0
-  def self.before_parse_list: () { (Array[String] files, OpenStruct globals) -> bool } -> Proc
+  def self.before_parse_list: () { (Array[String] files, YARD::OpenStruct globals) -> bool } -> Proc
   # Registers a callback to be called after a list of files is parsed
   # via {parse}. The block passed to this method will be called on
   # subsequent parse calls.
@@ -1101,7 +1212,7 @@ class YARD::Parser::SourceParser
   # @see before_parse_list
   # @see before_parse_file
   # @since 0.7.0
-  def self.after_parse_list: () { (Array[String] files, OpenStruct globals) -> void } -> Proc
+  def self.after_parse_list: () { (Array[String] files, YARD::OpenStruct globals) -> void } -> Proc
   # Registers a callback to be called before an individual file is parsed.
   # The block passed to this method will be called on subsequent parse
   # calls.

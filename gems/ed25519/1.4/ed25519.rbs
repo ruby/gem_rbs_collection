@@ -1,0 +1,49 @@
+module Ed25519
+  VERSION: String
+  KEY_SIZE: Integer
+  SIGNATURE_SIZE: Integer
+
+  class VerifyError < StandardError
+  end
+
+  class SelfTestFailure < StandardError
+  end
+
+  def self.provider: () -> untyped
+
+  def self.provider=: (untyped) -> untyped
+
+  def self?.validate_key_bytes: (String key_bytes) -> true
+
+  def self?.self_test: () -> nil
+
+  class SigningKey
+    attr_reader seed: String
+    attr_reader keypair: String
+    attr_reader verify_key: VerifyKey
+
+    def self.generate: () -> SigningKey
+
+    def self.from_keypair: (String keypair) -> SigningKey
+
+    def initialize: (String seed) -> void
+
+    def sign: (String message) -> String
+
+    def inspect: () -> String
+
+    def to_bytes: () -> String
+    alias to_str to_bytes
+  end
+
+  class VerifyKey
+    def initialize: (String key) -> void
+
+    def verify: (String signature, String message) -> true
+
+    def to_bytes: () -> String
+    alias to_str to_bytes
+
+    def inspect: () -> String
+  end
+end

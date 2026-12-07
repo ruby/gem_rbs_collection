@@ -1,0 +1,155 @@
+module WebConsole
+  VERSION: String
+
+  def self.logger: () -> untyped
+
+  def self.deprecator: () -> ActiveSupport::Deprecation
+
+  class Error < StandardError
+  end
+
+  class DoubleRenderError < Error
+  end
+
+  class Permissions
+    ALWAYS_PERMITTED_NETWORKS: Array[String]
+
+    def initialize: (?String | IPAddr | Array[String | IPAddr] | nil networks) -> void
+
+    def include?: (String | IPAddr network) -> bool
+
+    def to_s: () -> String
+  end
+
+  class Evaluator
+    def self.cleaner: () -> ActiveSupport::BacktraceCleaner
+
+    def cleaner: () -> ActiveSupport::BacktraceCleaner
+
+    def initialize: (?Binding binding) -> void
+
+    def eval: (String input) -> String
+  end
+
+  class Context
+    def initialize: (Binding binding) -> void
+
+    def extract: (?String? input) -> Array[Array[untyped]]
+  end
+
+  class SourceLocation
+    def initialize: (Binding binding) -> void
+
+    def path: () -> String?
+
+    def lineno: () -> Integer?
+  end
+
+  class ExceptionMapper
+    attr_reader exc: Exception
+
+    def self.follow: (Exception exc) -> Array[ExceptionMapper]
+
+    def self.find_binding: (Array[ExceptionMapper] mappers, Integer | String exception_object_id) -> ExceptionMapper?
+
+    def initialize: (Exception exception) -> void
+
+    def first: () -> Binding?
+
+    def []: (Integer index) -> Binding?
+  end
+
+  class Session
+    def self.inmemory_storage: () -> Hash[String, Session]
+
+    def inmemory_storage: () -> Hash[String, Session]
+
+    def self.find: (String id) -> Session?
+
+    def self.from: (untyped storage) -> Session?
+
+    attr_reader id: String
+
+    def initialize: (Array[untyped] exception_mappers) -> void
+
+    def eval: (String input) -> String
+
+    def switch_binding_to: (Integer | String index, Integer | String exception_object_id) -> Evaluator
+
+    def context: (String? objpath) -> Array[Array[untyped]]
+  end
+
+  class Injector
+    def initialize: (untyped body, Hash[String, untyped] headers) -> void
+
+    def inject: (String content) -> [Array[String], Hash[String, untyped]]
+  end
+
+  class Request < ActionDispatch::Request
+    def self.permissions: () -> Permissions
+
+    def self.permissions=: (Permissions) -> Permissions
+
+    def permissions: () -> Permissions
+
+    def permissions=: (Permissions) -> Permissions
+
+    def permitted?: () -> bool
+
+    def strict_remote_ip: () -> String
+  end
+
+  class WhinyRequest < SimpleDelegator
+    def permitted?: () -> bool
+  end
+
+  class Template
+    def self.template_paths: () -> Array[String]
+
+    def self.template_paths=: (Array[String]) -> Array[String]
+
+    def template_paths: () -> Array[String]
+
+    def template_paths=: (Array[String]) -> Array[String]
+
+    def initialize: (Hash[String, untyped] env, Session session) -> void
+
+    def render: (String template) -> String
+  end
+
+  class Middleware
+    TEMPLATES_PATH: String
+
+    def self.mount_point: () -> String
+
+    def self.mount_point=: (String) -> String
+
+    def mount_point: () -> String
+
+    def mount_point=: (String) -> String
+
+    def self.whiny_requests: () -> bool
+
+    def self.whiny_requests=: (bool) -> bool
+
+    def whiny_requests: () -> bool
+
+    def whiny_requests=: (bool) -> bool
+
+    def initialize: (untyped app) -> void
+
+    def call: (Hash[String, untyped] env) -> [Integer, Hash[String, untyped], untyped]
+  end
+
+  class Railtie < ::Rails::Railtie
+    def web_console_permissions: () -> untyped
+  end
+end
+
+module Kernel
+  def self?.console: (?Binding binding) -> nil
+end
+
+class Binding
+  def console: () -> nil
+end

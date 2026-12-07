@@ -1,6 +1,3 @@
-# !!! GENERATED FILE !!!
-# Please see yard/0.9/_generators/README.md
-
 # Handlers are called during the data processing part of YARD's
 # parsing phase. This allows YARD as well as any custom extension to
 # analyze source and generate {CodeObjects} to be stored for later use.
@@ -341,8 +338,9 @@ class YARD::Handlers::Base
   # in a file that has not been handled).
   #
   # Calling this method defers the handler until all other files have been
-  # processed. If the object gets resolved, the rest of the handler continues,
-  # otherwise an exception is raised.
+  # processed, at which point the handler is processed again from the
+  # beginning (see {Processor#process}). If the object cannot be
+  # resolved once all files have been processed, an exception is raised.
   #
   # @example Adding a mixin to the String class programmatically
   #   ensure_loaded! P('String')
@@ -350,11 +348,12 @@ class YARD::Handlers::Base
   #   P('String').mixins << P('MyMixin')
   #
   # @param [Proxy, CodeObjects::Base] object the object to resolve.
-  # @param [Integer] max_retries the number of times to defer the handler
-  #   before raising a +NamespaceMissingError+.
-  # @raise [NamespaceMissingError] if the object is not resolved within
-  #   +max_retries+ attempts, this exception is raised and the handler
-  #   finishes processing.
+  # @param [Integer] max_retries deprecated and ignored. The handler is
+  #   deferred until +object+ is resolved or no more objects can be resolved.
+  # @raise [HandlerDeferred] if the handler was deferred. This exception
+  #   is silenced by the {Processor}.
+  # @raise [NamespaceMissingError] if the object cannot be resolved, this
+  #   exception is raised and the handler finishes processing.
   def ensure_loaded!: (YARD::CodeObjects::Proxy | YARD::CodeObjects::Base object, ?Integer max_retries) -> untyped
   # @abstract Implement this method to return the parameters in a method call
   #   statement. It should return an empty list if the statement is not a
@@ -375,20 +374,10 @@ module YARD::Handlers::C
 end
 
 class YARD::Handlers::C::AliasHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
 class YARD::Handlers::C::AttributeHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
@@ -429,21 +418,11 @@ class YARD::Handlers::C::Base < ::YARD::Handlers::Base
 end
 
 class YARD::Handlers::C::ClassHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH1: untyped
   MATCH2: untyped
 end
 
 class YARD::Handlers::C::ConstantHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
@@ -472,80 +451,40 @@ end
 
 # Handles the Init_Libname() method
 class YARD::Handlers::C::InitHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
 class YARD::Handlers::C::MethodHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH1: untyped
   MATCH2: untyped
   MATCH3: untyped
 end
 
 class YARD::Handlers::C::MixinHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
 class YARD::Handlers::C::ModuleHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH1: untyped
   MATCH2: untyped
 end
 
 # Parses comments
 class YARD::Handlers::C::OverrideCommentHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
   def register_file_info: (untyped object, ?untyped file, ?untyped line, ?untyped comments) -> untyped
 end
 
 class YARD::Handlers::C::PathHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
 class YARD::Handlers::C::StructHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
 # Keeps track of function bodies for symbol lookup during Ruby method declarations
 class YARD::Handlers::C::SymbolHandler < ::YARD::Handlers::C::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   MATCH: untyped
 end
 
@@ -564,6 +503,14 @@ end
 # queue to be executed.
 # @since 0.8.4
 class YARD::Handlers::HandlerAborted < ::RuntimeError
+end
+
+# Raised by {Base#ensure_loaded!} when a handler cannot complete until
+# the remaining files in the {Parser::OrderedParser} have been parsed.
+# The {Processor} silences the exception and processes the handler
+# again once all files have been parsed.
+# @see Processor#process
+class YARD::Handlers::HandlerDeferred < ::RuntimeError
 end
 
 # Raised during processing phase when a handler needs to perform
@@ -626,7 +573,7 @@ class YARD::Handlers::Processor
   #   end
   # @return [OpenStruct] global shared state for post-processing stage
   # @see #extra_state
-  attr_accessor globals: OpenStruct
+  attr_accessor globals: YARD::OpenStruct
   # Share state across different handlers inside of a file.
   # This attribute is similar to {#visibility}, {#scope}, {#namespace}
   # and {#owner}, in that they all maintain state across all handlers
@@ -636,7 +583,7 @@ class YARD::Handlers::Processor
   #
   # @return [OpenStruct] an open structure that can store arbitrary data
   # @see #globals
-  attr_accessor extra_state: OpenStruct
+  attr_accessor extra_state: YARD::OpenStruct
   # Registers a new namespace for handlers of the given type.
   # @since 0.6.0
   def self.register_handler_namespace: (untyped type, untyped ns) -> untyped
@@ -644,7 +591,9 @@ class YARD::Handlers::Processor
   # @param [Parser::SourceParser] parser the parser used to initialize the processor
   def initialize: (YARD::Parser::SourceParser parser) -> void
   # Processes a list of statements by finding handlers to process each
-  # one.
+  # one. A handler that raises {HandlerDeferred} is processed again, with
+  # a copy of the current state, once the {Parser::OrderedParser} has
+  # parsed all files.
   #
   # @param [Array] statements a list of statements
   # @return [void]
@@ -677,26 +626,112 @@ class YARD::Handlers::Processor
   private def load_handlers: () -> void
 end
 
+# Handlers for RBS (Ruby type signature) files.
+module YARD::Handlers::RBS
+end
+
+# Handles RBS method aliases: `alias new_name old_name` and
+# `alias self.new_name self.old_name`.
+class YARD::Handlers::RBS::AliasHandler < ::YARD::Handlers::RBS::Base
+end
+
+# Handles RBS attr_reader, attr_writer, and attr_accessor declarations.
+#
+# Registers one or two {YARD::CodeObjects::MethodObject} instances (reader
+# and/or writer) with @return / @param tags derived from the RBS type.
+class YARD::Handlers::RBS::AttributeHandler < ::YARD::Handlers::RBS::Base
+  private def register_reader: (untyped name, untyped types, untyped scope) -> untyped
+  private def register_writer: (untyped name, untyped types, untyped scope) -> untyped
+  private def register_existing_attribute_method: (untyped attr_name, untyped meth_name, untyped type, untyped scope) -> untyped
+  private def apply_tag_types: (untyped obj, untyped tag_name, untyped types, ?untyped tag_param_name) -> untyped
+end
+
+# Base class for all RBS handlers.
+# Handlers match on the {Parser::RBS::Statement#type} symbol of the
+# current statement and process it to create or annotate code objects.
+class YARD::Handlers::RBS::Base < ::YARD::Handlers::Base
+  # @return [Boolean] whether this handler matches the given statement
+  def self.handles?: (untyped statement, untyped _processor) -> bool
+  # Recurse into the body of a namespace statement.
+  # @param opts [Hash] state overrides
+  # @see #push_state
+  def parse_block: (?Hash[untyped, untyped] opts) -> untyped
+end
+
+# Handles RBS constant declarations: `Name: Type`, and class and module
+# aliases: `class Name = Other`, `module Name = Other`
+class YARD::Handlers::RBS::ConstantHandler < ::YARD::Handlers::RBS::Base
+  private def rbs_types: (untyped type_str) -> untyped
+end
+
+# Handles RBS method definitions (def name: signature).
+#
+# Creates a {YARD::CodeObjects::MethodObject} for each declaration
+# and infers @param, @return, @yield, and @yieldparam tags from the
+# RBS type signature when those tags are absent from the docstring.
+class YARD::Handlers::RBS::MethodHandler < ::YARD::Handlers::RBS::Base
+  # Convert an RBS type string to an array of YARD type strings.
+  #
+  # @param rbs [String] e.g. "String | Integer", "Array[String]", "bool"
+  # @return [Array<String>]
+  def self.rbs_type_to_yard_types: (String rbs) -> Array[String]
+  # Apply tags from all overload signatures to the method object.
+  private def apply_signature_tags: (untyped obj, untyped sigs) -> untyped
+  # Add @param / @return / @yield / @yieldparam from a single overload sig.
+  private def add_param_return_tags: (untyped obj, untyped sig) -> untyped
+  # Add an @overload tag for one signature overload.
+  private def add_overload_tag: (untyped obj, untyped meth_name, untyped sig) -> untyped
+  # Add @yield and @yieldparam tags from a parsed block type.
+  private def add_yield_tags: (untyped obj, untyped blk) -> untyped
+  # Parse a single RBS function type string (one overload) into its components.
+  #
+  # @param sig [String] e.g. "(String name, Integer age) -> String"
+  # @return [Hash] { :params => [...], :block_param => Hash|nil, :return_types => [...] }
+  private def parse_function_type: (String sig) -> Hash[untyped, untyped]
+  # Parse a comma-separated parameter list (content inside outer parens).
+  private def parse_params_list: (untyped str) -> untyped
+  # Parse one parameter from an RBS param list.
+  private def parse_single_param: (untyped param) -> untyped
+  # Split a type+name string like "Array[String] names" into ["Array[String]", "names"].
+  # The name is the trailing lowercase identifier (if any).
+  private def extract_type_and_name: (untyped str) -> untyped
+  # Parse the inside of a `{ ... }` block type, e.g. "(Integer) -> String".
+  private def parse_block_type: (untyped inner) -> untyped
+  # Find the index of the matching close bracket starting from +start+.
+  # @return [nil] if no matching bracket is found (malformed input).
+  private def find_matching: (untyped str, untyped start, untyped open, untyped close) -> nil
+  # Split +str+ on commas that are not inside brackets.
+  private def split_by_comma: (untyped str) -> untyped
+  # Split +str+ on `|` that are not inside brackets.
+  def self.split_on_pipe: (untyped str) -> untyped
+  # Return the bracket depth of the full string (should be 0 for well-formed types).
+  def self.bracket_depth: (untyped str) -> untyped
+end
+
+# Handles RBS include, extend, and prepend declarations.
+class YARD::Handlers::RBS::MixinHandler < ::YARD::Handlers::RBS::Base
+end
+
+# Handles RBS class, module, and interface declarations by registering
+# the corresponding namespace code objects and recursing into their bodies.
+class YARD::Handlers::RBS::NamespaceHandler < ::YARD::Handlers::RBS::Base
+end
+
+# Handles RBS visibility sections: a bare `public` or `private` line sets
+# the visibility of the instance members declared after it.
+class YARD::Handlers::RBS::VisibilityHandler < ::YARD::Handlers::RBS::Base
+end
+
 # All Ruby handlers
 module YARD::Handlers::Ruby
 end
 
 # Handles alias and alias_method calls
 class YARD::Handlers::Ruby::AliasHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
 
 # Handles +attr_*+ statements in modules/classes
 class YARD::Handlers::Ruby::AttributeHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   # Strips out any non-essential arguments from the attr statement.
   #
   # @param [Array<Parser::Ruby::AstNode>] params a list of the parameters
@@ -789,11 +824,6 @@ end
 #     end
 #   end
 class YARD::Handlers::Ruby::ClassConditionHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   # Parses the condition part of the if/unless statement
   #
   # @return [true, false, nil] true if the condition can be definitely
@@ -806,11 +836,6 @@ end
 
 # Handles class declarations
 class YARD::Handlers::Ruby::ClassHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   # Extract the parameters from the Struct.new AST node, returning them as a list
   # of strings
   #
@@ -820,6 +845,7 @@ class YARD::Handlers::Ruby::ClassHandler < ::YARD::Handlers::Ruby::Base
   private def create_struct_superclass: (untyped superclass, untyped superclass_def) -> untyped
   private def struct_superclass_name: (untyped superclass) -> untyped
   private def parse_struct_superclass: (untyped klass, untyped superclass) -> untyped
+  private def parse_data_superclass: (untyped klass, untyped superclass) -> untyped
   private def parse_superclass: (untyped superclass) -> untyped
   # Extracts the user's defined @member tag for a given class and its member. Returns
   # nil if the user did not define a @member tag for this struct entry.
@@ -829,6 +855,20 @@ class YARD::Handlers::Ruby::ClassHandler < ::YARD::Handlers::Ruby::Base
   # @param [Symbol] type reader method, or writer method?
   # @return [Tags::Tag, nil] the tag matching the request, or nil if not found
   def member_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
+  # Extracts the user's defined @param tag for a given generated member.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @return [Tags::Tag, nil] the matching tag, or nil if not found
+  def parameter_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member) -> YARD::Tags::Tag?
+  # Returns the tag that supplies a generated member's type. Existing @attr*
+  # tags take precedence over the more concise @param form.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @param [Symbol] type reader method, or writer method?
+  # @return [Tags::Tag, nil] the tag supplying the type, or nil if not found
+  def type_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
   # Retrieves all members defined in @attr* tags
   #
   # @param [ClassObject] klass the class with the attributes
@@ -889,39 +929,36 @@ class YARD::Handlers::Ruby::ClassHandler < ::YARD::Handlers::Ruby::Base
   # @param [ClassObject] klass the class to generate attributes for
   # @param [Array<String>] members a list of member names
   def create_attributes: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Creates reader-only member methods and attaches them to the given
+  # ClassObject. Used for Data classes, whose members are immutable.
+  #
+  # @param [ClassObject] klass the class to generate readers for
+  # @param [Array<String>] members a list of member names
+  def create_readers: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Registers an auto-generated member method without reapplying the class's
+  # docstring to it. The generated reader or writer receives its own docstring
+  # and tags immediately after registration.
+  def register_struct_member_method: (untyped method) -> untyped
+  def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
 end
 
 # Handles a class variable (@@variable)
 class YARD::Handlers::Ruby::ClassVariableHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
 
 # Handles any lone comment statement in a Ruby file
 class YARD::Handlers::Ruby::CommentHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
 
 # Handles any constant assignment
 class YARD::Handlers::Ruby::ConstantHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   private def process_constant: (untyped statement) -> untyped
   private def process_structclass: (untyped statement) -> untyped
-  # Extract the parameters from the Struct.new AST node, returning them as a list
+  private def process_dataclass: (untyped statement) -> untyped
+  # Extract the parameters from the Struct.new or Data.define AST node, returning them as a list
   # of strings
   #
-  # @param [MethodCallNode] superclass the AST node for the Struct.new call
+  # @param [MethodCallNode] superclass the AST node for the Struct.new or Data.define call
   # @return [Array<String>] the member names to generate methods for
   private def extract_parameters: (YARD::Parser::Ruby::MethodCallNode superclass) -> Array[String]
   # Extracts the user's defined @member tag for a given class and its member. Returns
@@ -932,6 +969,20 @@ class YARD::Handlers::Ruby::ConstantHandler < ::YARD::Handlers::Ruby::Base
   # @param [Symbol] type reader method, or writer method?
   # @return [Tags::Tag, nil] the tag matching the request, or nil if not found
   def member_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
+  # Extracts the user's defined @param tag for a given generated member.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @return [Tags::Tag, nil] the matching tag, or nil if not found
+  def parameter_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member) -> YARD::Tags::Tag?
+  # Returns the tag that supplies a generated member's type. Existing @attr*
+  # tags take precedence over the more concise @param form.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @param [Symbol] type reader method, or writer method?
+  # @return [Tags::Tag, nil] the tag supplying the type, or nil if not found
+  def type_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
   # Retrieves all members defined in @attr* tags
   #
   # @param [ClassObject] klass the class with the attributes
@@ -992,15 +1043,21 @@ class YARD::Handlers::Ruby::ConstantHandler < ::YARD::Handlers::Ruby::Base
   # @param [ClassObject] klass the class to generate attributes for
   # @param [Array<String>] members a list of member names
   def create_attributes: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Creates reader-only member methods and attaches them to the given
+  # ClassObject. Used for Data classes, whose members are immutable.
+  #
+  # @param [ClassObject] klass the class to generate readers for
+  # @param [Array<String>] members a list of member names
+  def create_readers: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Registers an auto-generated member method without reapplying the class's
+  # docstring to it. The generated reader or writer receives its own docstring
+  # and tags immediately after registration.
+  def register_struct_member_method: (untyped method) -> untyped
+  def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
 end
 
 # Handles automatic detection of dsl-style methods
 class YARD::Handlers::Ruby::DSLHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   def handle_comments: () -> untyped
   def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
   private def implicit_docstring?: () -> bool
@@ -1080,11 +1137,6 @@ end
 
 # Handles 'raise' calls inside methods
 class YARD::Handlers::Ruby::ExceptionHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
 
 # Handles 'extend' call to include modules into the class scope of another
@@ -1286,6 +1338,20 @@ class YARD::Handlers::Ruby::Legacy::ClassHandler < ::YARD::Handlers::Ruby::Legac
   # @param [Symbol] type reader method, or writer method?
   # @return [Tags::Tag, nil] the tag matching the request, or nil if not found
   def member_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
+  # Extracts the user's defined @param tag for a given generated member.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @return [Tags::Tag, nil] the matching tag, or nil if not found
+  def parameter_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member) -> YARD::Tags::Tag?
+  # Returns the tag that supplies a generated member's type. Existing @attr*
+  # tags take precedence over the more concise @param form.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @param [Symbol] type reader method, or writer method?
+  # @return [Tags::Tag, nil] the tag supplying the type, or nil if not found
+  def type_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
   # Retrieves all members defined in @attr* tags
   #
   # @param [ClassObject] klass the class with the attributes
@@ -1346,6 +1412,17 @@ class YARD::Handlers::Ruby::Legacy::ClassHandler < ::YARD::Handlers::Ruby::Legac
   # @param [ClassObject] klass the class to generate attributes for
   # @param [Array<String>] members a list of member names
   def create_attributes: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Creates reader-only member methods and attaches them to the given
+  # ClassObject. Used for Data classes, whose members are immutable.
+  #
+  # @param [ClassObject] klass the class to generate readers for
+  # @param [Array<String>] members a list of member names
+  def create_readers: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Registers an auto-generated member method without reapplying the class's
+  # docstring to it. The generated reader or writer receives its own docstring
+  # and tags immediately after registration.
+  def register_struct_member_method: (untyped method) -> untyped
+  def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
 end
 
 # Handles a class variable (@@variable)
@@ -1387,6 +1464,20 @@ class YARD::Handlers::Ruby::Legacy::ConstantHandler < ::YARD::Handlers::Ruby::Le
   # @param [Symbol] type reader method, or writer method?
   # @return [Tags::Tag, nil] the tag matching the request, or nil if not found
   def member_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
+  # Extracts the user's defined @param tag for a given generated member.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @return [Tags::Tag, nil] the matching tag, or nil if not found
+  def parameter_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member) -> YARD::Tags::Tag?
+  # Returns the tag that supplies a generated member's type. Existing @attr*
+  # tags take precedence over the more concise @param form.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @param [Symbol] type reader method, or writer method?
+  # @return [Tags::Tag, nil] the tag supplying the type, or nil if not found
+  def type_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
   # Retrieves all members defined in @attr* tags
   #
   # @param [ClassObject] klass the class with the attributes
@@ -1447,6 +1538,17 @@ class YARD::Handlers::Ruby::Legacy::ConstantHandler < ::YARD::Handlers::Ruby::Le
   # @param [ClassObject] klass the class to generate attributes for
   # @param [Array<String>] members a list of member names
   def create_attributes: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Creates reader-only member methods and attaches them to the given
+  # ClassObject. Used for Data classes, whose members are immutable.
+  #
+  # @param [ClassObject] klass the class to generate readers for
+  # @param [Array<String>] members a list of member names
+  def create_readers: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+  # Registers an auto-generated member method without reapplying the class's
+  # docstring to it. The generated reader or writer receives its own docstring
+  # and tags immediately after registration.
+  def register_struct_member_method: (untyped method) -> untyped
+  def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
   HANDLER_MATCH: untyped
 end
 
@@ -1577,32 +1679,17 @@ end
 
 # Handles a conditional inside a method
 class YARD::Handlers::Ruby::MethodConditionHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
 
 # Handles a method definition
 class YARD::Handlers::Ruby::MethodHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   def format_args: () -> untyped
   # @param [MethodObject] obj
-  def add_predicate_return_tag: (YARD::CodeObjects::MethodObject obj) -> untyped
+  def add_predicate_return_tag: (untyped obj) -> untyped
 end
 
 # Handles the 'include' statement to mixin a module in the instance scope
 class YARD::Handlers::Ruby::MixinHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   def process_mixin: (untyped mixin) -> untyped
   def recipient: (untyped mixin) -> untyped
 end
@@ -1610,11 +1697,6 @@ end
 # Handles module_function calls to turn methods into public class methods.
 # Also creates a private instance copy of the method.
 class YARD::Handlers::Ruby::ModuleFunctionHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   def make_module_function: (untyped instance_method, untyped namespace) -> untyped
   # @overload process_decorator(*nodes, opts = {}, &block)
   #   Takes care of parsing method definitions passed to decorators
@@ -1661,20 +1743,10 @@ end
 
 # Handles the declaration of a module
 class YARD::Handlers::Ruby::ModuleHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
 
 # Sets visibility of a class method to private.
 class YARD::Handlers::Ruby::PrivateClassMethodHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   # @overload process_decorator(*nodes, opts = {}, &block)
   #   Takes care of parsing method definitions passed to decorators
   #   as parameters, as well as parsing chained decorators.
@@ -1720,21 +1792,11 @@ end
 
 # Sets visibility of a constant (class, module, const)
 class YARD::Handlers::Ruby::PrivateConstantHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   private def privatize_constant: (untyped node) -> untyped
 end
 
 # Sets visibility of a class method to public.
 class YARD::Handlers::Ruby::PublicClassMethodHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
   # @overload process_decorator(*nodes, opts = {}, &block)
   #   Takes care of parsing method definitions passed to decorators
   #   as parameters, as well as parsing chained decorators.
@@ -1778,7 +1840,7 @@ class YARD::Handlers::Ruby::PublicClassMethodHandler < ::YARD::Handlers::Ruby::B
   private def process_decorator_parameter: (untyped node, ?untyped opts) -> untyped
 end
 
-# Helper methods to parse @attr_* tags on a class.
+# Helper methods to document generated Struct and Data members.
 #
 # @deprecated The use of +@attr+ tags are deprecated since 0.8.0 in favour of
 #   the +@!attribute+ directive. This module should not be relied on.
@@ -1792,6 +1854,22 @@ module YARD::Handlers::Ruby::StructHandlerMethods
   # @param [Symbol] type reader method, or writer method?
   # @return [Tags::Tag, nil] the tag matching the request, or nil if not found
   def member_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
+
+  # Extracts the user's defined @param tag for a given generated member.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @return [Tags::Tag, nil] the matching tag, or nil if not found
+  def parameter_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member) -> YARD::Tags::Tag?
+
+  # Returns the tag that supplies a generated member's type. Existing @attr*
+  # tags take precedence over the more concise @param form.
+  #
+  # @param [ClassObject] klass the class whose tags we're searching
+  # @param [String] member the name of the struct or data member we need
+  # @param [Symbol] type reader method, or writer method?
+  # @return [Tags::Tag, nil] the tag supplying the type, or nil if not found
+  def type_tag_for_member: (YARD::CodeObjects::ClassObject klass, String member, ?Symbol type) -> YARD::Tags::Tag?
 
   # Retrieves all members defined in @attr* tags
   #
@@ -1861,6 +1939,20 @@ module YARD::Handlers::Ruby::StructHandlerMethods
   # @param [ClassObject] klass the class to generate attributes for
   # @param [Array<String>] members a list of member names
   def create_attributes: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+
+  # Creates reader-only member methods and attaches them to the given
+  # ClassObject. Used for Data classes, whose members are immutable.
+  #
+  # @param [ClassObject] klass the class to generate readers for
+  # @param [Array<String>] members a list of member names
+  def create_readers: (YARD::CodeObjects::ClassObject klass, Array[String] members) -> untyped
+
+  # Registers an auto-generated member method without reapplying the class's
+  # docstring to it. The generated reader or writer receives its own docstring
+  # and tags immediately after registration.
+  def register_struct_member_method: (untyped method) -> untyped
+
+  def register_docstring: (untyped object, ?untyped docstring, ?untyped stmt) -> untyped
 end
 
 class YARD::Handlers::Ruby::TestNodeWrapper < ::YARD::Handlers::Ruby::HandlesExtension
@@ -1869,11 +1961,7 @@ end
 
 # Handles 'private', 'protected', and 'public' calls.
 class YARD::Handlers::Ruby::VisibilityHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
+  def is_attribute_method?: (untyped node) -> bool
   # @overload process_decorator(*nodes, opts = {}, &block)
   #   Takes care of parsing method definitions passed to decorators
   #   as parameters, as well as parsing chained decorators.
@@ -1919,9 +2007,4 @@ end
 
 # Handles 'yield' calls
 class YARD::Handlers::Ruby::YieldHandler < ::YARD::Handlers::Ruby::Base
-  #
-  # @!method process
-  # Main processing callback
-  # @return [void]
-  def process: () -> void
 end
