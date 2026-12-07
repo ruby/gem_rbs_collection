@@ -1,6 +1,3 @@
-# !!! GENERATED FILE !!!
-# Please see yard/0.9/_generators/README.md
-
 require 'yard'
 
 YARD::Registry.root.children.each do |child|
