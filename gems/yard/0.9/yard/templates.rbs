@@ -133,7 +133,7 @@ module YARD::Templates::Helpers::BaseHelper
   #
   # @return [OpenStruct] a struct object that stores state
   # @since 0.6.0
-  def globals: () -> OpenStruct
+  def globals: () -> YARD::OpenStruct
 
   # Runs a list of objects against the {Verifier} object passed into the
   # template and returns the subset of verified objects.
@@ -151,7 +151,7 @@ module YARD::Templates::Helpers::BaseHelper
   # method depending on the arguments passed in.
   #
   # @example Linking a URL
-  #   linkify('http://example.com')
+  #   linkify('https://example.com')
   # @example Including docstring contents of an object
   #   linkify('include:YARD::Docstring')
   # @example Linking to an extra file
@@ -516,6 +516,8 @@ module YARD::Templates::Helpers::HtmlHelper
   # @since 0.5.4
   def charset: () -> String
 
+  private def resolve_links_in_text: (untyped text) -> untyped
+
   # Converts a set of hash options into HTML attributes for a tag
   #
   # @param [Hash{String => String}] opts the tag options
@@ -628,8 +630,13 @@ module YARD::Templates::Helpers::HtmlHelper
   ASCIIDOC_ATTRIBUTES: untyped
 end
 
-# Helper methods for syntax highlighting.
 module YARD::Templates::Helpers::HtmlSyntaxHighlightHelper
+  # Matches source that has already been highlighted (i.e. contains a span tag).
+  # Used to avoid double-processing pre-highlighted HTML in the rescue clause of
+  # {#html_syntax_highlight_ruby_ripper} and in the {HtmlHelper#parse_codeblocks} guard.
+  ALREADY_HIGHLIGHTED_RE: untyped
+
+  # Helper methods for syntax highlighting.
   # Highlights Ruby source
   # @param [String] source the Ruby source code
   # @return [String] the highlighted Ruby source
@@ -652,6 +659,174 @@ end
 module YARD::Templates::Helpers::Markup
 end
 
+module YARD::Templates::Helpers::Markup::HtmlEntities
+  # HTML named character references from WHATWG entities.json.
+  ENTITIES: untyped
+end
+
+# A built-in formatter that implements a practical subset of GitHub
+# flavored Markdown plus common RDoc markup forms.
+class YARD::Templates::Helpers::Markup::HybridMarkdown
+  # Returns the value of attribute from_path.
+  attr_accessor from_path: untyped
+  # @param text [String] the Markdown text to format.
+  # @param options [Hash] options for the formatter.
+  # @option options [Boolean] :heading_ids whether to generate id attributes for headings.
+  def initialize: (String text, ?Hash[untyped, untyped] options) -> void
+  # @return [String] the formatted HTML.
+  def to_html: () -> String
+  private def parse_blocks: (untyped lines, untyped index) -> untyped
+  private def parse_heading: (untyped line) -> untyped
+  private def parse_setext_heading: (untyped lines, untyped index) -> untyped
+  private def parse_fenced_code: (untyped lines, untyped index) -> untyped
+  private def parse_indented_code: (untyped lines, untyped index) -> untyped
+  private def parse_yard_indented_code: (untyped lines, untyped index) -> untyped
+  private def parse_table: (untyped lines, untyped index) -> untyped
+  private def parse_list: (untyped lines, untyped index) -> untyped
+  private def parse_labeled_list: (untyped lines, untyped index) -> untyped
+  private def parse_blockquote: (untyped lines, untyped index) -> untyped
+  private def parse_html_block: (untyped lines, untyped index) -> untyped
+  private def parse_paragraph: (untyped lines, untyped index) -> untyped
+  private def format_inline: (untyped text) -> untyped
+  private def protect_code_spans: (untyped text, untyped placeholders) -> untyped
+  private def inside_angle_autolink_candidate?: (untyped text, untyped index) -> bool
+  private def protect_yard_links: (untyped text, untyped placeholders) -> untyped
+  private def protect_autolinks: (untyped text, untyped placeholders) -> untyped
+  private def protect_raw_html: (untyped text, untyped placeholders) -> untyped
+  private def protect_escaped_characters: (untyped text, untyped placeholders) -> untyped
+  private def protect_entities: (untyped text, untyped placeholders) -> untyped
+  private def protect_hard_breaks: (untyped text, untyped placeholders) -> untyped
+  private def protect_rdoc_images: (untyped text, untyped placeholders) -> untyped
+  private def protect_inline_images: (untyped text, untyped placeholders) -> untyped
+  private def protect_inline_links: (untyped text, untyped placeholders) -> untyped
+  private def protect_reference_images: (untyped text, untyped placeholders) -> untyped
+  private def protect_reference_links: (untyped text, untyped placeholders) -> untyped
+  private def protect_single_word_text_links: (untyped text, untyped placeholders) -> untyped
+  private def protect_braced_text_links: (untyped text, untyped placeholders) -> untyped
+  private def format_emphasis: (untyped text) -> untyped
+  private def format_strikethrough: (untyped text) -> untyped
+  private def autolink_urls: (untyped text) -> untyped
+  private def restore_placeholders: (untyped text, untyped placeholders) -> untyped
+  private def store_placeholder: (untyped placeholders, untyped html) -> untyped
+  private def parse_labeled_list_line: (untyped line) -> untyped
+  private def extract_reference_definitions: (untyped text) -> untyped
+  private def normalize_reference_label: (untyped label) -> untyped
+  private def reference_link_html: (untyped label, untyped ref) -> untyped
+  private def reference_image_html: (untyped alt, untyped ref) -> untyped
+  private def blank_line?: (untyped line) -> bool
+  private def thematic_break?: (untyped line) -> bool
+  private def setext_underline_line?: (untyped line) -> bool
+  private def fenced_code_start?: (untyped line) -> bool
+  private def indented_code_start?: (untyped line) -> bool
+  private def indented_code_block_start?: (untyped lines, untyped index, ?untyped previous_block_type) -> bool
+  private def colon_indented_code_block_start?: (untyped lines, untyped index) -> bool
+  private def yard_indented_code_start?: (untyped lines, untyped index) -> bool
+  private def list_start?: (untyped line, ?untyped interrupt_paragraph) -> bool
+  private def labeled_list_start?: (untyped lines, untyped index) -> bool
+  private def blockquote_start?: (untyped line) -> bool
+  private def html_block_start?: (untyped line, ?untyped interrupt_paragraph) -> bool
+  private def table_start?: (untyped lines, untyped index) -> bool
+  private def table_row?: (untyped line) -> bool
+  private def split_table_row: (untyped line) -> untyped
+  private def table_alignment: (untyped cell) -> untyped
+  private def unindent: (untyped lines) -> untyped
+  private def unindent_indented_code: (untyped lines) -> untyped
+  private def code_block: (untyped text, ?untyped lang) -> untyped
+  private def extract_codeblock_language: (untyped text, ?untyped lang) -> untyped
+  private def strip_trailing_punctuation: (untyped url) -> untyped
+  private def heading_id: (untyped text) -> untyped
+  private def parse_atx_heading: (untyped line) -> untyped
+  private def parse_fence_opener: (untyped line) -> untyped
+  private def fence_closer?: (untyped line, untyped char, untyped min_length) -> bool
+  private def strip_fenced_indent: (untyped line, untyped indent) -> untyped
+  private def parse_list_marker: (untyped line) -> untyped
+  private def list_item_padding: (untyped marker) -> untyped
+  private def same_list_type?: (untyped base, untyped other) -> bool
+  private def block_boundary?: (untyped line) -> bool
+  private def parse_reference_definition: (untyped label, untyped definition) -> untyped
+  private def replace_inline_constructs: (untyped text, untyped placeholders, untyped prefix) -> untyped
+  private def scan_reference_constructs: (untyped text, untyped placeholders, untyped kind) -> untyped
+  private def find_closing_bracket: (untyped text, untyped open_index) -> untyped
+  private def find_matching_backtick_run: (untyped text, untyped index, untyped length) -> untyped
+  private def parse_inline_destination: (untyped text, untyped index, ?untyped placeholders) -> untyped
+  private def plain_text: (untyped text) -> untyped
+  private def parse_text_link_destination: (untyped text, untyped index) -> untyped
+  private def find_braced_text_link_label_end: (untyped text, untyped index) -> untyped
+  private def link_html: (untyped label, untyped dest, ?untyped title) -> untyped
+  private def image_html: (untyped label, untyped dest, ?untyped title) -> untyped
+  private def decode_entities: (untyped text) -> untyped
+  private def reference_definition_continuation?: (untyped line) -> bool
+  private def normalize_code_span: (untyped code) -> untyped
+  private def available_delimiter_length: (untyped token) -> untyped
+  private def odd_match_disallowed?: (untyped opener, untyped closer) -> bool
+  private def delimiter_flags: (untyped text, untyped run_start, untyped run_end, untyped char) -> untyped
+  private def whitespace_char?: (untyped char) -> bool
+  private def punctuation_char?: (untyped char) -> bool
+  private def unicode_symbol_char?: (untyped char) -> bool
+  private def ascii_punctuation_char?: (untyped char) -> bool
+  private def leading_columns: (untyped line) -> untyped
+  private def indented_to?: (untyped line, untyped indent) -> bool
+  private def strip_list_item_indent: (untyped line, untyped content_indent) -> untyped
+  private def escape_list_marker_text: (untyped line) -> untyped
+  private def escape_url: (untyped url) -> untyped
+  private def escape_autolink_url: (untyped url) -> untyped
+  private def parse_reference_definition_block: (untyped lines, untyped index, untyped previous_line) -> untyped
+  private def reference_definition_context?: (untyped previous_line) -> bool
+  private def split_reference_container_prefix: (untyped line) -> untyped
+  private def reference_definition_replacement_line: (untyped line, untyped prefix) -> untyped
+  private def find_reference_label_end: (untyped text) -> untyped
+  private def contains_nested_link?: (untyped label, untyped placeholders) -> bool
+  private def unclosed_reference_title?: (untyped text) -> bool
+  private def percent_encode_url: (untyped text, untyped allowed_re) -> untyped
+  private def html_block_type: (untyped line, ?untyped interrupt_paragraph) -> untyped
+  private def html_block_end?: (untyped type, untyped line) -> bool
+  private def decode_entity: (untyped entity) -> untyped
+  private def h: (untyped text) -> untyped
+  private def unescape_markdown_punctuation: (untyped text) -> untyped
+  private def split_lines: (untyped text) -> untyped
+  private def scan_leading_columns: (untyped text) -> untyped
+  private def scan_padding_columns: (untyped text, untyped index, untyped start_column) -> untyped
+  private def consume_columns: (untyped text, untyped columns, ?untyped start_column, ?untyped normalize_remaining) -> untyped
+  private def lazy_blockquote_continuation?: (untyped quoted_lines, untyped line) -> bool
+  private def blockquote_open_fence?: (untyped quoted_lines) -> bool
+  private def blockquote_paragraph_context?: (untyped quoted_lines) -> bool
+  private def normalize_paragraph_line: (untyped line) -> untyped
+  private def normalize_heading_line: (untyped line) -> untyped
+  private def split_blockquote_prefix: (untyped line) -> untyped
+  private def strip_blockquote_marker: (untyped line) -> untyped
+  private def loose_list_item_continuation?: (untyped item_lines) -> bool
+  private def open_fence_in_lines?: (untyped lines) -> bool
+  private def each_char_compat: (untyped text) -> untyped
+  private def ascii_only_compat?: (untyped text) -> bool
+  private def utf8_bytes: (untyped char) -> untyped
+  private def unicode_casefold_compat: (untyped text) -> untyped
+  private def append_folded_codepoint: (untyped buffer, untyped codepoint) -> untyped
+  ATX_HEADING_RE: untyped
+  RDOC_HEADING_RE: untyped
+  SETEXT_HEADING_RE: untyped
+  FENCE_RE: untyped
+  THEMATIC_BREAK_RE: untyped
+  TABLE_SEPARATOR_RE: untyped
+  UNORDERED_LIST_RE: untyped
+  ORDERED_LIST_RE: untyped
+  RDOC_ORDERED_LIST_RE: untyped
+  LABEL_LIST_BRACKET_RE: untyped
+  LABEL_LIST_COLON_RE: untyped
+  BLOCKQUOTE_RE: untyped
+  HTML_BLOCK_RE: untyped
+  HTML_BLOCK_TAGS: untyped
+  HTML_TAG_RE: untyped
+  ENTITY_RE: untyped
+  YARD_LINK_RE: untyped
+  CODE_LANG_RE: untyped
+  REFERENCE_DEF_START_RE: untyped
+  PLACEHOLDER_RE: untyped
+  ESCAPABLE_CHARS_RE: untyped
+  RDOC_ESCAPED_CAPITALIZED_CROSSREF_RE: untyped
+  AUTOLINK_RE: untyped
+  TAB_WIDTH: untyped
+end
+
 class YARD::Templates::Helpers::Markup::RDocMarkdown < ::YARD::Templates::Helpers::Markup::RDocMarkup
   def initialize: (untyped text) -> void
   def fix_typewriter: (untyped html) -> untyped
@@ -660,8 +835,10 @@ end
 class YARD::Templates::Helpers::Markup::RDocMarkup
   # Returns the value of attribute from_path.
   attr_accessor from_path: untyped
-  def initialize: (untyped text) -> void
-  def to_html: () -> untyped
+  # @param text [String]
+  def initialize: (String text) -> void
+  # @return [String]
+  def to_html: () -> String
   # Fixes RDoc behaviour with ++ only supporting alphanumeric text.
   #
   # @todo Refactor into own SimpleMarkup subclass
@@ -702,7 +879,7 @@ module YARD::Templates::Helpers::MarkupHelper
   # @return [Hash{Symbol=>{(:provider,:class)=>Object}}] the cached markup providers
   # @private
   # @since 0.6.4
-  attr_accessor self.markup_cache: untyped
+  attr_accessor self.markup_cache: Hash[Symbol, Hash[[ :provider, :class ], untyped]]
 
   # Clears the markup provider cache information. Mainly used for testing.
   # @return [void]
@@ -1057,7 +1234,7 @@ module YARD::Templates::Template
   #
   # @return [OpenStruct] a struct object that stores state
   # @since 0.6.0
-  def globals: () -> OpenStruct
+  def globals: () -> YARD::OpenStruct
 
   # Runs a list of objects against the {Verifier} object passed into the
   # template and returns the subset of verified objects.
@@ -1075,7 +1252,7 @@ module YARD::Templates::Template
   # method depending on the arguments passed in.
   #
   # @example Linking a URL
-  #   linkify('http://example.com')
+  #   linkify('https://example.com')
   # @example Including docstring contents of an object
   #   linkify('include:YARD::Docstring')
   # @example Linking to an extra file
@@ -1243,7 +1420,7 @@ class YARD::Templates::TemplateOptions < ::YARD::Options
   # @return [OpenStruct] an open struct containing any global state across all
   #   generated objects in a template.
   # @!attribute globals
-  attr_accessor globals: OpenStruct
+  attr_accessor globals: YARD::OpenStruct
   # @return [CodeObjects::Base] the main object being generated in the template
   attr_accessor object: YARD::CodeObjects::Base
   # @return [CodeObjects::Base] the owner of the generated object
@@ -1276,7 +1453,7 @@ class YARD::Templates::TemplateOptions < ::YARD::Options
   # @return [OpenStruct] an open struct containing any global state across all
   #   generated objects in a template.
   #
-  def __globals: () -> OpenStruct
+  def __globals: () -> YARD::OpenStruct
   # @param [CodeObjects::Base] mixin accepts any code object, but returns
   #   nil unless the object is a module.
   # @return [Boolean] whether a mixin matches the embed_mixins list

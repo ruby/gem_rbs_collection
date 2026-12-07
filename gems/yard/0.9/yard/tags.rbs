@@ -338,7 +338,7 @@ class YARD::Tags::Library
   # @param [#to_s] tag the tag name to create
   # @param [#to_s, Class<Tag>] meth the {Tag} factory method to call when
   #   creating the tag or the name of the class to directly create a tag for
-  def self.define_tag: (untyped label, untyped tag, ?untyped meth) -> untyped
+  private def self.define_tag: (untyped label, untyped tag, ?untyped meth) -> untyped
   # @macro [attach] yard.directive
   #   @!method $1_directive
   #   @!visibility private
@@ -354,7 +354,7 @@ class YARD::Tags::Library
   #   @param [Class<Directive>] the directive class that implements the
   #     directive behaviour
   #   @see define_tag
-  def self.define_directive: (untyped tag, ?untyped tag_meth, ?untyped directive_class) -> untyped
+  private def self.define_directive: (untyped tag, ?untyped tag_meth, ?untyped directive_class) -> untyped
   def self.tag_method_name: (untyped tag_name) -> untyped
   def self.directive_method_name: (untyped tag_name) -> untyped
   private def self.tag_or_directive_method_name: (untyped tag_name, ?untyped type) -> untyped
@@ -617,7 +617,7 @@ class YARD::Tags::Library
   #
   # @example
   #   # Synchronizes system time using NTP.
-  #   # @see http://ntp.org/documentation.html NTP Documentation
+  #   # @see https://ntp.org/documentation.html NTP Documentation
   #   # @see NTPHelperMethods
   #   class NTPUpdater; end
   # @!method see_tag
@@ -655,7 +655,7 @@ class YARD::Tags::Library
   # @example
   #   # @todo Add support for Jabberwocky service.
   #   #   There is an open source Jabberwocky library available
-  #   #   at http://jbrwcky.org that can be easily integrated.
+  #   #   at https://jbrwcky.org that can be easily integrated.
   #   class Wonderlander; end
   # @see tag:note
   # @!method todo_tag
@@ -670,7 +670,7 @@ class YARD::Tags::Library
   # of a specific object.
   #
   # @example
-  #   # The public REST API for http://jbrwcky.org
+  #   # The public REST API for https://jbrwcky.org
   #   # @version 2.0
   #   class JabberwockyAPI; end
   # @!method version_tag
@@ -1052,7 +1052,8 @@ class YARD::Tags::Tag
   # @return [nil] if no types are associated with the tag
   attr_accessor types: Array[String]?
   # @return [String] a name associated with the tag
-  attr_accessor name: String
+  # @return [nil] if no tag name is supplied
+  attr_accessor name: String?
   # @return [CodeObjects::Base] the associated object
   attr_accessor object: YARD::CodeObjects::Base
   # Creates a new tag object with a tag name and text. Optionally, formally declared types
@@ -1064,11 +1065,11 @@ class YARD::Tags::Tag
   # +raise+, etc.
   #
   # @param [#to_s] tag_name        the tag name to create the tag for
-  # @param [String] text           the descriptive text for this tag
+  # @param [String, nil] text      the descriptive text for this tag, or nil if none provided
   # @param [Array<String>] types   optional type list of formally declared types
   #                                for the tag
   # @param [String] name           optional key name which the tag refers to
-  def initialize: (untyped tag_name, String text, ?Array[String] types, ?String name) -> void
+  def initialize: (untyped tag_name, String? text, ?Array[String] types, ?String name) -> void
   # Convenience method to access the first type specified. This should mainly
   # be used for tags that only specify one type.
   #
@@ -1102,14 +1103,47 @@ class YARD::Tags::TypesExplainer
   # @param types [Array<String>] a list of types to parse and summarize
   # @raise [SyntaxError] if the types are not parsable
   def self.explain!: (*Array[String] types) -> String?
+  # Regular expression to match symbol and string literals
+  LITERALMATCH: untyped
   type t = HashCollectionType | FixedCollectionType | CollectionType | Type
 end
 
 # @private
+#
+# `<...>`'s type parameters are conventionally used two ways - as a
+# homogeneous collection's implicit union of element type(s), or as
+# a class's distinct, positional type parameters, e.g.
+# `Result<Success, Failure>` - and this class renders either way,
+# chosen per instance by {#union?}. This keeps that choice entirely
+# out of the parser: every `<...>` becomes one of these, regardless
+# of name.
 class YARD::Tags::TypesExplainer::CollectionType < ::YARD::Tags::TypesExplainer::Type
   attr_accessor types: Array[YARD::Tags::TypesExplainer::t]
   def initialize: (untyped name, untyped types) -> void
   def to_s: (?untyped _singular) -> untyped
+  # A single type parameter is never ambiguous (there's nothing to
+  # distinguish a union from a positional type parameter when
+  # there's only one), so it's read as a union regardless of name;
+  # otherwise, only the known homogeneous-collection names are.
+  private def union?: () -> bool
+  # A parsed type parameter that's itself a union (from `Foo | Bar`
+  # in e.g. `Array<Foo | Bar, Baz>`) is a {GroupType}. Since this
+  # whole parameter list is already read as one flat union, absorb
+  # such a parameter's own members into that same list instead of
+  # rendering it as a nested, parenthesized sub-union - the two mean
+  # the same thing here.
+  private def flattened_types: () -> untyped
+  # Type names known in advance to be genuinely homogeneous
+  # collections, where `<...>`'s type parameters really do mean
+  # "any one of these". Fixed and not user-configurable - YARD has
+  # no syntax for a class to declare its own `<...>` convention, so
+  # this can only ever be a hardcoded, conservative list.
+  UNION_COLLECTION_NAMES: untyped
+end
+
+# @private
+class YARD::Tags::TypesExplainer::DuckType < ::YARD::Tags::TypesExplainer::Type
+  def to_s: (?untyped singular) -> untyped
 end
 
 # @private
@@ -1118,10 +1152,43 @@ class YARD::Tags::TypesExplainer::FixedCollectionType < ::YARD::Tags::TypesExpla
 end
 
 # @private
+class YARD::Tags::TypesExplainer::GroupType < ::YARD::Tags::TypesExplainer::Type
+  # Returns the value of attribute types.
+  attr_accessor types: untyped
+  def initialize: (untyped types) -> void
+  def to_s: (?untyped singular) -> untyped
+  # {IntersectionType} and a multi-method {DuckType} (`#foo & #bar`)
+  # both render as a bare "X and Y", with no punctuation of their own
+  # to mark where they end. Sitting next to a sibling in this group's
+  # own "or"-joined list, that reads ambiguously (e.g. "a Foo and a
+  # Bar or a Baz" doesn't show whether the "and" or the "or" binds
+  # tighter) even though the parse itself is unambiguous. Wrap those
+  # two cases in their own parens so the group's members are visually
+  # self-delimiting; every other {Type} already is (a bare name, or
+  # something with its own bracketing like {GroupType} itself).
+  private def disambiguate: (untyped type, untyped singular) -> untyped
+end
+
+# @private
 class YARD::Tags::TypesExplainer::HashCollectionType < ::YARD::Tags::TypesExplainer::Type
+  # Returns the value of attribute key_value_pairs.
+  attr_accessor key_value_pairs: untyped
+  def initialize: (untyped name, untyped key_types_or_pairs, ?untyped value_types) -> void
   attr_accessor key_types: Array[YARD::Tags::TypesExplainer::t]
   attr_accessor value_types: Array[YARD::Tags::TypesExplainer::t]
-  def initialize: (untyped name, untyped key_types, untyped value_types) -> void
+  def to_s: (?untyped _singular) -> untyped
+end
+
+# @private
+class YARD::Tags::TypesExplainer::IntersectionType < ::YARD::Tags::TypesExplainer::Type
+  # Returns the value of attribute types.
+  attr_accessor types: untyped
+  def initialize: (untyped types) -> void
+  def to_s: (?untyped singular) -> untyped
+end
+
+# @private
+class YARD::Tags::TypesExplainer::LiteralType < ::YARD::Tags::TypesExplainer::Type
   def to_s: (?untyped _singular) -> untyped
 end
 
@@ -1129,7 +1196,73 @@ end
 class YARD::Tags::TypesExplainer::Parser
   def self.parse: (String string) -> Array[YARD::Tags::TypesExplainer::t]
   def initialize: (untyped string) -> void
-  def parse: () -> untyped
+  # @return [Array(Boolean, Array<Type>)] - finished, types
+  def parse: (?until_tokens: untyped) -> [ bool, Array[YARD::Tags::TypesExplainer::Type] ]
+  # @param slot_pipe [Boolean] whether `,` separates positional type
+  #   parameters/slots (a fixed tuple's `(...)`, or a parameterized
+  #   type's `<...>`), in which case a bare `|` groups alternatives
+  #   within a single one of them instead of adding another
+  #   top-level item. False for containers whose whole
+  #   comma-separated list already means "any of these" (the top
+  #   level, `{...}`, and `[...]`) - there, `,` and `|` both just add
+  #   another alternative to that same list.
+  #
+  # `&` (intersection) is legal anywhere a type is expected (it never
+  #   needs this distinction), accumulated via
+  #   `intersection_conjuncts`/{#finish_intersection}, and always
+  #   binds tighter than whichever separator is active: `A & B, C` is
+  #   `(A & B), C` everywhere, and `Array(A & B | C, D)` is
+  #   `Array((A & B) | C, D)` - a 2-slot tuple whose first slot is
+  #   `(A & B) or C`.
+  #
+  # `[...]` groups a union (spelled with either `,` or `|`) into a
+  #   single type usable as one conjunct of an intersection at the
+  #   top level, where a bare union would otherwise just add another
+  #   independent top-level item instead: `[A | B] & C` groups `A`
+  #   and `B` before intersecting with `C`, where `A | B & C` would
+  #   parse as the two top-level items `A` and `B & C`.
+  # @return [Array(Array<Type>, Symbol)] the parsed types and the
+  #   token that ended the list
+  private def parse_until: (untyped until_tokens, ?slot_pipe: bool) -> [ Array[YARD::Tags::TypesExplainer::Type], Symbol ]
+  # @return [Array<Type>]
+  private def parse_with_handlers: () -> Array[YARD::Tags::TypesExplainer::Type]
+  private def parse_hash_collection: (untyped name) -> untyped
+  # Parses the type parameters of a `name<...>` or `name(...)` that
+  # has just been opened, in either a type list or a hash's keys.
+  #
+  # Both a fixed tuple's `(...)` and a parameterized type's `<...>`
+  # treat `,` as separating positional type parameters, and a bare
+  # `|` as grouping alternatives within just one of them
+  # (`finish_group`) - parsing doesn't need to know whether `name`
+  # means an implicit union. Whether a name's type parameters get
+  # described as a union (Array, Set) or neutrally (everything
+  # else) is purely a rendering choice, made below.
+  #
+  # @param name [String] the collection's name
+  # @param fixed [Boolean] whether it was opened with `(` rather than `<`
+  # @return [Type] the parsed collection type
+  private def parse_collection: (String name, fixed: bool) -> YARD::Tags::TypesExplainer::Type
+  # Combines the conjuncts of an `A & B & ...` intersection with the
+  # final type in the chain. Consecutive duck-types (`#foo & #bar`)
+  # collapse into a single {DuckType} listing all of the methods, to
+  # match the pre-existing duck-type convention; any other mix of
+  # types becomes an {IntersectionType}.
+  #
+  # @param conjuncts [Array<Type>] the conjuncts seen so far (may be empty)
+  # @param last_type [Type] the final conjunct in the chain
+  # @return [Type] the combined type for this union slot
+  private def finish_intersection: (Array[YARD::Tags::TypesExplainer::Type] conjuncts, YARD::Tags::TypesExplainer::Type last_type) -> YARD::Tags::TypesExplainer::Type
+  # Combines the `|`-separated conjuncts of one order-dependent-list
+  # slot (`A | B` in `Array(A | B, C)`) with the slot's final type
+  # into a single {GroupType}, the same representation `[...]`
+  # produces - so `Array(A | B, C)` and `Array([A | B], C)` describe
+  # the same type.
+  #
+  # @param conjuncts [Array<Type>] the conjuncts seen so far (may be empty)
+  # @param last_type [Type] the final conjunct in the slot
+  # @return [Type] the combined type for this slot
+  private def finish_group: (Array[YARD::Tags::TypesExplainer::Type] conjuncts, YARD::Tags::TypesExplainer::Type last_type) -> YARD::Tags::TypesExplainer::Type
+  private def create_type: (untyped name) -> untyped
   TOKENS: untyped
 end
 
@@ -1139,7 +1272,9 @@ class YARD::Tags::TypesExplainer::Type
   attr_accessor name: String
   def initialize: (untyped name) -> void
   def to_s: (?untyped singular) -> untyped
-  private def list_join: (untyped list) -> untyped
+  def list_join: (untyped list, ?with: untyped) -> untyped
+  # @return ["a", "an"] whichever indefinite article precedes `word`
+  def indefinite_article: (untyped word) -> ("a" | "an")
 end
 
 # Modifies the current parsing visibility (public, protected, or private).

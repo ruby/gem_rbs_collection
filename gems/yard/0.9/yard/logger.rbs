@@ -4,23 +4,19 @@
 # Handles console logging for info, warnings and errors.
 # Uses the stdlib Logger class in Ruby for all the backend logic.
 class YARD::Logger
-  include ::YARD::Logger::Severity
+  # @return [IO] the IO object being logged to
+  # @since 0.8.2
+  attr_accessor io: IO
   # @return [Boolean] whether backtraces should be shown (by default
   #   this is on).
-  def show_backtraces: () -> bool
-  attr_writer show_backtraces: bool
-  # @return [Boolean] whether progress indicators should be shown when
-  #   logging CLIs (by default this is off).
-  def show_progress: () -> bool
-  attr_writer show_progress: bool
+  attr_accessor show_backtraces: bool
   # @return [DEBUG, INFO, WARN, ERROR, FATAL, UNKNOWN] the logging level
   attr_accessor level: Integer
   # @return [Boolean] whether a warn message has been emitted. Used for status tracking.
   attr_accessor warned: bool
-  # @return [IO] the IO object being logged to
-  # @since 0.8.2
-  def io: () -> IO
-  def io=: (untyped pipe) -> untyped
+  # @return [Boolean] whether progress indicators should be shown when
+  #   logging CLIs (by default this is off).
+  attr_accessor show_progress: bool
   # The logger instance
   # @return [Logger] the logger instance
   def self.instance: (?untyped pipe) -> instance
@@ -29,29 +25,47 @@ class YARD::Logger
   def initialize: (untyped pipe, *untyped args) -> void
   # @private
   def self.create_log_method: (Symbol name) -> Symbol
+  # @!group Logging Methods
+  # @method info(message)
   # Logs a message with the info severity level.
   # @param message [String] the message to log
   # @see #log
   # @return [void]
   def info: (String message) -> void
+  #
+  # @method error(message)
   # Logs a message with the error severity level.
   # @param message [String] the message to log
   # @see #log
   # @return [void]
   def error: (String message) -> void
+  #
+  # @method fatal(message)
   # Logs a message with the fatal severity level.
   # @param message [String] the message to log
   # @see #log
   # @return [void]
   def fatal: (String message) -> void
+  #
+  # @method unknown(message)
   # Logs a message with the unknown severity level.
   # @param message [String] the message to log
   # @see #log
   # @return [void]
   def unknown: (String message) -> void
   # Changes the debug level to DEBUG if $DEBUG is set and writes a debugging message.
+  # @method debug(message)
+  # Logs a message with the debug severity level.
+  # @param message [String] the message to log
+  # @see #log
+  # @return [void]
   def debug: (String message) -> void
   # Remembers when a warning occurs and writes a warning message.
+  # @method warn(message)
+  # Logs a message with the warn severity level.
+  # @param message [String] the message to log
+  # @see #log
+  # @return [void]
   def warn: (String message) -> void
   # Logs a message with a given severity
   # @param severity [DEBUG, INFO, WARN, ERROR, FATAL, UNKNOWN] the severity level
@@ -93,9 +107,11 @@ class YARD::Logger
   # @since 0.8.2
   def print: (?String msg) -> void
   # Displays an unformatted line to the logger output stream.
-  # @param [String] msg the message to display
-  # @return [void]
+  # @param [String] msg
+  #   the message to display
+  # @return [void] 
   # @since 0.8.2
+  #
   def <<: (?String msg) -> void
   # Prints the backtrace +exc+ to the logger as error data.
   #
@@ -126,21 +142,29 @@ class YARD::Logger
   # "movement".
   # @since 0.8.2
   PROGRESS_INDICATORS: Array[String]
+  include ::YARD::Logger::Severity
 end
+
 # Log severity levels
 module YARD::Logger::Severity
   # Debugging log level
   DEBUG: Integer
+
   # Information log level
   INFO: Integer
+
   # Warning log level
   WARN: Integer
+
   # Error log level
   ERROR: Integer
+
   # Fatal log level
   FATAL: Integer
+
   # Unknown log level
   UNKNOWN: Integer
+
   # @private
   SEVERITIES: Hash[Integer, Symbol]
 end
