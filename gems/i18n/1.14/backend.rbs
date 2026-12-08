@@ -1,0 +1,297 @@
+module I18n
+  def self.cache_store: () -> untyped
+  def self.cache_store=: (untyped store) -> untyped
+  def self.cache_namespace: () -> untyped
+  def self.cache_namespace=: (untyped namespace) -> untyped
+  def self.cache_key_digest: () -> untyped
+  def self.cache_key_digest=: (untyped key_digest) -> untyped
+  def self.perform_caching?: () -> bool
+
+  # What Backend::Fallbacks needs from I18n.fallbacks: an I18n::Locale::Fallbacks
+  # by default, but any object that maps every locale used (a Symbol, or the
+  # String given as locale:) to the locales to try can be set, such as a Hash
+  # with a default.
+  interface _Fallbacks
+    def []: (Symbol | String locale) -> Array[Symbol]
+  end
+
+  def self.fallbacks: () -> I18n::_Fallbacks
+  def self.fallbacks=: (I18n::_Fallbacks | Array[Symbol | String] | nil fallbacks) -> I18n::_Fallbacks?
+
+  class JSON
+    def self.encode: (untyped value) -> untyped
+    def self.decode: (untyped value) -> untyped
+  end
+
+  module Backend
+    module Base
+      include I18n::Backend::Transliterator
+
+      def load_translations: (*untyped filenames) ?{ (untyped, untyped) -> untyped } -> Array[untyped]
+      def store_translations: (Symbol | String locale, untyped data, ?Hash[Symbol, untyped] options) -> untyped
+      # Returns whatever the translation data holds at the key (String, Hash subtree, Array, Proc result, the :default value, ...) or nil.
+      def translate: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> untyped
+      def exists?: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> bool
+      def localize: (Symbol | String locale, untyped object, ?Symbol | String format, ?Hash[Symbol, untyped] options) -> untyped
+      def available_locales: () -> Array[Symbol]
+      def reload!: () -> untyped
+      def eager_load!: () -> true
+      def eager_loaded?: () -> bool
+      def lookup: (Symbol | String locale, untyped key, ?untyped scope, ?Hash[Symbol, untyped] options) -> untyped
+      def subtrees?: () -> bool
+      def default: (Symbol | String locale, untyped object, untyped subject, ?Hash[Symbol, untyped] options) -> untyped
+      def resolve: (Symbol | String locale, untyped object, untyped subject, ?Hash[Symbol, untyped] options) -> untyped
+      alias resolve_entry resolve
+      def pluralize: (Symbol | String locale, untyped entry, untyped count) -> untyped
+      def interpolate: (Symbol | String locale, untyped subject, ?untyped values) -> untyped
+      def deep_interpolate: (Symbol | String locale, untyped data, ?untyped values) -> untyped
+      def load_file: (String | ::_ToPath filename) -> Hash[untyped, untyped]
+      def load_rb: (String | ::_ToPath filename) -> [untyped, false]
+      def load_yml: (String | ::_ToPath filename) -> [untyped, bool]
+      alias load_yaml load_yml
+      def load_json: (String | ::_ToPath filename) -> [untyped, bool]
+      def translate_localization_format: (Symbol | String locale, untyped object, untyped format, Hash[Symbol, untyped] options) -> String
+      def pluralization_key: (untyped entry, untyped count) -> Symbol
+    end
+
+    module Cache
+      def translate: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> untyped
+      def fetch: (String cache_key) { () -> untyped } -> untyped
+      def _fetch: (String cache_key) { () -> untyped } -> untyped
+      def cache_key: (Symbol | String locale, untyped key, Hash[Symbol, untyped] options) -> String
+
+      private
+
+      def digest_item: (untyped key) -> (String | Integer)
+    end
+
+    module CacheFile
+      attr_accessor path_roots: Array[String]?
+      def load_file: (String | ::_ToPath filename) -> untyped
+      def normalized_path: (String | ::_ToPath file) -> (String | ::_ToPath)
+    end
+
+    module Cascade
+      def lookup: (Symbol | String locale, untyped key, ?untyped scope, ?Hash[Symbol, untyped] options) -> untyped
+    end
+
+    class Chain
+      include Implementation
+
+      module Implementation
+        include Base
+
+        attr_accessor backends: Array[untyped]
+        def initialize: (*untyped backends) -> void
+        def initialized?: () -> bool
+        def reload!: () -> Array[untyped]
+        def eager_load!: () -> Array[untyped]
+        def store_translations: (Symbol | String locale, untyped data, ?Hash[Symbol, untyped] options) -> untyped
+        def available_locales: () -> Array[Symbol]
+        def translate: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] default_options) -> untyped
+        def exists?: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> bool
+        def localize: (Symbol | String locale, untyped object, ?Symbol | String format, ?Hash[Symbol, untyped] options) -> untyped
+        def init_translations: () -> Array[untyped]
+        def translations: () -> Hash[untyped, untyped]
+        def namespace_lookup?: (untyped result, untyped options) -> bool
+
+        private
+
+        def _deep_merge: (Hash[untyped, untyped] hash, Hash[untyped, untyped] other_hash) -> Hash[untyped, untyped]
+      end
+    end
+
+    module Fallbacks
+      def translate: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> untyped
+      def resolve_entry: (untyped locale, untyped object, untyped subject, ?Hash[Symbol, untyped] options) -> untyped
+      def extract_non_symbol_default!: (Hash[Symbol, untyped] options) -> untyped
+      def exists?: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> bool
+
+      private
+
+      def on_fallback: (Symbol | String _original_locale, Symbol _fallback_locale, untyped _key, Hash[Symbol, untyped] _options) -> untyped
+    end
+
+    module Flatten
+      SEPARATOR_ESCAPE_CHAR: String
+      FLATTEN_SEPARATOR: String
+
+      def self.normalize_flat_keys: (untyped locale, untyped key, untyped scope, untyped separator) -> String
+      def self.escape_default_separator: (untyped key) -> String
+      def normalize_flat_keys: (untyped locale, untyped key, untyped scope, untyped separator) -> String
+      def links: () -> untyped
+      def flatten_keys: (Hash[untyped, untyped] hash, untyped escape, ?untyped? prev_key) { (untyped, untyped) -> void } -> untyped
+      def flatten_translations: (untyped locale, untyped data, untyped escape, untyped subtree) -> Hash[untyped, untyped]
+      def store_link: (untyped locale, String key, untyped link) -> String
+      def resolve_link: (untyped locale, untyped key) -> String
+      def find_link: (untyped locale, String key) -> [untyped, untyped]?
+      def escape_default_separator: (untyped key) -> String
+    end
+
+    module Gettext
+      def load_po: (String | ::_ToPath filename) -> [Hash[Symbol, untyped], false]
+      def parse: (String | ::_ToPath filename) -> untyped
+      def normalize: (Symbol locale, untyped data) -> untyped
+      def normalize_pluralization: (Symbol locale, String key, untyped value) -> [String, Hash[untyped, untyped]]
+
+      class PoData < Hash[untyped, untyped]
+        def set_comment: (untyped msgid_or_sym, untyped comment) -> void
+      end
+    end
+
+    module InterpolationCompiler
+      def interpolate: (Symbol | String locale, untyped string, untyped values) -> untyped
+      def store_translations: (Symbol | String locale, untyped data, ?Hash[Symbol, untyped] options) -> untyped
+      def compile_all_strings_in: (untyped data) -> untyped
+
+      module Compiler
+        TOKENIZER: Regexp
+        extend Compiler
+
+        def compile_if_an_interpolation: (untyped string) -> untyped
+        def interpolated_str?: (untyped str) -> boolish
+        def tokenize: (String str) -> Array[String]
+        def compiled_interpolation_body: (String str) -> String
+        def handle_interpolation_token: (String token) -> String
+        def compile_interpolation_token: (untyped key) -> String
+        def interpolate_or_raise_missing: (untyped key) -> String
+        def interpolate_key: (untyped key) -> String
+        def direct_key: (untyped key) -> String
+        def nil_key: (untyped key) -> String
+        def missing_key: (untyped key) -> String
+        def reserved_key: (untyped key) -> String
+        def escape_plain_str: (String str) -> String
+        def escape_key_sym: (untyped key) -> String
+      end
+    end
+
+    class KeyValue
+      include Implementation
+
+      module Implementation
+        include Flatten
+        include Base
+
+        attr_accessor store: untyped
+        def initialize: (untyped store, ?bool subtrees) -> void
+        def initialized?: () -> bool
+        def store_translations: (Symbol | String locale, untyped data, ?Hash[Symbol, untyped] options) -> untyped
+        def available_locales: () -> Array[Symbol]
+        def translations: () -> Hash[untyped, untyped]
+        def init_translations: () -> void
+        def subtrees?: () -> bool
+        def lookup: (Symbol | String locale, untyped key, ?untyped scope, ?Hash[Symbol, untyped] options) -> untyped
+        def pluralize: (Symbol | String locale, untyped entry, untyped count) -> untyped
+      end
+
+      class SubtreeProxy
+        def initialize: (untyped master_key, untyped store) -> void
+        def has_key?: (untyped key) -> bool
+        def []: (untyped key) -> untyped
+        def is_a?: (untyped klass) -> bool
+        alias kind_of? is_a?
+        def instance_of?: (untyped klass) -> bool
+        def nil?: () -> bool
+        def inspect: () -> String
+      end
+    end
+
+    module Metadata
+      def self.included: (untyped base) -> void
+      def translate: (Symbol | String locale, untyped key, ?Hash[Symbol, untyped] options) -> untyped
+      def interpolate: (Symbol | String locale, untyped entry, ?untyped values) -> untyped
+      def pluralize: (Symbol | String locale, untyped entry, untyped count) -> untyped
+      def with_metadata: (Hash[Symbol, untyped] metadata) { () -> untyped } -> untyped
+    end
+
+    class Simple
+      include Implementation
+
+      module Implementation
+        include Base
+
+        MUTEX: Thread::Mutex
+
+        def initialized?: () -> bool
+        def store_translations: (Symbol | String locale, untyped data, ?Hash[Symbol, untyped] options) -> untyped
+        def available_locales: () -> Array[Symbol]
+        def reload!: () -> untyped
+        def eager_load!: () -> untyped
+        def translations: (?do_init: bool) -> Hash[Symbol, untyped]
+        def init_translations: () -> true
+        def lookup: (Symbol | String locale, untyped key, ?untyped scope, ?Hash[Symbol, untyped] options) -> untyped
+      end
+    end
+
+    module Transliterator
+      DEFAULT_REPLACEMENT_CHAR: String
+
+      def transliterate: (Symbol | String locale, untyped string, ?untyped replacement) -> untyped
+      def self.get: (?untyped rule) -> (HashTransliterator | ProcTransliterator)
+
+      class ProcTransliterator
+        def initialize: (untyped rule) -> void
+        def transliterate: (untyped string, ?untyped replacement) -> untyped
+      end
+
+      class HashTransliterator
+        DEFAULT_APPROXIMATIONS: Hash[String, String]
+
+        def initialize: (?untyped rule) -> void
+        def transliterate: (String string, ?untyped replacement) -> String
+
+        private
+
+        def approximations: () -> Hash[untyped, untyped]
+        def add_default_approximations: () -> Hash[String, String]
+        def add: (Hash[untyped, untyped] hash) -> untyped
+      end
+    end
+
+    module Memoize
+      def available_locales: () -> Array[Symbol]
+      def store_translations: (Symbol | String locale, untyped data, ?Hash[Symbol, untyped] options) -> untyped
+      def reload!: () -> untyped
+      def eager_load!: () -> untyped
+      def lookup: (Symbol | String locale, untyped key, ?untyped scope, ?Hash[Symbol, untyped] options) -> untyped
+      def memoized_lookup: () -> untyped
+      def reset_memoizations!: (?(Symbol | String)? locale) -> untyped
+    end
+
+    class LazyLoadable < Simple
+      def initialize: (?lazy_load: bool) -> void
+      def initialized?: () -> bool
+      def reload!: () -> untyped
+      def eager_load!: () -> untyped
+      def available_locales: () -> Array[Symbol]
+      def lookup: (Symbol | String locale, untyped key, ?untyped scope, ?Hash[Symbol, untyped] options) -> untyped
+      def init_translations: () -> void
+      def initialized_locales: () -> Hash[Symbol, bool]
+
+      private
+
+      def lazy_load?: () -> bool
+      def load_translations_and_collect_file_errors: (untyped files) -> Array[FilenameIncorrect]
+      def filenames_for_current_locale: () -> Array[untyped]
+      def assert_file_named_correctly!: (untyped file, untyped translations) -> void
+
+      class FilenameIncorrect < StandardError
+        def initialize: (untyped file, Symbol? expected_locale, Array[Symbol] unexpected_locales) -> void
+      end
+    end
+
+    class LocaleExtractor
+      def self.locale_from_path: (String path) -> Symbol?
+    end
+
+    module Pluralization
+      def pluralize: (Symbol | String locale, untyped entry, untyped count) -> untyped
+      def pluralizers: () -> Hash[untyped, untyped]
+      def pluralizer: (Symbol | String locale) -> untyped
+
+      private
+
+      def symbolic_count: (untyped count) -> Symbol
+    end
+  end
+end
