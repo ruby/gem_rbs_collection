@@ -1,0 +1,252 @@
+class Trilogy
+  VERSION: String
+
+  TLS_VERSION_10: Integer
+  TLS_VERSION_11: Integer
+  TLS_VERSION_12: Integer
+  TLS_VERSION_13: Integer
+
+  SSL_DISABLED: Integer
+  SSL_VERIFY_IDENTITY: Integer
+  SSL_VERIFY_CA: Integer
+  SSL_REQUIRED_NOVERIFY: Integer
+  SSL_PREFERRED_NOVERIFY: Integer
+
+  QUERY_FLAGS_NONE: Integer
+  QUERY_FLAGS_CAST: Integer
+  QUERY_FLAGS_CAST_BOOLEANS: Integer
+  QUERY_FLAGS_CAST_ALL_DECIMALS_TO_BIGDECIMALS: Integer
+  QUERY_FLAGS_LOCAL_TIMEZONE: Integer
+  QUERY_FLAGS_FLATTEN_ROWS: Integer
+  QUERY_FLAGS_DEFAULT: Integer
+
+  SERVER_STATUS_IN_TRANS: Integer
+  SERVER_STATUS_AUTOCOMMIT: Integer
+  SERVER_STATUS_MORE_RESULTS_EXISTS: Integer
+  SERVER_STATUS_NO_GOOD_INDEX_USED: Integer
+  SERVER_STATUS_NO_INDEX_USED: Integer
+  SERVER_STATUS_CURSOR_EXISTS: Integer
+  SERVER_STATUS_LAST_ROW_SENT: Integer
+  SERVER_STATUS_DB_DROPPED: Integer
+  SERVER_STATUS_NO_BACKSLASH_ESCAPES: Integer
+  SERVER_STATUS_METADATA_CHANGED: Integer
+  SERVER_STATUS_QUERY_WAS_SLOW: Integer
+  SERVER_STATUS_PS_OUT_PARAMS: Integer
+  SERVER_STATUS_STATUS_IN_TRANS_READONLY: Integer
+  SERVER_STATUS_SESSION_STATE_CHANGED: Integer
+
+  SET_SERVER_MULTI_STATEMENTS_ON: Integer
+  SET_SERVER_MULTI_STATEMENTS_OFF: Integer
+
+  CHARSET_NONE: Integer
+  CHARSET_BIG5_CHINESE_CI: Integer
+  CHARSET_CP850_GENERAL_CI: Integer
+  CHARSET_KOI8R_GENERAL_CI: Integer
+  CHARSET_LATIN1_GENERAL_CI: Integer
+  CHARSET_LATIN2_GENERAL_CI: Integer
+  CHARSET_ASCII_GENERAL_CI: Integer
+  CHARSET_UJIS_JAPANESE_CI: Integer
+  CHARSET_SJIS_JAPANESE_CI: Integer
+  CHARSET_HEBREW_GENERAL_CI: Integer
+  CHARSET_TIS620_THAI_CI: Integer
+  CHARSET_EUCKR_KOREAN_CI: Integer
+  CHARSET_KOI8U_GENERAL_CI: Integer
+  CHARSET_GB2312_CHINESE_CI: Integer
+  CHARSET_GREEK_GENERAL_CI: Integer
+  CHARSET_CP1250_GENERAL_CI: Integer
+  CHARSET_GBK_CHINESE_CI: Integer
+  CHARSET_LATIN5_TURKISH_CI: Integer
+  CHARSET_UTF8_GENERAL_CI: Integer
+  CHARSET_UCS2_GENERAL_CI: Integer
+  CHARSET_CP866_GENERAL_CI: Integer
+  CHARSET_CP932_JAPANESE_CI: Integer
+  CHARSET_EUCJPMS_JAPANESE_CI: Integer
+  CHARSET_UTF16_GENERAL_CI: Integer
+  CHARSET_GB18030_CHINESE_CI: Integer
+  CHARSET_MACCE_GENERAL_CI: Integer
+  CHARSET_MACROMAN_GENERAL_CI: Integer
+  CHARSET_CP852_GENERAL_CI: Integer
+  CHARSET_LATIN7_GENERAL_CI: Integer
+  CHARSET_UTF8MB4_GENERAL_CI: Integer
+  CHARSET_CP1251_GENERAL_CI: Integer
+  CHARSET_CP1256_GENERAL_CI: Integer
+  CHARSET_CP1257_GENERAL_CI: Integer
+  CHARSET_UTF32_GENERAL_CI: Integer
+  CHARSET_BINARY: Integer
+
+  attr_reader encoding: ::Encoding
+
+  def initialize: (?Hash[Symbol, untyped] options) -> void
+
+  def query: (String | _ToStr arg) -> Result
+
+  def escape: (String | _ToStr arg) -> String
+
+  def change_db: (String database) -> true
+
+  alias select_db change_db
+
+  def ping: () -> true
+
+  def close: () -> nil
+
+  def closed?: () -> bool
+
+  def check: () -> true
+
+  def discard!: () -> bool
+
+  def last_insert_id: () -> Integer
+
+  def affected_rows: () -> Integer
+
+  def warning_count: () -> Integer
+
+  def last_gtid: () -> String?
+
+  def query_flags: () -> Integer
+
+  def query_flags=: (Integer query_flags) -> Integer
+
+  def read_timeout: () -> Float
+
+  def read_timeout=: (Numeric? read_timeout) -> Numeric?
+
+  def write_timeout: () -> Float
+
+  def write_timeout=: (Numeric? write_timeout) -> Numeric?
+
+  def server_status: () -> Integer
+
+  def server_version: () -> String
+
+  def more_results_exist?: () -> bool
+
+  def next_result: () -> Result?
+
+  def abandon_results!: () -> Integer
+
+  def set_server_option: (Integer option) -> true
+
+  def connection_options: () -> Hash[Symbol, untyped]
+
+  def in_transaction?: () -> bool
+
+  def server_info: () -> { version: String, id: Integer? }
+
+  def connected_host: () -> String?
+
+  def query_with_flags: (String | _ToStr sql, Integer flags) -> Result
+
+  module Synchronization
+    NEVER: Hash[singleton(Object), Symbol]
+    IMMEDIATE: Hash[singleton(Object), Symbol]
+  end
+
+  module Encoding
+    RUBY_ENCODINGS: Hash[String, String?]
+    CHARSETS: Hash[String, Integer]
+    UNSUPPORTED_ENCODINGS: Array[String]
+
+    def self.find: (String mysql_encoding) -> ::Encoding
+
+    def self.charset: (String mysql_encoding) -> Integer?
+  end
+
+  class Result
+    include Enumerable[untyped]
+
+    attr_reader fields: Array[String]
+    attr_reader rows: Array[untyped]
+    attr_reader query_time: Float
+    attr_reader affected_rows: Integer
+    attr_reader last_insert_id: Integer
+
+    def initialize: (
+      Array[String]? fields,
+      Array[untyped]? rows,
+      Float query_time,
+      bool in_transaction,
+      Integer affected_rows,
+      Integer last_insert_id
+    ) -> void
+
+    def in_transaction?: () -> bool
+
+    def count: () -> Integer
+
+    alias size count
+
+    def each_hash: () { (Hash[String, untyped]) -> void } -> self
+                 | () -> Enumerator[Hash[String, untyped], self]
+
+    def each: () { (untyped) -> void } -> Array[untyped]
+            | () -> Enumerator[untyped, Array[untyped]]
+  end
+
+  module Error
+    attr_reader error_code: Integer?
+  end
+
+  module ConnectionError
+    include Error
+  end
+
+  module SyscallError
+    ERRORS: Hash[Integer, singleton(SystemCallError)]
+
+    def self.from_errno: (Integer errno, String message) -> (SystemCallError & ConnectionError)
+  end
+
+  class BaseError < StandardError
+    include Error
+
+    def initialize: (?String? error_message, ?Integer? error_code) -> void
+  end
+
+  class BaseConnectionError < BaseError
+    include ConnectionError
+  end
+
+  class SynchronizationError < BaseError
+    def initialize: (?String message) -> void
+  end
+
+  class ClientError < BaseError
+    include Error
+  end
+
+  class QueryError < ClientError
+  end
+
+  class CastError < ClientError
+  end
+
+  class TimeoutError < BaseConnectionError
+  end
+
+  module DatabaseError
+  end
+
+  class ProtocolError < BaseError
+    include DatabaseError
+
+    ERROR_CODES: Hash[Integer, singleton(BaseError)]
+
+    def self.from_code: (String message, Integer code) -> BaseError
+  end
+
+  class SSLError < BaseError
+    include ConnectionError
+  end
+
+  class ConnectionClosed < IOError
+    include ConnectionError
+  end
+
+  class EOFError < BaseConnectionError
+  end
+
+  class AuthPluginError < BaseConnectionError
+  end
+end
