@@ -1,0 +1,337 @@
+module Phonelib
+  VERSION: String
+
+  type country_code = String | Symbol
+  type default_country = country_code | Array[country_code] | nil
+  type validation_options = {
+    ?possible: bool,
+    ?types: Symbol | String | Array[Symbol | String] | nil,
+    ?countries: Symbol | String | Array[Symbol | String] | nil,
+    ?extensions: bool
+  } | Hash[Symbol, untyped]
+
+  extend Core
+
+  module Core
+    DOUBLE_ZERO_PREFERENCES: Array[Symbol]
+    FILE_MAIN_DATA: String
+    FILE_EXT_DATA: String
+
+    GENERAL: Symbol
+    PREMIUM_RATE: Symbol
+    TOLL_FREE: Symbol
+    SHARED_COST: Symbol
+    VOIP: Symbol
+    PERSONAL_NUMBER: Symbol
+    PAGER: Symbol
+    UAN: Symbol
+    VOICEMAIL: Symbol
+    FIXED_LINE: Symbol
+    MOBILE: Symbol
+    FIXED_OR_MOBILE: Symbol
+    SHORT_CODE: Symbol
+    EMERGENCY: Symbol
+    CARRIER_SPECIFIC: Symbol
+    SMS_SERVICES: Symbol
+    EXPANDED_EMERGENCY: Symbol
+    NO_INTERNATIONAL_DIALING: Symbol
+    CARRIER_SERVICES: Symbol
+    DIRECTORY_SERVICES: Symbol
+    STANDARD_RATE: Symbol
+    CARRIER_SELECTION_CODES: Symbol
+    AREA_CODE_OPTIONAL: Symbol
+
+    VALID_PATTERN: Symbol
+    POSSIBLE_PATTERN: Symbol
+    POSSIBLE_LENGTHS: Symbol
+    POSSIBLE_LOCAL_ONLY_LENGTHS: Symbol
+    NATIONAL_PREFIX: Symbol
+    NATIONAL_PREFIX_FOR_PARSING: Symbol
+    NATIONAL_PREFIX_TRANSFORM_RULE: Symbol
+    NATIONAL_PREFIX_RULE: Symbol
+    COUNTRY_CODE: Symbol
+    LEADING_DIGITS: Symbol
+    INTERNATIONAL_PREFIX: Symbol
+    MAIN_COUNTRY_FOR_CODE: Symbol
+    DOUBLE_COUNTRY_PREFIX_FLAG: Symbol
+    TYPES: Symbol
+    FORMATS: Symbol
+    PATTERN: Symbol
+    SHORT: Symbol
+
+    PLUS_SIGN: String
+    VANITY_4_LETTERS_KEYS_REGEX: Regexp
+    AREA_CODE_TYPES: Array[Symbol]
+    AREA_CODE_MOBILE_COUNTRIES: Array[String]
+    AREA_CODE_MOBILE_TOKENS: Hash[String, String]
+    DEFAULT_NUMBER_FORMAT: Hash[Symbol, String]
+    TYPES_DESC: Hash[Symbol, String]
+    TYPES_DESC_KEYS: Array[Symbol]
+    SHORT_CODES: Array[Symbol]
+
+    EXT_PREFIXES: Symbol
+    EXT_GEO_NAMES: Symbol
+    EXT_COUNTRY_NAMES: Symbol
+    EXT_TIMEZONES: Symbol
+    EXT_CARRIERS: Symbol
+    EXT_GEO_NAME_KEY: Symbol
+    EXT_TIMEZONE_KEY: Symbol
+    EXT_CARRIER_KEY: Symbol
+
+    FIXED_OR_MOBILE_ARRAY: Array[Symbol]
+    FIXED_LINE_OR_MOBILE_ARRAY: Array[Symbol]
+    POSSIBLE_VALID_ARRAY: Array[Symbol]
+    VALID_POSSIBLE_ARRAY: Array[Symbol]
+
+    def eager_load!: () -> void
+
+    def skip_eager_loading!: () -> bool
+
+    def phone_data: () -> Hash[String, Hash[Symbol, untyped]]
+
+    def data_by_country_codes: () -> Hash[String, Array[Hash[Symbol, untyped]]]
+
+    def phone_data_int_prefixes: () -> String
+
+    def phone_regexp_cache: () -> Hash[String?, Regexp]
+
+    def phone_anchored_regexp_cache: () -> Hash[String?, Regexp]
+
+    def phone_data_regexp_cache: () -> Hash[untyped, Hash[untyped, Regexp]]
+
+    def phone_ext_data: () -> Hash[Symbol, untyped]
+
+    def default_country: () -> default_country
+
+    def default_country=: (default_country country) -> default_country
+
+    def extension_separator: () -> String
+
+    def extension_separator=: (String separator) -> String
+
+    def extension_separate_symbols: () -> (String | Array[String] | bool | nil)
+
+    def extension_separate_symbols=: (String | Array[String] | bool | nil separator) -> (String | Array[String] | bool | nil)
+
+    def parse_special: () -> bool
+
+    def parse_special=: (bool special) -> bool
+
+    def strict_check: () -> bool
+
+    def strict_check=: (bool strict) -> bool
+
+    def ignore_plus: () -> bool
+
+    def ignore_plus=: (bool ignore_plus) -> bool
+
+    def sanitize_regex: () -> String
+
+    def sanitize_regex=: (_ToS regex) -> String
+
+    def strict_double_prefix_check: () -> bool
+
+    def strict_double_prefix_check=: (bool strict) -> bool
+
+    def double_zero_preference: () -> Symbol
+
+    def double_zero_preference=: (Symbol | String preference) -> Symbol
+
+    def override_phone_data: () -> String?
+
+    def override_phone_data=: (String? file_path) -> void
+
+    def additional_regexes: () -> Hash[String, Hash[Symbol | String, Array[String]]]
+
+    def additional_regexes=: (Array[[ country_code, Symbol | String, String ]] data) -> void
+
+    def add_additional_regex: (country_code country, Symbol | String type, String national_regex) -> Array[String]?
+
+    def dump_additional_regexes: () -> Array[[ String, Symbol | String, String ]]
+
+    def vanity_conversion: () -> bool
+
+    def vanity_conversion=: (bool value) -> bool
+
+    def parse: (_ToS phone, ?default_country passed_country) -> Phone
+
+    def valid?: (_ToS phone_number) -> bool
+
+    def invalid?: (_ToS phone_number) -> bool
+
+    def possible?: (_ToS phone_number) -> bool
+
+    def impossible?: (_ToS phone_number) -> bool
+
+    def valid_for_country?: (_ToS phone_number, country_code country) -> bool
+
+    def invalid_for_country?: (_ToS phone_number, country_code country) -> bool
+  end
+
+  module PhoneAnalyzerHelper
+    FULL_REGEX_KINDS: Hash[bool, Hash[Symbol, Hash[bool, Array[untyped]]]]
+    GENERAL_POSSIBLE_KINDS: Hash[bool, Symbol]
+  end
+
+  module PhoneAnalyzer
+    include PhoneAnalyzerHelper
+
+    NOT_FOR_CHECK: Array[Symbol]
+    TYPES_FOR_CHECK_WITH_SPECIAL: Hash[bool, Array[Symbol]]
+    TYPES_FOR_CHECK: Hash[bool, Array[Symbol]]
+
+    def analyze: (String phone, default_country passed_country) -> Hash[String, Hash[Symbol, untyped]]
+  end
+
+  module PhoneExtendedData
+    EXT_KEYS: Array[Symbol]
+
+    def geo_name: () -> String?
+
+    def timezone: () -> String?
+
+    def timezones: () -> Array[String?]
+
+    def carrier: () -> String?
+
+    def valid_country_name: () -> String?
+  end
+
+  module PhoneFormatter
+    def national: (?boolish formatted) -> String?
+
+    def raw_national: () -> String?
+
+    def country_code: () -> String?
+
+    def international: (?boolish formatted, ?String prefix) -> String?
+                     | (String prefix) -> String?
+
+    def full_national: () -> String
+
+    def full_international: (?String prefix) -> String
+
+    def full_e164: (?String prefix) -> String
+
+    def e164: (?String prefix) -> String?
+
+    def tel_uri: () -> String?
+
+    def fax_uri: () -> String?
+
+    def area_code: () -> String?
+  end
+
+  module PhoneValidation
+    def validation: (?validation_options options) -> ValidationResult
+
+    def errors: (?validation_options options) -> Errors
+  end
+
+  class Phone
+    include PhoneAnalyzer
+    include PhoneExtendedData
+    include PhoneFormatter
+    include PhoneValidation
+
+    attr_reader original: String
+    attr_reader extension: String
+    attr_reader national_number: String?
+
+    def initialize: (_ToS phone, ?default_country country) -> void
+
+    def to_s: () -> String
+
+    def ==: (untyped other) -> bool
+
+    def sanitized: () -> String
+
+    def explicit_international_prefix?: () -> bool
+
+    def types: () -> Array[Symbol]
+
+    def possible_types: () -> Array[Symbol]
+
+    def type: () -> Symbol?
+
+    def human_types: () -> Array[String]
+
+    def human_type: () -> String?
+
+    def countries: () -> Array[String]
+
+    def valid_countries: () -> Array[String]
+
+    def valid_country: () -> String?
+
+    def country: () -> String?
+
+    def valid?: () -> bool
+
+    def invalid?: () -> bool
+
+    def possible?: () -> bool
+
+    def impossible?: () -> bool
+
+    def local_number: () -> String?
+
+    def valid_for_country?: (country_code country) -> bool
+
+    def invalid_for_country?: (country_code country) -> bool
+  end
+
+  class ValidationError
+    DEFAULT_MESSAGES: Hash[Symbol, String]
+
+    attr_reader code: Symbol
+    attr_reader details: Hash[Symbol, untyped]
+
+    def initialize: (Symbol | String code, ?Hash[Symbol, untyped] details) -> void
+
+    def i18n_key: () -> Symbol
+
+    def message: (?untyped translator) -> String
+  end
+
+  class Errors
+    include Enumerable[ValidationError]
+
+    def initialize: (?Array[ValidationError] errors) -> void
+
+    def each: () { (ValidationError) -> void } -> Array[ValidationError]
+            | () -> Enumerator[ValidationError, Array[ValidationError]]
+
+    def empty?: () -> bool
+
+    def size: () -> Integer
+
+    def first: () -> ValidationError?
+
+    def details: () -> Array[Hash[Symbol, untyped]]
+
+    def messages: (?untyped options) -> Array[String]
+
+    def full_messages: (?untyped options) -> Array[String]
+  end
+
+  class ValidationResult
+    attr_reader phone: Phone
+    attr_reader errors: Errors
+    attr_reader possibility: Symbol
+
+    def initialize: (Phone phone, Array[ValidationError] errors, Symbol possibility) -> void
+
+    def valid?: () -> bool
+
+    def invalid?: () -> bool
+
+    def error: () -> ValidationError?
+  end
+
+  module Locale
+    FILES: Array[String]
+
+    def self.register: () -> untyped
+  end
+end
