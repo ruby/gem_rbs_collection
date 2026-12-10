@@ -1,0 +1,637 @@
+module IceCube
+  VERSION: String
+  LOCALES_PATH: String
+  I18n: untyped
+
+  ONE_SECOND: Integer
+  ONE_MINUTE: Integer
+  ONE_HOUR: Integer
+  ONE_DAY: Integer
+  ONE_WEEK: Integer
+
+  type time_input = Time | Date | Occurrence
+  type day_input = Symbol | Integer
+  type month_input = Symbol | Integer
+  type schedule_options = { ?duration: Numeric?, ?end_time: time_input? } | Hash[Symbol, untyped]
+  type occurrence_options = { ?spans: bool } | Hash[Symbol, untyped]
+
+  def self.to_s_time_format: () -> String
+
+  def self.to_s_time_format=: (String format) -> String
+
+  def self.compatibility: () -> Integer
+
+  def self.compatibility=: (Integer version) -> Integer
+
+  class CountExceeded < StopIteration
+  end
+
+  class UntilExceeded < StopIteration
+  end
+
+  module NullI18n
+    def self.t: (String | Symbol key, ?Hash[Symbol, untyped] options) -> untyped
+
+    def self.l: (time_input date_or_time, ?Hash[Symbol, untyped] options) -> String
+
+    def self.config: () -> Hash[String, untyped]
+  end
+
+  class FlexibleHash < SimpleDelegator
+    def []: (Symbol | String key) -> untyped
+
+    def fetch: (Symbol | String key) -> untyped
+
+    def delete: (Symbol | String key) -> untyped
+  end
+
+  class Occurrence < SimpleDelegator
+    include Comparable
+
+    def self.name: () -> String
+
+    attr_reader start_time: Time
+    attr_reader end_time: Time
+
+    alias first start_time
+    alias last end_time
+
+    def initialize: (Time start_time, ?Time? end_time) -> void
+
+    def to_i: () -> Integer
+
+    def <=>: (untyped other) -> Integer?
+
+    def is_a?: (Module klass) -> bool
+
+    alias kind_of? is_a?
+
+    def intersects?: (Occurrence | Range[Time] | Time other) -> bool
+
+    def cover?: (untyped other) -> bool
+
+    alias include? cover?
+
+    def comparable_time: () -> Time
+
+    def duration: () -> Float
+
+    def to_range: () -> Range[Time]
+
+    def to_time: () -> Time
+
+    def to_s: (?Symbol? format) -> String
+
+    def overnight?: () -> bool
+  end
+
+  class Schedule
+    attr_reader start_time: Time
+    attr_reader end_time: Time?
+
+    alias start_date start_time
+    alias end_date end_time
+
+    def initialize: (?time_input? start_time, ?schedule_options options) ?{ (Schedule) -> void } -> void
+
+    def start_time=: (time_input start_time) -> Time
+
+    alias start_date= start_time=
+
+    def end_time=: (time_input? end_time) -> Time?
+
+    alias end_date= end_time=
+
+    def duration: () -> (Integer | Float)
+
+    def duration=: (Numeric seconds) -> Time
+
+    def add_recurrence_time: (time_input? time) -> time_input?
+
+    alias rtime add_recurrence_time
+    alias rdate add_recurrence_time
+    alias add_recurrence_date add_recurrence_time
+
+    def add_exception_time: (time_input? time) -> time_input?
+
+    alias extime add_exception_time
+    alias exdate add_exception_time
+    alias add_exception_date add_exception_time
+
+    def add_recurrence_rule: (Rule? rule) -> Array[Rule]?
+
+    alias rrule add_recurrence_rule
+
+    def remove_recurrence_rule: (Rule rule) -> Array[Rule]
+
+    def add_exception_rule: (Rule? rule) -> Array[Rule]?
+
+    alias exrule add_exception_rule
+
+    def remove_exception_rule: (Rule rule) -> Array[Rule]
+
+    def recurrence_rules: () -> Array[Rule]
+
+    alias rrules recurrence_rules
+
+    def exception_rules: () -> Array[Rule]
+
+    alias exrules exception_rules
+
+    def recurrence_times: () -> Array[Time]
+
+    alias rtimes recurrence_times
+    alias rdates recurrence_times
+    alias recurrence_dates recurrence_times
+
+    def remove_recurrence_time: (time_input time) -> time_input?
+
+    alias remove_rtime remove_recurrence_time
+    alias remove_recurrence_date remove_recurrence_time
+    alias remove_rdate remove_recurrence_time
+
+    def exception_times: () -> Array[Time]
+
+    alias extimes exception_times
+    alias exdates exception_times
+    alias exception_dates exception_times
+
+    def remove_exception_time: (time_input time) -> time_input?
+
+    alias remove_extime remove_exception_time
+    alias remove_exception_date remove_exception_time
+    alias remove_exdate remove_exception_time
+
+    def occurrences: (time_input closing_time) -> Array[Occurrence]
+
+    def all_occurrences: () -> Array[Occurrence]
+
+    def all_occurrences_enumerator: () -> Enumerator[Occurrence, void]
+
+    def each_occurrence: () ?{ (Occurrence) -> untyped } -> self
+
+    def next_occurrences: (Integer num, ?time_input? from, ?occurrence_options options) -> Array[Occurrence]
+
+    def next_occurrence: (?time_input? from, ?occurrence_options options) -> Occurrence?
+
+    def previous_occurrence: (time_input from) -> Occurrence?
+
+    def previous_occurrences: (Integer num, time_input from) -> Array[Occurrence]
+
+    def remaining_occurrences: (?time_input? from, ?occurrence_options options) -> Array[Occurrence]
+
+    def remaining_occurrences_enumerator: (?time_input? from, ?occurrence_options options) -> Enumerator[Occurrence, void]
+
+    def occurrences_between: (time_input begin_time, time_input closing_time, ?occurrence_options options) -> Array[Occurrence]
+
+    def occurs_between?: (time_input begin_time, time_input closing_time, ?occurrence_options options) -> bool
+
+    def occurring_between?: (time_input opening_time, time_input closing_time) -> bool
+
+    def occurs_on?: (time_input date) -> bool
+
+    def occurring_at?: (time_input time) -> bool
+
+    def conflicts_with?: (Schedule other_schedule, ?time_input? closing_time) -> bool
+
+    def occurs_at?: (time_input time) -> bool
+
+    def first: () -> Occurrence?
+             | (nil) -> Occurrence?
+             | (Integer n) -> Array[Occurrence]
+
+    def last: () -> Occurrence?
+            | (nil) -> Occurrence?
+            | (Integer n) -> Array[Occurrence]?
+
+    def to_s: () -> String
+
+    def to_ical: (?boolish force_utc) -> String
+
+    def self.from_ical: (String ical, ?Hash[Symbol, untyped] options) -> Schedule
+
+    def encode_with: (untyped coder) -> untyped
+
+    def to_yaml: (*untyped) -> String
+
+    def self.from_yaml: (String yaml, ?Hash[Symbol, untyped] options) ?{ (Schedule) -> void } -> Schedule
+
+    def to_hash: () -> Hash[Symbol, untyped]
+
+    alias to_h to_hash
+
+    def self.from_hash: (Hash[Symbol | String, untyped] original_hash, ?Hash[Symbol, untyped] options) ?{ (Schedule) -> void } -> Schedule
+
+    def terminating?: () -> bool
+
+    def hash: () -> Integer
+
+    def eql?: (untyped other) -> bool
+
+    alias == eql?
+
+    def self.dump: (nil) -> nil
+                 | (Schedule | String schedule) -> String
+
+    def self.load: (nil) -> nil
+                 | (String yaml) -> (Schedule | String)
+  end
+
+  module Validations
+    module ScheduleLock
+      def schedule_lock: (*Symbol types) -> Array[Symbol]
+    end
+
+    module Count
+      def occurrence_count: () -> Integer?
+
+      def count: (Integer? max) -> self
+    end
+
+    module Until
+      def until_time: () -> time_input?
+
+      alias until_date until_time
+
+      def until: (time_input? time) -> self
+    end
+
+    module Day
+      def day: (*(day_input | Array[day_input]) days) -> self
+    end
+
+    module DayOfWeek
+      def day_of_week: (Hash[day_input, Array[Integer]] dows) -> self
+    end
+
+    module DayOfMonth
+      def day_of_month: (*(Integer | Array[Integer]) days) -> self
+    end
+
+    module DayOfYear
+      def day_of_year: (*(Integer | Array[Integer]) days) -> self
+    end
+
+    module MonthOfYear
+      def month_of_year: (*(month_input | Array[month_input]) months) -> self
+    end
+
+    module HourOfDay
+      def hour_of_day: (*(Integer | Array[Integer]) hours) -> self
+    end
+
+    module MinuteOfHour
+      def minute_of_hour: (*(Integer | Array[Integer]) minutes) -> self
+    end
+
+    module SecondOfMinute
+      def second_of_minute: (*(Integer | Array[Integer]) seconds) -> self
+    end
+
+    module SecondlyInterval
+      def interval: (Integer interval) -> self
+    end
+
+    module MinutelyInterval
+      def interval: (Integer interval) -> self
+    end
+
+    module HourlyInterval
+      def interval: (Integer interval) -> self
+    end
+
+    module DailyInterval
+      def interval: (Integer interval) -> self
+    end
+
+    module WeeklyInterval
+      def interval: (Integer interval, ?day_input week_start) -> self
+    end
+
+    module MonthlyInterval
+      def interval: (Integer interval) -> self
+    end
+
+    module YearlyInterval
+      def interval: (Integer interval) -> self
+    end
+
+    module SecondlyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+
+    module MinutelyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+
+    module HourlyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+
+    module DailyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+
+    module WeeklyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+
+    module MonthlyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+
+    module YearlyBySetPos
+      def by_set_pos: (*(Integer | Array[Integer]) by_set_pos) -> self
+    end
+  end
+
+  class Rule
+    INTERVAL_TYPES: Array[Symbol]
+
+    attr_reader uses: Integer?
+
+    def reset: () -> void
+
+    def terminating?: () -> boolish
+
+    def ==: (untyped other) -> bool
+
+    def hash: () -> Integer
+
+    def to_ical: () -> String
+
+    def self.from_ical: (String ical) -> ValidatedRule
+
+    def to_yaml: (*untyped args) -> String
+
+    def self.from_yaml: (String yaml) -> ValidatedRule
+
+    def to_hash: () -> Hash[Symbol, untyped]
+
+    def next_time: (Time time, untyped schedule, Time? closing_time, ?increment: bool) -> Time?
+
+    def on?: (Time time, untyped schedule) -> bool
+
+    def self.from_hash: (Hash[Symbol | String, untyped] original_hash) -> ValidatedRule
+
+    def self.secondly: (?Integer interval) -> SecondlyRule
+
+    def self.minutely: (?Integer interval) -> MinutelyRule
+
+    def self.hourly: (?Integer interval) -> HourlyRule
+
+    def self.daily: (?Integer interval) -> DailyRule
+
+    def self.weekly: (?Integer interval, ?day_input week_start) -> WeeklyRule
+
+    def self.monthly: (?Integer interval) -> MonthlyRule
+
+    def self.yearly: (?Integer interval) -> YearlyRule
+  end
+
+  class SingleOccurrenceRule < Rule
+    attr_reader time: Time
+
+    def initialize: (time_input time) -> void
+
+    def terminating?: () -> bool
+
+    def next_time: (Time t, untyped _, Time? closing_time, ?increment: bool) -> Time?
+
+    def to_hash: () -> { time: Time }
+
+    def full_required?: () -> bool
+  end
+
+  class ValidatedRule < Rule
+    include Validations::ScheduleLock
+    include Validations::Count
+    include Validations::Until
+
+    VALIDATION_ORDER: Array[Symbol]
+
+    attr_reader validations: Hash[Symbol, Array[untyped]]
+
+    def initialize: (?Integer interval) -> void
+
+    def reset: () -> void
+
+    def base_interval_validation: () -> untyped
+
+    def other_interval_validations: () -> Array[untyped]
+
+    def next_time: (Time time, Time start_time, Time? closing_time, ?increment: bool) -> Time?
+
+    def increment_uses: () -> Integer
+
+    def realign: (Time opening_time, Time start_time) -> Time
+
+    def full_required?: () -> bool
+
+    def to_s: () -> String
+
+    def to_hash: () -> Hash[Symbol, untyped]
+
+    def to_ical: () -> String
+
+    def validations_for: (Symbol key) -> Array[untyped]
+
+    def replace_validations_for: (Symbol key, Array[untyped]? arr) -> Array[untyped]?
+
+    def clobber_base_validations: (*Symbol types) -> Array[Symbol]
+  end
+
+  class SecondlyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfMonth
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::DayOfYear
+    include Validations::SecondlyInterval
+    include Validations::SecondlyBySetPos
+
+    def initialize: (?Integer interval) -> void
+  end
+
+  class MinutelyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfMonth
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::DayOfYear
+    include Validations::MinutelyInterval
+    include Validations::MinutelyBySetPos
+
+    def initialize: (?Integer interval) -> void
+  end
+
+  class HourlyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfMonth
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::DayOfYear
+    include Validations::HourlyInterval
+    include Validations::HourlyBySetPos
+
+    def initialize: (?Integer interval) -> void
+  end
+
+  class DailyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfMonth
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::DailyInterval
+    include Validations::DailyBySetPos
+
+    def initialize: (?Integer interval) -> void
+  end
+
+  class WeeklyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::WeeklyInterval
+    include Validations::WeeklyBySetPos
+
+    attr_reader week_start: Symbol
+
+    def initialize: (?Integer interval, ?day_input week_start) -> void
+
+    def realign: (Time step_time, Time start_time) -> Time
+
+    def wday_offset: (Time step_time, Time start_time) -> Integer
+  end
+
+  class MonthlyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfMonth
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::MonthlyInterval
+    include Validations::MonthlyBySetPos
+
+    def initialize: (?Integer interval) -> void
+  end
+
+  class YearlyRule < ValidatedRule
+    include Validations::HourOfDay
+    include Validations::MinuteOfHour
+    include Validations::SecondOfMinute
+    include Validations::DayOfMonth
+    include Validations::DayOfWeek
+    include Validations::Day
+    include Validations::MonthOfYear
+    include Validations::DayOfYear
+    include Validations::YearlyInterval
+    include Validations::YearlyBySetPos
+
+    def initialize: (?Integer interval) -> void
+  end
+
+  class HashParser
+    attr_reader hash: Hash[Symbol | String, untyped]
+
+    def initialize: (Hash[Symbol | String, untyped] original_hash) -> void
+
+    def to_schedule: () ?{ (Schedule) -> void } -> Schedule
+  end
+
+  class YamlParser < HashParser
+    SERIALIZED_START: Regexp
+
+    def initialize: (String yaml) -> void
+  end
+
+  class IcalParser
+    VALUE_PROPERTIES: Array[String]
+
+    def self.schedule_from_ical: (String ical_string, ?Hash[Symbol, untyped] options) -> Schedule
+
+    def self.rule_from_ical: (String ical) -> ValidatedRule
+  end
+
+  class HashBuilder
+    def initialize: (?Rule? rule) -> void
+
+    def validations: () -> Hash[Symbol, untyped]
+
+    def []=: (Symbol key, untyped value) -> untyped
+
+    def validations_array: (Symbol type) -> Array[untyped]
+
+    def to_hash: () -> Hash[Symbol, untyped]
+  end
+
+  class IcalBuilder
+    ICAL_DAYS: Array[String]
+
+    def initialize: () -> void
+
+    def self.fixnum_to_ical_day: (Integer num) -> String?
+
+    def []: (String key) -> Array[untyped]
+
+    def to_s: () -> String
+
+    def self.ical_utc_format: (Time time) -> String
+
+    def self.ical_format: (Time time, boolish force_utc) -> String
+  end
+
+  class StringBuilder
+    attr_writer base: String?
+
+    def initialize: () -> void
+
+    def piece: (Symbol type, ?String? prefix, ?String? suffix) -> Array[untyped]
+
+    def to_s: () -> String
+
+    def self.formatter: (Symbol type) -> untyped
+
+    def self.register_formatter: (Symbol type) { (Array[untyped]) -> String } -> untyped
+  end
+
+  module TimeUtil
+    def self.now: (?Time reference) -> Time
+
+    def self.ensure_time: (nil, ?Time? reference, ?bool date_eod) -> nil
+                        | (time_input time, ?Time? reference, ?bool date_eod) -> (Time | Occurrence)
+
+    def self.ensure_date: (time_input date) -> Date
+
+    def self.serialize_time: (time_input time) -> (Time | Date | Hash[Symbol, untyped])
+
+    def self.deserialize_time: (Time | Date | String | Hash[Symbol | String, untyped] time_or_hash) -> Time
+
+    def self.sym_to_month: (month_input sym) -> Integer
+
+    def self.sym_to_wday: (day_input sym) -> Integer
+
+    def self.wday_to_sym: (day_input wday) -> Symbol
+
+    def self.days_in_month: (time_input time) -> Integer
+
+    def self.days_in_year: (time_input time) -> Integer
+  end
+end
