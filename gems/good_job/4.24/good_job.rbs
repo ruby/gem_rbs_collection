@@ -1,0 +1,1149 @@
+module GoodJob
+  VERSION: String
+  GEM_VERSION: Gem::Version
+  NONE: Module
+  DEFAULT_LOGGER: untyped
+
+  module Dependencies
+    extend ActiveSupport::Concern
+
+    module ClassMethods
+      def async_ready?: () -> boolish
+
+      def _start_async_adapters: () -> untyped
+    end
+  end
+
+  module ThreadStatus
+    extend ActiveSupport::Concern
+
+    module ClassMethods
+      def current_thread_running?: () -> bool
+
+      def current_thread_shutting_down?: () -> boolish
+    end
+  end
+
+  module LifecycleHooks
+    extend ActiveSupport::Concern
+
+    EVENTS: Array[Symbol]
+
+    module ClassMethods
+      def before_supervisor_fork: () { () -> void } -> untyped
+
+      def before_subprocess_boot: () { () -> void } -> untyped
+
+      def register_lifecycle_hook: (Symbol event) { () -> void } -> untyped
+
+      def run_lifecycle_hooks: (Symbol event) -> untyped
+
+      def clear_lifecycle_hooks: () -> Hash[Symbol, Array[Proc]]
+    end
+  end
+
+  module InstanceRegistry
+    extend ActiveSupport::Concern
+
+    module ClassMethods
+      def instances: () -> Array[untyped]
+
+      def prune: (*untyped candidates) -> Array[untyped]
+    end
+
+    def prunable?: () -> bool
+  end
+
+  module ErrorEvents
+    extend ActiveSupport::Concern
+
+    INTERRUPTED: Symbol
+    UNHANDLED: Symbol
+    HANDLED: Symbol
+    RETRIED: Symbol
+    RETRY_STOPPED: Symbol
+    DISCARDED: Symbol
+  end
+
+  module Reportable
+    def status: () -> Symbol
+
+    def last_status_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+  end
+
+  include Dependencies
+  extend Dependencies::ClassMethods
+  include ThreadStatus
+  extend ThreadStatus::ClassMethods
+  include LifecycleHooks
+  extend LifecycleHooks::ClassMethods
+
+  def self.active_record_parent_class: () -> (String | Class | nil)
+
+  def self.active_record_parent_class=: (String | Class | nil value) -> (String | Class | nil)
+
+  def self.logger: () -> untyped
+
+  def self.logger=: (untyped value) -> untyped
+
+  def self.preserve_job_records: () -> (bool | Symbol | Proc | nil)
+
+  def self.preserve_job_records=: (bool | Symbol | Proc | nil value) -> (bool | Symbol | Proc | nil)
+
+  def self.retry_on_unhandled_error: () -> bool?
+
+  def self.retry_on_unhandled_error=: (bool? value) -> bool?
+
+  def self.handled_exceptions: () -> Array[Class | String]
+
+  def self.handled_exceptions=: (Array[Class | String] value) -> Array[Class | String]
+
+  def self.handled_exception_classes: () -> Array[Class]
+
+  def self.on_thread_error: () -> (Proc | untyped)
+
+  def self.on_thread_error=: (untyped value) -> untyped
+
+  def self.configuration: () -> Configuration
+
+  def self.configuration=: (Configuration? value) -> Configuration?
+
+  def self.capsule: () -> Capsule
+
+  def self.capsule=: (Capsule? value) -> Capsule?
+
+  def self._on_thread_error: (Exception exception) -> untyped
+
+  def self.configure_active_record: () { () -> void } -> Proc
+
+  def self._active_record_configuration: () -> Proc?
+
+  def self._active_record_configuration=: (Proc? value) -> Proc?
+
+  def self.ractorize!: () -> void
+
+  def self.shutdown: (?timeout: Numeric?) -> void
+
+  def self.shutdown?: () -> bool
+
+  def self.prune: () -> nil
+
+  def self.restart: (?timeout: Numeric) -> void
+
+  def self._shutdown_all: (Array[untyped] executables, ?Symbol method_name, ?timeout: Numeric?, ?after: Array[untyped]) -> void
+
+  def self.cleanup_preserved_jobs: (?older_than: Numeric | ActiveSupport::Duration | nil, ?in_batches_of: Integer, ?include_discarded: boolish, ?discarded_older_than: Numeric | ActiveSupport::Duration | nil) -> Integer
+
+  def self.perform_inline: (?String queue_string, ?limit: Integer?) -> void
+
+  def self.v4_ready?: () -> bool
+
+  def self.deprecator: () -> ActiveSupport::Deprecation
+
+  def self.migrated?: () -> bool
+
+  def self.pause: (?queue: String | Symbol | nil, ?job_class: String | nil) -> untyped
+
+  def self.unpause: (?queue: String | Symbol | nil, ?job_class: String | nil, ?label: String | Symbol | nil) -> untyped
+
+  def self.paused?: (?active_job: ActiveJob::Base?, ?queue: String | Symbol | nil, ?job_class: String | nil, ?label: String | Symbol | nil) -> (bool | Symbol)
+
+  def self.paused: (?Symbol? type) -> (Hash[Symbol, Array[String]] | Array[String])
+
+  def self.cli?: () -> boolish
+
+  class InterruptError < StandardError
+  end
+
+  class InterruptedError < InterruptError
+  end
+
+  class Engine < ::Rails::Engine
+  end
+
+  class Configuration
+    EXECUTION_MODES: Array[Symbol]
+    DEFAULT_THREADS: Integer
+    DEFAULT_MAX_THREADS: Integer
+    DEFAULT_POLL_INTERVAL: Integer
+    DEFAULT_DEVELOPMENT_ASYNC_POLL_INTERVAL: Integer
+    DEFAULT_MAX_CACHE: Integer
+    DEFAULT_CLEANUP_PRESERVED_JOBS_BEFORE_SECONDS_AGO: Integer
+    DEFAULT_CLEANUP_INTERVAL_JOBS: Integer
+    DEFAULT_CLEANUP_INTERVAL_SECONDS: Integer
+    DEFAULT_SHUTDOWN_TIMEOUT: Integer
+    DEFAULT_ENABLE_CRON: bool
+    DEFAULT_ENABLE_LISTEN_NOTIFY: bool
+    DEFAULT_DASHBOARD_DEFAULT_LOCALE: Symbol
+    DEFAULT_DASHBOARD_LIVE_POLL_ENABLED: bool
+    DEFAULT_ENQUEUE_AFTER_TRANSACTION_COMMIT: bool
+    DEFAULT_ENABLE_PAUSES: bool
+    DEFAULT_QUEUE_SELECT_LIMIT: Integer
+    DEQUEUE_QUERY_SORTS: Array[Symbol]
+    LOCK_STRATEGIES: Array[Symbol]
+
+    class Validator
+      include ActiveModel::Model
+
+      attr_accessor configuration: Configuration
+
+      def initialize: (Configuration configuration) -> void
+    end
+
+    def self.validate_execution_mode: (Symbol | String execution_mode) -> void
+
+    def self.validate_dequeue_query_sort: (Symbol | String dequeue_query_sort) -> void
+
+    def self.total_estimated_threads: (?warn: boolish) -> Integer
+
+    attr_reader options: Hash[Symbol, untyped]
+
+    attr_reader env: Hash[String, String?] | untyped
+
+    def initialize: (Hash[Symbol, untyped] options, ?env: untyped) -> void
+
+    def validate!: () -> void
+
+    def valid?: (?Symbol? context) -> bool
+
+    def errors: () -> ActiveModel::Errors
+
+    def execution_mode: () -> Symbol
+
+    def threads: () -> Integer
+
+    def max_threads: () -> Integer
+
+    def subprocesses: () -> Integer
+
+    def cluster?: () -> bool
+
+    def subprocess_configs: () -> Array[Configuration]
+
+    def flattened_queue_string: () -> String
+
+    def queue_string: () -> String
+
+    def poll_interval: () -> Integer
+
+    def max_cache: () -> Integer
+
+    def shutdown_timeout: () -> Float
+
+    def enable_cron: () -> boolish
+
+    alias enable_cron? enable_cron
+
+    def cron: () -> Hash[Symbol | String, Hash[Symbol, untyped]]
+
+    def cron_entries: () -> Array[CronEntry]
+
+    def cron_graceful_restart_period: () -> ActiveSupport::Duration?
+
+    def queue_select_limit: () -> Integer
+
+    def idle_timeout: () -> Integer?
+
+    def cleanup_discarded_jobs?: () -> boolish
+
+    def cleanup_preserved_jobs_before_seconds_ago: () -> Integer
+
+    def cleanup_discarded_jobs_before_seconds_ago: () -> Integer?
+
+    def cleanup_interval_jobs: () -> (Integer | false)
+
+    def cleanup_interval_seconds: () -> (Integer | false)
+
+    def daemonize?: () -> boolish
+
+    def pidfile: () -> (Pathname | String)
+
+    def probe_port: () -> Integer?
+
+    def probe_handler: () -> Symbol?
+
+    def probe_app: () -> untyped
+
+    def enable_listen_notify: () -> boolish
+
+    def dashboard_default_locale: () -> (Symbol | String)
+
+    def dashboard_live_poll_enabled: () -> boolish
+
+    def enqueue_after_transaction_commit: () -> boolish
+
+    def enable_pauses: () -> boolish
+
+    def lock_strategy: () -> Symbol?
+
+    def in_webserver?: () -> boolish
+
+    def lower_thread_priority: () -> bool?
+
+    def advisory_lock_heartbeat: () -> boolish
+
+    def dequeue_query_sort: () -> Symbol
+
+    def warn_dequeue_query_sort_default: () -> void
+
+    def prepare_for_sharing: () -> self
+  end
+
+  class Capsule
+    include InstanceRegistry
+    extend InstanceRegistry::ClassMethods
+
+    attr_reader tracker: untyped
+
+    def initialize: (?configuration: Configuration?) -> void
+
+    def start: (?force: boolish) -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def shutdown: (?timeout: Numeric | Module | nil) -> void
+
+    def restart: (?timeout: Numeric | Module) -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def running?: () -> bool
+
+    def shutdown?: () -> bool
+
+    def idle?: (?Numeric? duration) -> bool
+
+    def create_thread: (?Hash[Symbol, untyped]? job_state) -> bool?
+
+    def process_id: () -> String
+
+    def lower_thread_priority=: (bool? value) -> bool?
+
+    def configuration: () -> Configuration
+  end
+
+  class Adapter
+    include InstanceRegistry
+    extend InstanceRegistry::ClassMethods
+
+    def initialize: (?execution_mode: Symbol | String | nil, ?_capsule: Capsule?) -> void
+
+    def enqueue: (ActiveJob::Base active_job) -> Job?
+
+    def enqueue_after_transaction_commit?: () -> boolish
+
+    def enqueue_all: (Array[ActiveJob::Base] active_jobs) -> Integer?
+
+    def enqueue_at: (ActiveJob::Base active_job, Numeric? timestamp) -> Job?
+
+    def stopping?: (?ActiveJob::Base? active_job) -> (Symbol | false)
+
+    def shutdown: (?timeout: Numeric | Module | nil) -> void
+
+    def execution_mode: () -> Symbol?
+
+    def execute_async?: () -> bool
+
+    def execute_externally?: () -> bool
+
+    def execute_inline?: () -> bool
+
+    def start_async: () -> void
+
+    def async_started?: () -> bool
+
+    def prunable?: () -> boolish
+  end
+
+  module Bulk
+    class Error < StandardError
+    end
+
+    def self.current_buffer: () -> Buffer?
+
+    def self.current_buffer=: (Buffer? value) -> Buffer?
+
+    def self.capture: (?Array[ActiveJob::Base] | ActiveJob::Base | nil active_jobs, ?queue_adapter: untyped) ?{ () -> untyped } -> (Array[ActiveJob::Base] | true | nil)
+
+    def self.enqueue: (?Array[ActiveJob::Base] | ActiveJob::Base | nil active_jobs) ?{ () -> untyped } -> Array[ActiveJob::Base]?
+
+    def self.unbuffer: [T] () { () -> T } -> T
+
+    class Buffer
+      def initialize: () -> void
+
+      def capture: [T] () { () -> T } -> T
+
+      def add: (Array[ActiveJob::Base] | ActiveJob::Base active_jobs, ?queue_adapter: untyped) -> true
+
+      def enqueue: () -> untyped
+
+      def active_jobs_by_queue_adapter: () -> Hash[untyped, Array[ActiveJob::Base]]
+
+      def active_jobs: () -> Array[ActiveJob::Base]
+    end
+  end
+
+  module CurrentThread
+    ACCESSORS: Array[Symbol]
+
+    def self.active_job: () -> ActiveJob::Base?
+
+    def self.active_job=: (ActiveJob::Base? value) -> ActiveJob::Base?
+
+    def self.cron_at: () -> (ActiveSupport::TimeWithZone | Time | DateTime | nil)
+
+    def self.cron_at=: (ActiveSupport::TimeWithZone | Time | DateTime | nil value) -> (ActiveSupport::TimeWithZone | Time | DateTime | nil)
+
+    def self.cron_key: () -> (String | Symbol | nil)
+
+    def self.cron_key=: (String | Symbol | nil value) -> (String | Symbol | nil)
+
+    def self.error_on_discard: () -> Exception?
+
+    def self.error_on_discard=: (Exception? value) -> Exception?
+
+    def self.error_on_retry: () -> Exception?
+
+    def self.error_on_retry=: (Exception? value) -> Exception?
+
+    def self.error_on_retry_stopped: () -> Exception?
+
+    def self.error_on_retry_stopped=: (Exception? value) -> Exception?
+
+    def self.job: () -> Job?
+
+    def self.job=: (Job? value) -> Job?
+
+    def self.execution_interrupted: () -> (ActiveSupport::TimeWithZone | Time | bool | nil)
+
+    def self.execution_interrupted=: (ActiveSupport::TimeWithZone | Time | bool | nil value) -> (ActiveSupport::TimeWithZone | Time | bool | nil)
+
+    def self.retried_job: () -> Job?
+
+    def self.retried_job=: (Job? value) -> Job?
+
+    def self.retry_now: () -> bool?
+
+    def self.retry_now=: (bool? value) -> bool?
+
+    def self.reset: (?Hash[Symbol, untyped] values) -> void
+
+    def self.to_h: () -> Hash[Symbol, untyped]
+
+    def self.active_job_id: () -> String?
+
+    def self.process_id: () -> Integer
+
+    def self.thread_name: () -> String
+
+    def self.within: [T] () { (singleton(CurrentThread)) -> T } -> T
+  end
+
+  module ActiveJobExtensions
+    module Batches
+      extend ActiveSupport::Concern
+
+      def batch: () -> Batch?
+
+      alias batch? batch
+    end
+
+    module Labels
+      extend ActiveSupport::Concern
+
+      module ClassMethods
+        def good_job_labels: () -> Array[String | Proc]
+
+        def good_job_labels=: (Array[String | Proc] value) -> Array[String | Proc]
+      end
+
+      def good_job_labels: () -> Array[String]
+
+      def good_job_labels=: (Array[String] value) -> Array[String]
+    end
+
+    module NotifyOptions
+      extend ActiveSupport::Concern
+
+      module ClassMethods
+        def good_job_notify: () -> bool?
+
+        def good_job_notify=: (bool? value) -> bool?
+      end
+
+      def good_job_notify: () -> bool?
+
+      def good_job_notify=: (bool? value) -> bool?
+    end
+
+    module InterruptErrors
+      extend ActiveSupport::Concern
+    end
+
+    module Concurrency
+      extend ActiveSupport::Concern
+      include Labels
+
+      VALID_TYPES: Array[Class]
+      ALL_KEY: String
+
+      class ConcurrencyExceededError < StandardError
+        def backtrace: () -> Array[String]
+      end
+
+      class ThrottleExceededError < ConcurrencyExceededError
+      end
+
+      class Rule
+        attr_reader label: String | Proc | nil
+        attr_reader apply_label: boolish
+        attr_reader total_limit: Integer | Proc | nil
+        attr_reader enqueue_limit: Integer | Proc | nil
+        attr_reader perform_limit: Integer | Proc | nil
+        attr_reader enqueue_throttle: Array[untyped] | Proc | nil
+        attr_reader perform_throttle: Array[untyped] | Proc | nil
+
+        def initialize: (Hash[Symbol, untyped] config) -> void
+
+        def key: () -> untyped
+
+        def applied_label: (ActiveJob::Base job) -> String?
+
+        def enqueue_limited?: () -> bool
+
+        def evaluate: (ActiveJob::Base job, Symbol stage) -> Symbol?
+      end
+
+      module ClassMethods
+        include Labels::ClassMethods
+
+        def good_job_concurrency_config: () -> Hash[Symbol, untyped]
+
+        def good_job_concurrency_config=: (Hash[Symbol, untyped] value) -> Hash[Symbol, untyped]
+
+        def good_job_concurrency_rules: () -> Array[Rule]
+
+        def good_job_concurrency_rules=: (Array[Rule] value) -> Array[Rule]
+
+        def good_job_control_concurrency_with: (
+          ?total_limit: Integer | Proc | Module | nil,
+          ?enqueue_limit: Integer | Proc | Module | nil,
+          ?perform_limit: Integer | Proc | Module | nil,
+          ?enqueue_throttle: Array[untyped] | Proc | Module | nil,
+          ?perform_throttle: Array[untyped] | Proc | Module | nil,
+          ?key: untyped
+        ) -> Hash[Symbol, untyped]
+
+        def good_job_concurrency_rule: (
+          ?label: String | Symbol | Proc | Module | nil,
+          ?apply_label: boolish | Module,
+          ?key: untyped,
+          ?total_limit: Integer | Proc | Module | nil,
+          ?enqueue_limit: Integer | Proc | Module | nil,
+          ?perform_limit: Integer | Proc | Module | nil,
+          ?enqueue_throttle: Array[untyped] | Proc | Module | nil,
+          ?perform_throttle: Array[untyped] | Proc | Module | nil
+        ) -> Array[Rule]
+      end
+
+      def good_job_enqueue_concurrency_controlled?: () -> bool
+
+      def good_job_concurrency_key: () -> untyped
+
+      def good_job_concurrency_key=: (untyped value) -> untyped
+
+      def _good_job_concurrency_key: () -> untyped
+
+      def _good_job_default_concurrency_key: () -> String
+    end
+  end
+
+  class BaseRecord < ActiveRecord::Base
+    def self.migration_pending_warning!: () -> nil
+
+    def self.migrated?: () -> bool
+
+    def self.with_logger_silenced: [T] (?silent: boolish) { () -> T } -> T
+
+    def self.bind_value: (String name, untyped value, Class type_class) -> untyped
+
+    def self.lease_connection: () -> untyped
+  end
+
+  class ExecutionResult
+    attr_reader active_job: ActiveJob::Base?
+    attr_reader value: untyped
+    attr_reader handled_error: Exception?
+    attr_reader unhandled_error: Exception?
+    attr_reader error_event: Symbol?
+    attr_reader unexecutable: bool?
+    attr_reader retried_job: Job?
+
+    def initialize: (
+      value: untyped,
+      ?active_job: ActiveJob::Base?,
+      ?handled_error: Exception?,
+      ?unhandled_error: Exception?,
+      ?error_event: Symbol | String | nil,
+      ?unexecutable: bool?,
+      ?retried_job: Job?
+    ) -> void
+
+    def succeeded?: () -> bool
+
+    def retried?: () -> bool
+  end
+
+  class Job < BaseRecord
+    include ErrorEvents
+    include Reportable
+
+    ERROR_MESSAGE_SEPARATOR: String
+    DEFAULT_QUEUE_NAME: String
+    DEFAULT_PRIORITY: Integer
+
+    class PreviouslyPerformedError < StandardError
+    end
+
+    class ActionForStateMismatchError < StandardError
+    end
+
+    class AdapterNotGoodJobError < StandardError
+    end
+
+    class DiscardJobError < StandardError
+    end
+
+    class ActiveJobDeserializationError < StandardError
+    end
+
+    module LockTypeAccessor
+      LOCK_TYPES: Hash[String, Integer]
+
+      def lock_type: () -> String?
+
+      def lock_type=: (Symbol | String | Integer | nil value) -> untyped
+    end
+
+    include LockTypeAccessor
+
+    class ActiveRecord_Relation < ::ActiveRecord::Relation
+      include ::_ActiveRecord_Relation[Job, String]
+      include ::Enumerable[Job]
+
+      def finished_before: (Time | ActiveSupport::TimeWithZone | DateTime timestamp) -> ActiveRecord_Relation
+
+      def scheduled: () -> ActiveRecord_Relation
+
+      def retried: () -> ActiveRecord_Relation
+
+      def queued: () -> ActiveRecord_Relation
+
+      def running: () -> ActiveRecord_Relation
+
+      def finished: () -> ActiveRecord_Relation
+
+      def succeeded: () -> ActiveRecord_Relation
+
+      def discarded: () -> ActiveRecord_Relation
+
+      def job_class: (String name) -> ActiveRecord_Relation
+
+      def active_job_id: (String active_job_id) -> ActiveRecord_Relation
+
+      def unfinished: () -> ActiveRecord_Relation
+
+      def only_scheduled: () -> ActiveRecord_Relation
+
+      def exclude_paused: () -> ActiveRecord_Relation
+
+      def priority_ordered: () -> ActiveRecord_Relation
+
+      def creation_ordered: () -> ActiveRecord_Relation
+
+      def dequeueing_ordered: (Hash[Symbol, untyped] parsed_queues) -> ActiveRecord_Relation
+
+      def queue_ordered: (Array[String] queues) -> ActiveRecord_Relation
+
+      def schedule_ordered: () -> ActiveRecord_Relation
+
+      def queue_string: (String string) -> ActiveRecord_Relation
+
+      def labeled: (Array[String] | String labels) -> ActiveRecord_Relation
+    end
+
+    extend ::_ActiveRecord_Relation_ClassMethods[Job, ActiveRecord_Relation, String]
+
+    def self.lock_types: () -> Hash[String, Integer]
+
+    def self.finished_before: (Time | ActiveSupport::TimeWithZone | DateTime timestamp) -> ActiveRecord_Relation
+
+    def self.scheduled: () -> ActiveRecord_Relation
+
+    def self.retried: () -> ActiveRecord_Relation
+
+    def self.queued: () -> ActiveRecord_Relation
+
+    def self.running: () -> ActiveRecord_Relation
+
+    def self.finished: () -> ActiveRecord_Relation
+
+    def self.succeeded: () -> ActiveRecord_Relation
+
+    def self.discarded: () -> ActiveRecord_Relation
+
+    def self.job_class: (String name) -> ActiveRecord_Relation
+
+    def self.active_job_id: (String active_job_id) -> ActiveRecord_Relation
+
+    def self.unfinished: () -> ActiveRecord_Relation
+
+    def self.only_scheduled: () -> ActiveRecord_Relation
+
+    def self.exclude_paused: () -> ActiveRecord_Relation
+
+    def self.priority_ordered: () -> ActiveRecord_Relation
+
+    def self.creation_ordered: () -> ActiveRecord_Relation
+
+    def self.dequeueing_ordered: (Hash[Symbol, untyped] parsed_queues) -> ActiveRecord_Relation
+
+    def self.queue_ordered: (Array[String] queues) -> ActiveRecord_Relation
+
+    def self.schedule_ordered: () -> ActiveRecord_Relation
+
+    def self.queue_string: (String string) -> ActiveRecord_Relation
+
+    def self.labeled: (Array[String] | String labels) -> ActiveRecord_Relation
+
+    def self.queue_parser: (String? string) -> Hash[Symbol, untyped]
+
+    def self.effective_lock_strategy: (?Symbol strategy) -> Symbol
+
+    def self.build_for_enqueue: (ActiveJob::Base active_job, ?scheduled_at: Time | ActiveSupport::TimeWithZone | DateTime | nil) -> Job
+
+    def self.enqueue_args: (ActiveJob::Base active_job, ?scheduled_at: Time | ActiveSupport::TimeWithZone | DateTime | nil) -> Hash[Symbol, untyped]
+
+    def self.enqueue: (ActiveJob::Base active_job, ?scheduled_at: Time | ActiveSupport::TimeWithZone | DateTime | nil, ?create_with_advisory_lock: boolish, ?lock_id: String?, ?lock_type: Symbol | String | nil) -> Job?
+
+    def self.perform_with_advisory_lock: (lock_id: String, ?parsed_queues: Hash[Symbol, untyped]?, ?queue_select_limit: Integer?) -> ExecutionResult?
+
+    def self.perform_with_lock: (lock_id: String, ?parsed_queues: Hash[Symbol, untyped]?, ?queue_select_limit: Integer?, ?lock_strategy: Symbol) ?{ (Job) -> untyped } -> ExecutionResult?
+
+    def self.next_scheduled_at: (?after: Time | ActiveSupport::TimeWithZone | nil, ?limit: Integer, ?now_limit: Integer?) -> Array[ActiveSupport::TimeWithZone | Time]
+
+    def self.format_error: (Exception error) -> String
+
+    attr_accessor id: String
+    attr_accessor queue_name: String?
+    attr_accessor priority: Integer?
+    attr_accessor serialized_params: Hash[String, untyped]
+    attr_accessor scheduled_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor performed_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor finished_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor error: String?
+    attr_accessor created_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor updated_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor active_job_id: String?
+    attr_accessor concurrency_key: String?
+    attr_accessor cron_key: String?
+    attr_accessor cron_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor batch_id: String?
+    attr_accessor batch_callback_id: String?
+    attr_accessor executions_count: Integer
+    attr_accessor job_class: String?
+    attr_accessor error_event: String | Symbol | nil
+    attr_accessor labels: Array[String]?
+    attr_accessor locked_by_id: String?
+    attr_accessor locked_at: ActiveSupport::TimeWithZone | Time | nil
+
+    def batch: () -> BatchRecord?
+
+    def callback_batch: () -> BatchRecord?
+
+    def locked_by_process: () -> Process?
+
+    def executions: () -> Execution::ActiveRecord_Relation
+
+    def recent_error: () -> String?
+
+    def display_error: () -> String?
+
+    def display_serialized_params: () -> Hash[String | Symbol, untyped]
+
+    def display_name: () -> String?
+
+    def running?: () -> bool
+
+    def finished?: () -> bool
+
+    def discarded?: () -> bool
+
+    def succeeded?: () -> bool
+
+    def retry_job: () -> ActiveJob::Base?
+
+    def discard_job: (String message) -> void
+
+    def force_discard_job: (String message) -> void
+
+    def reschedule_job: (?Time | ActiveSupport::TimeWithZone | DateTime scheduled_at) -> bool
+
+    def destroy_job: () -> untyped
+
+    def active_job: (?ignore_deserialization_errors: boolish) -> ActiveJob::Base?
+
+    def perform: (lock_id: String, ?already_claimed: boolish) -> ExecutionResult
+
+    def executable?: () -> bool
+
+    def number: () -> Integer
+
+    def queue_latency: () -> Float?
+
+    def runtime_latency: () -> Float?
+
+    def job_state: () -> Hash[Symbol, untyped]
+  end
+
+  class Execution < BaseRecord
+    include ErrorEvents
+
+    class ActiveRecord_Relation < ::ActiveRecord::Relation
+      include ::_ActiveRecord_Relation[Execution, String]
+      include ::Enumerable[Execution]
+
+      def finished: () -> ActiveRecord_Relation
+    end
+
+    extend ::_ActiveRecord_Relation_ClassMethods[Execution, ActiveRecord_Relation, String]
+
+    def self.finished: () -> ActiveRecord_Relation
+
+    attr_accessor id: String
+    attr_accessor active_job_id: String
+    attr_accessor job_class: String?
+    attr_accessor queue_name: String?
+    attr_accessor serialized_params: Hash[String, untyped]
+    attr_accessor scheduled_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor finished_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor created_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor updated_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor error: String?
+    attr_accessor error_event: String | Symbol | nil
+    attr_accessor error_backtrace: Array[String]?
+    attr_accessor process_id: String?
+    attr_accessor duration: ActiveSupport::Duration?
+
+    def job: () -> Job?
+
+    def performed_at: () -> (ActiveSupport::TimeWithZone | Time)
+
+    def number: () -> Integer
+
+    def queue_latency: () -> Float
+
+    def runtime_latency: () -> ActiveSupport::Duration?
+
+    def last_status_at: () -> (ActiveSupport::TimeWithZone | Time)
+
+    def status: () -> Symbol
+
+    def interrupted_duration: () -> Float?
+
+    def display_serialized_params: () -> Hash[String | Symbol, untyped]
+
+    def filtered_error_backtrace: () -> Array[String]
+  end
+
+  class DiscreteExecution < Execution
+  end
+
+  class BatchRecord < BaseRecord
+    class ActiveRecord_Relation < ::ActiveRecord::Relation
+      include ::_ActiveRecord_Relation[BatchRecord, String]
+      include ::Enumerable[BatchRecord]
+
+      def finished: () -> ActiveRecord_Relation
+
+      def discarded: () -> ActiveRecord_Relation
+
+      def not_discarded: () -> ActiveRecord_Relation
+
+      def succeeded: () -> ActiveRecord_Relation
+
+      def finished_before: (Time | ActiveSupport::TimeWithZone | DateTime timestamp) -> ActiveRecord_Relation
+    end
+
+    extend ::_ActiveRecord_Relation_ClassMethods[BatchRecord, ActiveRecord_Relation, String]
+
+    def self.finished: () -> ActiveRecord_Relation
+
+    def self.discarded: () -> ActiveRecord_Relation
+
+    def self.not_discarded: () -> ActiveRecord_Relation
+
+    def self.succeeded: () -> ActiveRecord_Relation
+
+    def self.finished_before: (Time | ActiveSupport::TimeWithZone | DateTime timestamp) -> ActiveRecord_Relation
+
+    def self.jobs_finished_at_migrated?: () -> bool
+
+    attr_accessor id: String
+    attr_accessor created_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor updated_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor description: String?
+    attr_accessor serialized_properties: Hash[untyped, untyped]
+    attr_accessor on_finish: String?
+    attr_accessor on_success: String?
+    attr_accessor on_discard: String?
+    attr_accessor callback_queue_name: String?
+    attr_accessor callback_priority: Integer?
+    attr_accessor enqueued_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor discarded_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor finished_at: ActiveSupport::TimeWithZone | Time | nil
+    attr_accessor jobs_finished_at: ActiveSupport::TimeWithZone | Time | nil
+
+    def jobs: () -> Job::ActiveRecord_Relation
+
+    def callback_jobs: () -> Job::ActiveRecord_Relation
+
+    def enqueued?: () -> boolish
+
+    def discarded?: () -> boolish
+
+    def finished?: () -> boolish
+
+    def jobs_finished?: () -> boolish
+
+    def succeeded?: () -> boolish
+
+    def to_batch: () -> Batch
+
+    def display_attributes: () -> Hash[String, untyped]
+
+    def properties: () -> Hash[untyped, untyped]
+
+    def properties=: (Hash[untyped, untyped] value) -> Hash[untyped, untyped]
+  end
+
+  class Batch
+    PROTECTED_PROPERTIES: Array[Symbol]
+
+    def self.current_batch_id: () -> String?
+
+    def self.current_batch_id=: (String? value) -> String?
+
+    def self.current_batch_callback_id: () -> String?
+
+    def self.current_batch_callback_id=: (String? value) -> String?
+
+    def self.enqueue: (?Array[ActiveJob::Base] | ActiveJob::Base active_jobs, **untyped properties) ?{ () -> untyped } -> Batch
+
+    def self.enqueue_all: (Array[[Batch, Array[ActiveJob::Base]]] batch_job_pairs) -> Array[Batch]
+
+    def self.primary_key: () -> Symbol
+
+    def self.find: (String id) -> Batch
+
+    def self.where: (id: String | Array[String]) -> Array[Batch]
+
+    def self.within_thread: [T] (?batch_id: String?, ?batch_callback_id: String?) { () -> T } -> T
+
+    def initialize: (?_record: BatchRecord?, **untyped properties) -> void
+
+    def id: () -> String?
+
+    def created_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def updated_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def persisted?: () -> bool
+
+    def enqueued_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def finished_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def discarded_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def jobs_finished_at: () -> (ActiveSupport::TimeWithZone | Time | nil)
+
+    def enqueued?: () -> boolish
+
+    def finished?: () -> boolish
+
+    def succeeded?: () -> boolish
+
+    def discarded?: () -> boolish
+
+    def jobs_finished?: () -> boolish
+
+    def description: () -> String?
+
+    def description=: (String? value) -> String?
+
+    def on_finish: () -> String?
+
+    def on_finish=: (String? value) -> String?
+
+    def on_success: () -> String?
+
+    def on_success=: (String? value) -> String?
+
+    def on_discard: () -> String?
+
+    def on_discard=: (String? value) -> String?
+
+    def callback_queue_name: () -> String?
+
+    def callback_queue_name=: (String? value) -> String?
+
+    def callback_priority: () -> Integer?
+
+    def callback_priority=: (Integer? value) -> Integer?
+
+    def properties: () -> Hash[untyped, untyped]
+
+    def properties=: (Hash[untyped, untyped] value) -> Hash[untyped, untyped]
+
+    def save: (**untyped) -> bool
+
+    def reload: (?Hash[Symbol, untyped]? options) -> BatchRecord
+
+    def enqueue: (?Array[ActiveJob::Base] | ActiveJob::Base active_jobs, **untyped properties) ?{ () -> untyped } -> Array[ActiveJob::Base]
+
+    def add: (?Array[ActiveJob::Base] | ActiveJob::Base | nil active_jobs) ?{ () -> untyped } -> Array[ActiveJob::Base]
+
+    def retry: () -> untyped
+
+    def active_jobs: () -> Array[ActiveJob::Base]
+
+    def callback_active_jobs: () -> Array[ActiveJob::Base]
+
+    def assign_properties: (Hash[Symbol, untyped] properties) -> Hash[untyped, untyped]
+
+    def _record: () -> BatchRecord
+  end
+
+  class CronEntry
+    include ActiveModel::Model
+
+    VALUE_TYPES: Hash[Symbol, Class]
+
+    attr_reader params: Hash[Symbol, untyped]
+
+    def self.all: (?configuration: Configuration?) -> Array[CronEntry]
+
+    def self.last_jobs_by_key: (Array[CronEntry] cron_entries) -> Hash[String, Job]
+
+    def self.find: (Symbol | String key, ?configuration: Configuration?) -> CronEntry
+
+    def initialize: (?Hash[Symbol, untyped] params) -> void
+
+    def key: () -> Symbol?
+
+    alias id key
+
+    alias to_param key
+
+    def job_class: () -> (String | Class | Proc | nil)
+
+    def set: () -> (Hash[Symbol, untyped] | Proc | nil)
+
+    def args: () -> (Array[untyped] | Proc | nil)
+
+    def kwargs: () -> (Hash[Symbol, untyped] | Proc | nil)
+
+    def description: () -> String?
+
+    def next_at: (?previously_at: Time | ActiveSupport::TimeWithZone | nil) -> (Time | ActiveSupport::TimeWithZone | nil)
+
+    def within: (Range[Time | ActiveSupport::TimeWithZone] period, ?previously_at: Time | ActiveSupport::TimeWithZone | nil) -> Array[Time | ActiveSupport::TimeWithZone]
+
+    def enabled?: () -> bool
+
+    def enable: () -> untyped
+
+    def disable: () -> untyped
+
+    def enqueue: (?Time | ActiveSupport::TimeWithZone | nil cron_at) -> untyped
+
+    def display_properties: () -> Hash[Symbol, untyped]
+
+    def display_schedule: () -> untyped
+
+    def jobs: () -> Job::ActiveRecord_Relation
+
+    def last_job: () -> Job?
+
+    def last_job_at: () -> Time?
+
+    def enabled_by_default?: () -> boolish
+  end
+
+  class Setting < BaseRecord
+    CRON_KEYS_ENABLED: String
+    CRON_KEYS_DISABLED: String
+    PAUSES: String
+
+    def self.cron_key_enabled?: (Symbol | String key, ?default: boolish) -> bool
+
+    def self.cron_keys_enabled: (Hash[Symbol | String, boolish] | Array[[Symbol | String, boolish]] keys_with_defaults) -> Hash[String, bool]
+
+    def self.cron_key_enable: (Symbol | String key) -> untyped
+
+    def self.cron_key_disable: (Symbol | String key) -> untyped
+
+    def self.pause: (?queue: String | Symbol | nil, ?job_class: String | nil, ?label: String | Symbol | nil) -> bool
+
+    def self.unpause: (?queue: String | Symbol | nil, ?job_class: String | nil, ?label: String | Symbol | nil) -> bool?
+
+    def self.paused?: (?active_job: ActiveJob::Base?, ?queue: String | Symbol | nil, ?job_class: String | nil, ?label: String | Symbol | nil) -> (bool | Symbol)
+
+    def self.paused: (?Symbol? type) -> (Hash[Symbol, Array[String]] | Array[String])
+
+    attr_accessor id: String
+    attr_accessor key: String?
+    attr_accessor value: untyped
+    attr_accessor created_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor updated_at: ActiveSupport::TimeWithZone | Time
+  end
+
+  class Process < BaseRecord
+    STALE_INTERVAL: ActiveSupport::Duration
+    EXPIRED_INTERVAL: ActiveSupport::Duration
+
+    class ActiveRecord_Relation < ::ActiveRecord::Relation
+      include ::_ActiveRecord_Relation[Process, String]
+      include ::Enumerable[Process]
+
+      def active: () -> ActiveRecord_Relation
+
+      def inactive: () -> ActiveRecord_Relation
+    end
+
+    extend ::_ActiveRecord_Relation_ClassMethods[Process, ActiveRecord_Relation, String]
+
+    def self.active: () -> ActiveRecord_Relation
+
+    def self.inactive: () -> ActiveRecord_Relation
+
+    def self.cleanup: () -> void
+
+    def self.memory_usage: (Integer pid) -> Integer
+
+    def self.process_state: () -> Hash[Symbol, untyped]
+
+    attr_accessor id: String
+    attr_accessor state: Hash[String, untyped]?
+    attr_accessor lock_type: String | Symbol | nil
+    attr_accessor created_at: ActiveSupport::TimeWithZone | Time
+    attr_accessor updated_at: ActiveSupport::TimeWithZone | Time
+
+    def locked_jobs: () -> Job::ActiveRecord_Relation
+  end
+end
+
+module ActiveJob
+  module QueueAdapters
+    class GoodJobAdapter < GoodJob::Adapter
+    end
+  end
+end
