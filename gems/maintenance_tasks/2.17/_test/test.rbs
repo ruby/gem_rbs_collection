@@ -1,0 +1,30 @@
+class Post < ActiveRecord::Base
+  class ActiveRecord_Relation < ::ActiveRecord::Relation
+    include ::_ActiveRecord_Relation[Post, Integer]
+    include ::Enumerable[Post]
+  end
+
+  extend ::_ActiveRecord_Relation_ClassMethods[Post, ActiveRecord_Relation, Integer]
+end
+
+module Maintenance
+  class UpdatePostsTask < MaintenanceTasks::Task
+    def collection: () -> Post::ActiveRecord_Relation
+
+    def count: () -> Integer
+
+    def process: (Post post) -> void
+
+    def notify: () -> void
+  end
+
+  class CleanupTask < MaintenanceTasks::Task
+    def process: () -> void
+  end
+
+  class UndeclaredItemTask < MaintenanceTasks::Task
+  end
+
+  class UndeclaredNoCollectionTask < MaintenanceTasks::Task
+  end
+end

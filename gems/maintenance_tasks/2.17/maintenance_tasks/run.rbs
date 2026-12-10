@@ -1,0 +1,34 @@
+module MaintenanceTasks
+  class ApplicationRecord < ActiveRecord::Base
+  end
+
+  class Run < ApplicationRecord
+    class ActiveRecord_Relation < ::ActiveRecord::Relation
+      include ::_ActiveRecord_Relation[Run, Integer]
+      include ::Enumerable[Run]
+
+      def active: () -> ActiveRecord_Relation
+
+      def completed: () -> ActiveRecord_Relation
+    end
+
+    extend ::_ActiveRecord_Relation_ClassMethods[Run, ActiveRecord_Relation, Integer]
+
+    def self.active: () -> ActiveRecord_Relation
+
+    def self.completed: () -> ActiveRecord_Relation
+
+    attr_accessor id: Integer
+
+    attr_accessor task_name: String
+
+    attr_accessor status: String
+
+    attr_accessor arguments: Hash[String, untyped]?
+
+    attr_accessor metadata: untyped
+  end
+
+  class TaskJob < ActiveJob::Base
+  end
+end
