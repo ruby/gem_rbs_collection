@@ -1,0 +1,43 @@
+module MaintenanceTasks
+  class Task
+    extend ActiveSupport::DescendantsTracker
+    include ActiveSupport::Callbacks
+    extend ActiveSupport::Callbacks::ClassMethods
+    include ActiveModel::Attributes
+    extend ActiveModel::Attributes::ClassMethods
+    include ActiveModel::AttributeAssignment
+    include ActiveModel::Validations
+    extend ActiveModel::Validations::ClassMethods
+    include ActiveSupport::Rescuable
+    extend ActiveSupport::Rescuable::ClassMethods
+
+    type backoff = ActiveSupport::Duration | Numeric | ^() -> (ActiveSupport::Duration | Numeric)
+
+    attr_accessor metadata: untyped
+
+    def self.no_collection: () -> void
+
+    def self.throttle_on: (?backoff: backoff) { () -> boolish } -> void
+
+    def self.collection_batch_size: (Integer size) -> void
+
+    def self.after_start: (*untyped filter_list) ?{ () [self: instance] -> void } -> void
+
+    def self.after_complete: (*untyped filter_list) ?{ () [self: instance] -> void } -> void
+
+    def self.after_pause: (*untyped filter_list) ?{ () [self: instance] -> void } -> void
+
+    def self.after_interrupt: (*untyped filter_list) ?{ () [self: instance] -> void } -> void
+
+    def self.after_cancel: (*untyped filter_list) ?{ () [self: instance] -> void } -> void
+
+    def self.after_error: (*untyped filter_list) ?{ () [self: instance] -> void } -> void
+
+    def collection: () -> untyped
+
+    # Takes an item of the collection, or nothing when the task uses `no_collection`.
+    def process: (?) -> untyped
+
+    def count: () -> untyped
+  end
+end
