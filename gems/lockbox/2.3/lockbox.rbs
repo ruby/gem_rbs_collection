@@ -1,0 +1,211 @@
+module Lockbox
+  VERSION: String
+
+  class Error < StandardError
+  end
+
+  class DecryptionError < Error
+  end
+
+  class PaddingError < Error
+  end
+
+  interface _Readable
+    def read: () -> String?
+  end
+
+  module Padding
+    PAD_FIRST_BYTE: String
+    PAD_ZERO_BYTE: String
+
+    def pad: (String str, ?size: Integer) -> String
+
+    def unpad: (String str, ?size: Integer) -> String
+
+    def pad!: (String str, ?size: Integer) -> String
+
+    def unpad!: (String str, ?size: Integer) -> String
+  end
+
+  extend Padding
+
+  attr_accessor self.default_options: Hash[Symbol, untyped]
+  attr_accessor self.encode_attributes: boolish
+
+  def self.master_key: () -> String?
+
+  def self.master_key=: (String?) -> String?
+
+  def self.migrate: (untyped relation, ?batch_size: Integer, ?restart: boolish) -> void
+
+  def self.rotate: (untyped relation, attributes: Enumerable[Symbol | String], ?batch_size: Integer) -> void
+
+  def self.generate_key: () -> String
+
+  def self.generate_key_pair: () -> { encryption_key: String, decryption_key: String }
+
+  def self.attribute_key: (
+    table: String | Symbol,
+    attribute: String | Symbol,
+    ?master_key: String?,
+    ?encode: boolish
+  ) -> String
+
+  def self.to_hex: (String str) -> String
+
+  def self.new: (
+    ?key: String?,
+    ?algorithm: String?,
+    ?encryption_key: String?,
+    ?decryption_key: String?,
+    ?padding: boolish | Integer,
+    ?associated_data: String?,
+    ?encode: boolish,
+    ?previous_versions: Array[Hash[Symbol, untyped]]?
+  ) -> Encryptor
+
+  def self.encrypts_action_text_body: (**untyped options) -> untyped
+
+  class Encryptor
+    def initialize: (
+      ?key: String?,
+      ?algorithm: String?,
+      ?encryption_key: String?,
+      ?decryption_key: String?,
+      ?padding: boolish | Integer,
+      ?associated_data: String?,
+      ?encode: boolish,
+      ?previous_versions: Array[Hash[Symbol, untyped]]?
+    ) -> void
+
+    def encrypt: (String | _ToStr | _Readable message, ?associated_data: String?) -> String
+
+    def decrypt: (String | _ToStr | _Readable ciphertext, ?associated_data: String?) -> String
+
+    def encrypt_io: (_Readable io, ?associated_data: String?) -> Lockbox::IO
+
+    def decrypt_io: (_Readable io, ?associated_data: String?) -> Lockbox::IO
+
+    def decrypt_str: (String | _ToStr | _Readable ciphertext, ?associated_data: String?) -> String
+  end
+
+  class Box
+    NOT_SET: Object
+
+    def initialize: (
+      ?key: String?,
+      ?algorithm: String?,
+      ?encryption_key: String?,
+      ?decryption_key: String?,
+      ?padding: boolish | Integer,
+      ?associated_data: String?
+    ) -> void
+
+    def encrypt: (String message, ?associated_data: String?) -> String
+
+    def decrypt: (String ciphertext, ?associated_data: String?) -> String
+
+    def inspect: () -> String
+  end
+
+  class IO < StringIO
+    attr_accessor original_filename: String?
+    attr_accessor content_type: String?
+    attr_accessor extracted_content_type: String?
+  end
+
+  class AES_GCM
+    def initialize: (String key) -> void
+
+    def encrypt: (String nonce, String message, String? associated_data) -> String
+
+    def decrypt: (String? nonce, String? ciphertext, String? associated_data) -> String
+
+    def nonce_bytes: () -> Integer
+
+    def inspect: () -> String
+  end
+
+  class KeyGenerator
+    def initialize: (String master_key) -> void
+
+    def attribute_key: (table: String | Symbol, attribute: String | Symbol) -> String
+  end
+
+  class Migrator
+    def initialize: (untyped relation, batch_size: Integer) -> void
+
+    def model: () -> untyped
+
+    def rotate: (attributes: Enumerable[Symbol | String]) -> void
+
+    def migrate: (restart: boolish) -> void
+  end
+
+  module Model
+    def has_encrypted: (
+      *(Symbol | String) attributes,
+      ?type: untyped,
+      ?encrypted_attribute: String | Symbol,
+      ?key: String | Symbol | Proc | nil,
+      ?master_key: String | Symbol | Proc | nil,
+      ?key_table: String | Symbol | Proc | nil,
+      ?key_attribute: String | Symbol | Proc | nil,
+      ?encryption_key: String | Symbol | Proc | nil,
+      ?decryption_key: String | Symbol | Proc | nil,
+      ?algorithm: String?,
+      ?padding: boolish | Integer,
+      ?associated_data: String | Symbol | Proc | nil,
+      ?encode: boolish,
+      ?migrating: boolish,
+      ?previous_versions: Array[Hash[Symbol, untyped]]?,
+      **untyped
+    ) -> void
+
+    def lockbox_attributes: () -> Hash[Symbol, Hash[Symbol, untyped]]
+
+    module Attached
+      def encrypts_attached: (
+        *(Symbol | String) attributes,
+        ?key: String | Symbol | Proc | nil,
+        ?master_key: String | Symbol | Proc | nil,
+        ?key_table: String | Symbol | Proc | nil,
+        ?key_attribute: String | Symbol | Proc | nil,
+        ?encryption_key: String | Symbol | Proc | nil,
+        ?decryption_key: String | Symbol | Proc | nil,
+        ?algorithm: String?,
+        ?padding: boolish | Integer,
+        ?associated_data: String | Symbol | Proc | nil,
+        ?migrating: boolish,
+        ?previous_versions: Array[Hash[Symbol, untyped]]?,
+        **untyped
+      ) -> void
+
+      def lockbox_attachments: () -> Hash[Symbol, Hash[Symbol, untyped]]
+    end
+  end
+
+  module Calculations
+    def pluck: (*untyped column_names) -> Array[untyped]
+  end
+
+  class Utils
+    def self.build_box: (untyped context, Hash[Symbol, untyped] options, String | Symbol table, String | Symbol attribute) -> Encryptor
+
+    def self.encrypted_options: (untyped record, String | Symbol name) -> Hash[Symbol, untyped]?
+
+    def self.decode_key: (String key, ?size: Integer, ?name: String) -> String
+
+    def self.encrypted?: (untyped record, String | Symbol name) -> bool
+
+    def self.encrypt_attachable: (untyped record, String | Symbol name, untyped attachable) -> Hash[Symbol, untyped]
+
+    def self.decrypt_result: (untyped record, String | Symbol name, Hash[Symbol, untyped] options, String result) -> String
+
+    def self.rebuild_attachable: (untyped attachment) -> { io: StringIO, filename: untyped, content_type: untyped }
+
+    def self.check_options: (Hash[Symbol, untyped] options) -> void
+
+    def self.raise_hybrid_error: () -> bot
+  end
+end
