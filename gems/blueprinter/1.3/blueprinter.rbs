@@ -1,0 +1,303 @@
+module Blueprinter
+  VERSION: String
+  EMPTY_COLLECTION: String
+  EMPTY_HASH: String
+  EMPTY_STRING: String
+
+  interface _Extractor
+    def extract: (Symbol | String field_name, untyped object, Hash[Symbol, untyped] local_options, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  interface _Transformer
+    def transform: (Hash[untyped, untyped] result_hash, untyped primary_obj, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  interface _Extension
+    def pre_render: (untyped object, singleton(Base) blueprint, Symbol view, Hash[Symbol, untyped] options) -> untyped
+  end
+
+  def self.configuration: () -> Configuration
+
+  def self.configure: () ?{ (Configuration) -> void } -> void
+
+  def self.reset_configuration!: () -> nil
+
+  class BlueprinterError < StandardError
+  end
+
+  module Errors
+    class InvalidBlueprint < BlueprinterError
+    end
+
+    class InvalidRoot < BlueprinterError
+      def initialize: (?String message) -> void
+    end
+
+    class MetaRequiresRoot < BlueprinterError
+      def initialize: (?String message) -> void
+    end
+  end
+
+  module TypeHelpers
+    private
+
+    def array_like?: (untyped object) -> bool
+  end
+
+  module EmptyTypes
+    include TypeHelpers
+
+    private
+
+    def use_default_value?: (untyped value, String? empty_type) -> boolish
+  end
+
+  class BlueprintValidator
+    def self.validate!: (untyped blueprint) -> true
+  end
+
+  class Deprecation
+    VALID_BEHAVIORS: Array[Symbol]
+    MESSAGE_PREFIX: String
+
+    def self.report: (String message) -> void
+  end
+
+  class DateTimeFormatter
+    class InvalidDateTimeFormatterError < BlueprinterError
+    end
+
+    def format: (untyped value, Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class Extension
+    def pre_render: (untyped object, singleton(Base) _blueprint, Symbol _view, Hash[Symbol, untyped] _options) -> untyped
+  end
+
+  class Extensions
+    def initialize: (?Array[_Extension] extensions) -> void
+
+    def to_a: () -> Array[_Extension]
+
+    def <<: (_Extension ext) -> self
+
+    def pre_render: (untyped object, singleton(Base) blueprint, Symbol view, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class Extractor
+    def extract: (Symbol | String _field_name, untyped _object, Hash[Symbol, untyped] _local_options, ?Hash[Symbol, untyped] _options) -> untyped
+
+    def self.extract: (Symbol | String field_name, untyped object, Hash[Symbol, untyped] local_options, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class AutoExtractor < Extractor
+    include EmptyTypes
+
+    def initialize: () -> void
+
+    def extract: (Symbol | String field_name, untyped object, Hash[Symbol, untyped] local_options, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class AssociationExtractor < Extractor
+    include EmptyTypes
+
+    def initialize: () -> void
+
+    def extract: (Symbol | String association_name, untyped object, Hash[Symbol, untyped] local_options, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class BlockExtractor < Extractor
+    def extract: (Symbol | String _field_name, untyped object, Hash[Symbol, untyped] local_options, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class HashExtractor < Extractor
+    def extract: (Symbol | String field_name, untyped object, Hash[Symbol, untyped] _local_options, ?Hash[Symbol, untyped] _options) -> untyped
+  end
+
+  class PublicSendExtractor < Extractor
+    def extract: (Symbol | String field_name, untyped object, Hash[Symbol, untyped] _local_options, ?Hash[Symbol, untyped] _options) -> untyped
+  end
+
+  class Transformer
+    def transform: (Hash[untyped, untyped] _result_hash, untyped _primary_obj, ?Hash[Symbol, untyped] _options) -> untyped
+
+    def self.transform: (Hash[untyped, untyped] result_hash, untyped primary_obj, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class Configuration
+    VALID_CALLABLES: Array[Symbol]
+
+    attr_accessor association_default: untyped
+    attr_accessor custom_array_like_classes: Array[Module]
+    attr_accessor datetime_format: String | Proc | nil
+    attr_accessor default_transformers: Array[_Transformer]
+    attr_accessor deprecations: Symbol
+    attr_accessor field_default: untyped
+    attr_accessor generator: untyped
+    attr_accessor if: Proc | Symbol | nil
+    attr_accessor method: Symbol | String
+    attr_accessor sort_fields_by: Symbol
+    attr_accessor unless: Proc | Symbol | nil
+
+    attr_reader extensions: Extensions
+    attr_reader extractor_default: singleton(Extractor)
+
+    def initialize: () -> void
+
+    def extensions=: (Array[_Extension] list) -> Extensions
+
+    def array_like_classes: () -> Array[Module]
+
+    def jsonify: (untyped blob) -> String
+
+    def valid_callable?: (untyped callable_name) -> bool
+
+    def extractor_default=: (singleton(Extractor) extractor) -> singleton(Extractor)
+
+    def default_extractor: () -> Extractor
+  end
+
+  class Field
+    attr_reader method: Symbol | String
+    attr_reader name: Symbol | String
+    attr_reader extractor: _Extractor
+    attr_reader options: Hash[Symbol, untyped]
+    attr_reader blueprint: singleton(Base)
+
+    def initialize: (Symbol | String method, Symbol | String name, _Extractor extractor, singleton(Base) blueprint, ?Hash[Symbol, untyped] options) -> void
+
+    def extract: (untyped object, Hash[Symbol, untyped] local_options) -> untyped
+
+    def skip?: (Symbol | String field_name, untyped object, Hash[Symbol, untyped] local_options) -> boolish
+  end
+
+  class Association < Field
+    def initialize: (method: Symbol | String, name: Symbol | String, blueprint: singleton(Base) | Proc, view: Symbol, parent_blueprint: singleton(Base), ?extractor: _Extractor, ?options: Hash[Symbol, untyped]) -> void
+  end
+
+  class DefinitionPlaceholder < Struct[untyped]
+    attr_accessor name: Symbol | String
+    attr_accessor view?: bool
+  end
+
+  class View
+    attr_reader excluded_field_names: Array[Symbol | String]
+    attr_reader fields: Hash[Symbol | String, Field]
+    attr_reader included_view_names: Array[Symbol]
+    attr_reader name: Symbol
+    attr_reader view_transformers: Array[_Transformer]
+    attr_reader definition_order: Array[DefinitionPlaceholder]
+
+    def initialize: (Symbol name, ?fields: Hash[Symbol | String, Field], ?included_view_names: Array[Symbol], ?excluded_view_names: Array[Symbol | String], ?transformers: Array[_Transformer]) -> void
+
+    def track_definition_order: (Symbol | String method, ?viewable: bool) -> Array[DefinitionPlaceholder]?
+
+    def inherit: (View view) -> void
+
+    def include_view: (Symbol view_name) -> Array[Symbol]
+
+    def include_views: (Array[Symbol] view_names) -> Array[Symbol]
+
+    def exclude_field: (Symbol | String field_name) -> Array[Symbol | String]
+
+    def exclude_fields: (Array[Symbol | String] field_names) -> Array[Symbol | String]
+
+    def add_transformer: (_Transformer custom_transformer) -> Array[_Transformer]
+
+    def <<: [T < Field] (T field) -> T
+  end
+
+  class ViewCollection
+    attr_reader views: Hash[Symbol, View]
+    attr_reader sort_by_definition: bool
+
+    def initialize: () -> void
+
+    def inherit: (ViewCollection view_collection) -> nil
+
+    def invalidate_cache!: () -> nil
+
+    def view?: (Symbol view_name) -> bool
+
+    def fields_for: (Symbol view_name) -> Array[Field]
+
+    def transformers: (Symbol view_name) -> Array[_Transformer]
+
+    def []: (Symbol view_name) -> View
+  end
+
+  module Reflection
+    class Field < Struct[untyped]
+      attr_accessor name: Symbol | String
+      attr_accessor display_name: Symbol | String
+      attr_accessor options: Hash[Symbol, untyped]
+
+      def initialize: (?(Symbol | String) name, ?(Symbol | String) display_name, ?Hash[Symbol, untyped] options) -> void
+    end
+
+    class Association < Struct[untyped]
+      attr_accessor name: Symbol | String
+      attr_accessor display_name: Symbol | String
+      attr_accessor blueprint: singleton(Base) | Proc
+      attr_accessor view: Symbol
+      attr_accessor options: Hash[Symbol, untyped]
+
+      def initialize: (?(Symbol | String) name, ?(Symbol | String) display_name, ?(singleton(Base) | Proc) blueprint, ?Symbol view, ?Hash[Symbol, untyped] options) -> void
+    end
+
+    def reflections: () -> Hash[Symbol, Reflection::View]
+
+    class View
+      attr_reader name: Symbol
+
+      def initialize: (Symbol name, ViewCollection view_collection) -> void
+
+      def fields: () -> Hash[Symbol | String, Reflection::Field]
+
+      def associations: () -> Hash[Symbol | String, Reflection::Association]
+    end
+  end
+
+  module Rendering
+    include TypeHelpers
+
+    def render: (untyped object, ?Hash[Symbol, untyped] options) -> String
+
+    def render_as_hash: (untyped object, ?Hash[Symbol, untyped] options) -> (Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]])
+
+    def render_as_json: (untyped object, ?Hash[Symbol, untyped] options) -> (Hash[String, untyped] | Array[Hash[String, untyped]])
+
+    def hashify: (untyped object, view_name: Symbol, local_options: Hash[Symbol, untyped]) -> (Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]])
+
+    def prepare: (untyped object, view_name: Symbol, local_options: Hash[Symbol, untyped]) -> (Hash[Symbol | String, untyped] | Array[Hash[Symbol | String, untyped]])
+  end
+
+  class Base
+    extend Reflection
+    extend Rendering
+
+    def self.identifier: (Symbol | String method, ?name: Symbol | String, ?extractor: _Extractor) ?{ (untyped object, Hash[Symbol, untyped] options) -> untyped } -> Field
+
+    def self.field: (Symbol | String method, ?Hash[Symbol, untyped] options) ?{ (untyped object, Hash[Symbol, untyped] options) -> untyped } -> Field
+
+    def self.association: (Symbol | String method, ?Hash[Symbol, untyped] options) ?{ (untyped object, Hash[Symbol, untyped] options) -> untyped } -> Association
+
+    def self.fields: (*Symbol | String field_names) -> Array[Symbol | String]
+
+    def self.transform: (_Transformer transformer) -> Array[_Transformer]
+
+    def self.include_view: (Symbol view_name) -> Array[Symbol]
+
+    def self.include_views: (*Symbol view_names) -> Array[Symbol]
+
+    def self.exclude: (Symbol | String field_name) -> Array[Symbol | String]
+
+    def self.excludes: (*Symbol | String field_names) -> Array[Symbol | String]
+
+    def self.view: (Symbol view_name) { () -> void } -> View
+
+    def self.view?: (Symbol view_name) -> bool
+
+    def self.view_collection: () -> ViewCollection
+  end
+end
