@@ -1,0 +1,361 @@
+module Fugit
+  VERSION: String
+
+  MAX_INPUT_LENGTH: Integer
+
+  DAY_S: Integer
+
+  YEAR_S: Integer
+
+  DO_PARSE_ORDER: Array[Symbol]
+
+  interface _Rand
+    def rand: (Integer max) -> Integer
+  end
+
+  type parse_result = Cron | Duration | EtOrbi::EoTime
+
+  type weekday_entry = [Integer] | [Integer, Integer | [Integer, Integer]]
+
+  def self.isostamp: (boolish show_date, boolish show_time, boolish show_usec, (Time | EtOrbi::EoTime)? time) -> String
+
+  def self.time_to_s: (Time | EtOrbi::EoTime t) -> String
+
+  def self.time_to_plain_s: (?Time | EtOrbi::EoTime t, ?boolish z) -> String
+
+  def self.time_to_zone_s: (?Time | EtOrbi::EoTime t) -> String
+
+  def self.parse_cron: (Cron s, ?Hash[Symbol, untyped]? opts) -> Cron
+                     | (untyped s, ?random: bool | _Rand, ?do_parse: boolish, **untyped) -> Cron?
+                     | (untyped s, Hash[Symbol, untyped]? opts) -> Cron?
+
+  def self.parse_duration: (Duration s) -> Duration
+                         | (untyped s) -> Duration?
+
+  def self.parse_nat: (Cron s, ?Hash[Symbol, untyped]? opts) -> Cron
+                    | (Duration s, ?Hash[Symbol, untyped]? opts) -> Duration
+                    | (String s, multi: true, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Array[Cron?]?
+                    | (untyped s, ?multi: false | :fail, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Cron?
+                    | (untyped s, Hash[Symbol, untyped]? opts) -> (Cron | Duration | Array[Cron?])?
+
+  def self.parse_at: (untyped s, ?zone: TZInfo::Timezone?, ?enable_chronic: boolish, **untyped) -> EtOrbi::EoTime?
+                   | (untyped s, Hash[Symbol, untyped]? opts) -> EtOrbi::EoTime?
+
+  def self.parse_in: (Duration s) -> Duration
+                   | (untyped s) -> Duration?
+
+  def self.do_parse_cron: (String | Cron s, ?random: bool | _Rand, **untyped) -> Cron
+                        | (String | Cron s, Hash[Symbol, untyped]? opts) -> Cron
+
+  def self.do_parse_duration: (String | Numeric | Duration s) -> Duration
+
+  def self.do_parse_nat: (Cron s, ?Hash[Symbol, untyped]? opts) -> Cron
+                       | (Duration s, ?Hash[Symbol, untyped]? opts) -> Duration
+                       | (String s, multi: true, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Array[Cron?]
+                       | (String s, ?multi: false | :fail, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Cron
+                       | (String | Cron | Duration s, Hash[Symbol, untyped]? opts) -> (Cron | Duration | Array[Cron?])
+
+  def self.do_parse_at: (EtOrbi::time s) -> EtOrbi::EoTime
+
+  def self.do_parse_in: (String | Numeric | Duration s) -> Duration
+
+  def self.parse: (untyped s, multi: true, ?cron: boolish, ?duration: boolish, ?nat: boolish, ?at: boolish, ?in: boolish, ?strict: boolish, ?random: bool | _Rand, **untyped) -> (parse_result | Array[Cron?])?
+                | (untyped s, ?cron: boolish, ?duration: boolish, ?nat: boolish, ?at: boolish, ?in: boolish, ?multi: false | :fail, ?strict: boolish, ?random: bool | _Rand, **untyped) -> parse_result?
+                | (untyped s, Hash[Symbol, untyped] opts) -> (parse_result | Array[Cron?])?
+
+  def self.do_parse: (untyped s, ?cron: boolish, ?duration: boolish, ?nat: boolish, ?at: boolish, ?in: boolish, **untyped) -> parse_result
+                   | (untyped s, Hash[Symbol, untyped] opts) -> parse_result
+
+  def self.parse_cronish: (Cron s, ?Hash[Symbol, untyped] opts) -> Cron
+                        | (untyped s, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Cron?
+                        | (untyped s, Hash[Symbol, untyped] opts) -> Cron?
+
+  def self.do_parse_cronish: (String | Cron s, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Cron
+                           | (String | Cron s, Hash[Symbol, untyped] opts) -> Cron
+
+  def self.parse_max: (String s, cronish: true, ?strict: boolish, ?random: bool | _Rand, **untyped) -> [String, Cron]?
+                    | (String s, ?cronish: false, ?cron: boolish, ?duration: boolish, ?nat: boolish, ?at: boolish, ?in: boolish, ?strict: boolish, ?random: bool | _Rand, **untyped) -> [String, parse_result]?
+                    | (String s, Hash[Symbol, untyped] opts) -> [String, parse_result | Array[Cron?]]?
+
+  def self.determine_type: (untyped s) -> ("cron" | "in" | "at")?
+
+  module At
+    def self.parse: (untyped s, ?zone: TZInfo::Timezone?, ?enable_chronic: boolish, **untyped) -> EtOrbi::EoTime?
+                  | (untyped s, Hash[Symbol, untyped]? opts) -> EtOrbi::EoTime?
+
+    def self.do_parse: (EtOrbi::time s, ?zone: TZInfo::Timezone?, ?enable_chronic: boolish, **untyped) -> EtOrbi::EoTime
+                     | (EtOrbi::time s, Hash[Symbol, untyped]? opts) -> EtOrbi::EoTime
+  end
+
+  class Cron
+    SPECIALS: Hash[String, Symbol | String]
+
+    MAXDAYS: Array[Integer?]
+
+    MAX_ITERATION_COUNT: Integer
+
+    SLOTS: Array[[Symbol, Integer, Integer]]
+
+    FREQUENCY_CACHE: Hash[String, Frequency]
+
+    attr_reader original: String
+
+    attr_reader zone: String?
+
+    attr_reader seconds: Array[Integer]?
+
+    attr_reader minutes: Array[Integer]?
+
+    attr_reader hours: Array[Integer]?
+
+    attr_reader monthdays: Array[Integer]?
+
+    attr_reader months: Array[Integer]?
+
+    attr_reader weekdays: Array[weekday_entry]?
+
+    attr_reader timezone: TZInfo::Timezone?
+
+    def self.new: (Cron original) -> Cron
+                | (untyped original) -> Cron?
+
+    def self.parse: (Cron s, ?Hash[Symbol, untyped] opts) -> Cron
+                  | (untyped s, ?random: bool | _Rand, ?do_parse: boolish, **untyped) -> Cron?
+                  | (untyped s, Hash[Symbol, untyped] opts) -> Cron?
+
+    def self.do_parse: (String | Cron s, ?random: bool | _Rand, **untyped) -> Cron
+                     | (String | Cron s, Hash[Symbol, untyped] opts) -> Cron
+
+    def to_cron_s: () -> String
+
+    def month_match?: (Time | EtOrbi::EoTime | TimeCursor nt) -> bool
+
+    def hour_match?: (Time | EtOrbi::EoTime | TimeCursor nt) -> bool
+
+    def min_match?: (Time | EtOrbi::EoTime | TimeCursor nt) -> bool
+
+    def sec_match?: (Time | EtOrbi::EoTime | TimeCursor nt) -> bool
+
+    def weekday_hash_match?: (EtOrbi::EoTime | TimeCursor nt, untyped hsh) -> bool
+
+    def weekday_modulo_match?: (EtOrbi::EoTime | TimeCursor nt, untyped mod) -> bool
+
+    def weekday_match?: (EtOrbi::EoTime | TimeCursor nt) -> boolish
+
+    def monthday_match?: (EtOrbi::EoTime | TimeCursor nt) -> bool
+
+    def day_match?: (EtOrbi::EoTime | TimeCursor nt) -> boolish
+
+    def match?: (EtOrbi::time t) -> boolish
+
+    def next_time: (?EtOrbi::time from) -> EtOrbi::EoTime
+
+    def previous_time: (?EtOrbi::time from) -> EtOrbi::EoTime
+
+    def next: (?EtOrbi::time from) -> CronIterator
+
+    def prev: (?EtOrbi::time from) -> CronIterator
+
+    def within: (Range[Time | EtOrbi::EoTime] time_range) -> Array[EtOrbi::EoTime]
+              | (EtOrbi::time time_start, EtOrbi::time time_end) -> Array[EtOrbi::EoTime]
+
+    def brute_frequency: (?Integer year) -> Frequency
+
+    def rough_frequency: () -> Integer
+
+    def to_a: () -> [Array[Integer]?, Array[Integer]?, Array[Integer]?, Array[Integer]?, Array[Integer]?, Array[weekday_entry]?]
+
+    def to_h: () -> { seconds: Array[Integer]?, minutes: Array[Integer]?, hours: Array[Integer]?, monthdays: Array[Integer]?, months: Array[Integer]?, weekdays: Array[weekday_entry]? }
+
+    def ==: (untyped o) -> bool
+
+    alias eql? ==
+
+    def hash: () -> Integer
+
+    class TimeCursor
+      def initialize: (Cron cron, EtOrbi::EoTime | TimeCursor t) -> void
+
+      def time: () -> EtOrbi::EoTime
+
+      def to_t: () -> EtOrbi::EoTime
+
+      def to_i: () -> Integer
+
+      def year: () -> Integer
+
+      def month: () -> Integer
+
+      def day: () -> Integer
+
+      def wday: () -> Integer
+
+      def hour: () -> Integer
+
+      def min: () -> Integer
+
+      def sec: () -> Integer
+
+      def wday_in_month: () -> [Integer, Integer]
+
+      def rweek: () -> Integer
+
+      def rday: () -> Integer
+
+      def inc: (Numeric i) -> self
+
+      def dec: (Numeric i) -> self
+
+      def inc_month: () -> self
+
+      def inc_day: () -> self?
+
+      def inc_hour: () -> self
+
+      def inc_min: () -> self
+
+      def inc_sec: () -> self
+
+      def dec_month: () -> self
+
+      def dec_day: () -> self
+
+      def dec_hour: () -> self
+
+      def dec_min: () -> self
+
+      def dec_sec: () -> self
+    end
+
+    class CronIterator
+      include Enumerable[EtOrbi::EoTime]
+
+      attr_reader cron: Cron
+
+      attr_reader start: EtOrbi::time
+
+      attr_reader current: EtOrbi::time
+
+      attr_reader direction: Symbol
+
+      def initialize: (Cron cron, Symbol direction, EtOrbi::time start) -> void
+
+      def each: () { (EtOrbi::EoTime) -> void } -> bot
+    end
+
+    class Frequency
+      attr_reader span: Float
+
+      attr_reader delta_min: Integer?
+
+      attr_reader delta_max: Integer?
+
+      attr_reader occurrences: Integer
+
+      attr_reader span_years: Float
+
+      attr_reader yearly_occurrences: Float
+
+      def initialize: (Array[Integer] deltas, Float span) -> void
+
+      def to_debug_s: () -> String
+    end
+  end
+
+  class Duration
+    KEYS: Hash[Symbol, Hash[Symbol, String | Integer | bool]]
+
+    INFLA_KEYS: Array[[Symbol, Hash[Symbol, String | Integer | bool]]]
+
+    NON_INFLA_KEYS: Array[[Symbol, Hash[Symbol, String | Integer | bool]]]
+
+    SECOND_ROUND: Integer
+
+    attr_reader original: (String | Numeric)?
+
+    attr_reader h: Hash[Symbol, Integer | Float]
+
+    attr_reader options: Hash[Symbol, untyped]
+
+    def self.new: (Duration s) -> Duration
+                | (untyped s) -> Duration?
+
+    def self.parse: (Duration s, ?Hash[Symbol, untyped] opts) -> Duration
+                  | (untyped s, ?iso: boolish, ?plain: boolish, ?stricter: boolish, ?do_parse: boolish, **untyped) -> Duration?
+                  | (untyped s, Hash[Symbol, untyped] opts) -> Duration?
+
+    def self.do_parse: (String | Numeric | Duration s, ?iso: boolish, ?plain: boolish, ?stricter: boolish, **untyped) -> Duration
+                     | (String | Numeric | Duration s, Hash[Symbol, untyped] opts) -> Duration
+
+    def self.to_plain_s: (String | Numeric | Duration o) -> String
+
+    def self.to_iso_s: (String | Numeric | Duration o) -> String
+
+    def self.to_long_s: (String | Numeric | Duration o, ?oxford: bool | String, **untyped) -> String
+                      | (String | Numeric | Duration o, Hash[Symbol, untyped] opts) -> String
+
+    def to_plain_s: () -> String
+
+    def to_rufus_s: () -> String
+
+    def to_iso_s: () -> String
+
+    def to_long_s: (?oxford: bool | String, **untyped) -> String
+                 | (Hash[Symbol, untyped] opts) -> String
+
+    def to_h: () -> Hash[Symbol, Integer | Float]
+
+    def to_rufus_h: () -> Hash[Symbol, Integer | Float]
+
+    def to_sec: () -> (Integer | Float)
+
+    def inflate: () -> Duration
+
+    def deflate: (?month: bool | Integer | String, ?year: bool | Integer | String, **untyped) -> Duration
+               | (Hash[Symbol, untyped] options) -> Duration
+
+    def opposite: () -> Duration
+
+    alias -@ opposite
+
+    def add_numeric: (Numeric n) -> Duration
+
+    def add_duration: (Duration d) -> Duration
+
+    def add_to_time: (EtOrbi::time t) -> EtOrbi::EoTime
+
+    def add: (Numeric | Duration | String a) -> Duration
+           | (Time | EtOrbi::EoTime a) -> EtOrbi::EoTime
+
+    alias + add
+
+    def subtract: (Numeric | Duration | String a) -> Duration
+                | (Time | EtOrbi::EoTime a) -> EtOrbi::EoTime
+
+    alias - subtract
+
+    def ==: (untyped o) -> bool
+
+    alias eql? ==
+
+    def hash: () -> Integer
+
+    def next_time: (?Time | EtOrbi::EoTime from) -> EtOrbi::EoTime
+
+    def drop_seconds: () -> Duration
+  end
+
+  module Nat
+    def self.parse: (Cron s, ?Hash[Symbol, untyped] opts) -> Cron
+                  | (Duration s, ?Hash[Symbol, untyped] opts) -> Duration
+                  | (String s, multi: true, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Array[Cron?]?
+                  | (untyped s, ?multi: false | :fail, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Cron?
+                  | (untyped s, Hash[Symbol, untyped] opts) -> (Cron | Duration | Array[Cron?])?
+
+    def self.do_parse: (Cron s, ?Hash[Symbol, untyped] opts) -> Cron
+                     | (Duration s, ?Hash[Symbol, untyped] opts) -> Duration
+                     | (String s, multi: true, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Array[Cron?]
+                     | (String s, ?multi: false | :fail, ?strict: boolish, ?random: bool | _Rand, **untyped) -> Cron
+                     | (String | Cron | Duration s, Hash[Symbol, untyped] opts) -> (Cron | Duration | Array[Cron?])
+  end
+end
