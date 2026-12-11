@@ -72,3 +72,17 @@ uri.omit!(:query)
 uri.to_s # => "http://example.com"
 uri.omit!(:scheme, :path)
 uri.to_s # => "example.com"
+
+begin
+  Addressable::URI.parse("http://exa mple.com/").normalize
+rescue Addressable::URI::InvalidURIError => e
+  e.message
+end
+
+begin
+  Addressable::Template.new("{foo}").expand({ "foo" => "bar" })
+rescue Addressable::Template::InvalidTemplateOperatorError,
+       Addressable::Template::InvalidTemplateValueError,
+       Addressable::Template::TemplateOperatorAbortedError => e
+  e.message
+end
