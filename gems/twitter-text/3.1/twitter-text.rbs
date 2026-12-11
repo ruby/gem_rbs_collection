@@ -1,0 +1,212 @@
+# Extensions added by twitter-text/extractor.rb
+class String
+  def codepoint_length: () -> Integer
+  def to_codepoint_a: () -> Array[String]
+end
+
+class MatchData
+  def char_begin: (MatchData::capture n) -> Integer
+  def char_end: (MatchData::capture n) -> Integer
+end
+
+module Twitter
+  module TwitterText
+    module Deprecation
+      def deprecate: (Symbol method, ?Symbol? new_method) -> void
+    end
+
+    module HashHelper
+      def self.symbolize_keys: [V] (Hash[untyped, V] hash) -> Hash[untyped, V]
+      def self.symbolize_keys!: [V] (Hash[untyped, V] hash) -> Hash[untyped, V]
+    end
+
+    class Regex
+      REGEXEN: Hash[Symbol, Regexp]
+      TLDS: Hash[String, Array[String]]
+      UNICODE_SPACES: Array[String]
+      DIRECTIONAL_CHARACTERS: Array[String]
+      INVALID_CHARACTERS: Array[String]
+      LATIN_ACCENTS: String
+      RTL_CHARACTERS: String
+      PUNCTUATION_CHARS: String
+      SPACE_CHARS: String
+      CTRL_CHARS: String
+      HASHTAG_LETTERS_AND_MARKS: String
+      HASHTAG_NUMERALS: String
+      HASHTAG_SPECIAL_CHARS: String
+      HASHTAG_LETTERS_NUMERALS: String
+      HASHTAG_LETTERS_NUMERALS_SET: String
+      HASHTAG_LETTERS_SET: String
+      HASHTAG: Regexp
+      DOMAIN_VALID_CHARS: String
+
+      def self.regex_range: (Integer from, ?Integer? to) -> String
+      def self.[]: (Symbol key) -> Regexp
+
+      class Emoji
+        REGEXEN: Hash[Symbol, Regexp]
+
+        def self.[]: (Symbol key) -> Regexp
+      end
+    end
+
+    # Each entity is a Hash such as `{ hashtag: "ruby", indices: [0, 5] }`.
+    # Keys depend on the kind: `:url`, `:hashtag`, `:screen_name` and `:list_slug`, `:cashtag` or `:emoji`.
+    module Extractor
+      extend Extractor
+
+      MAX_URL_LENGTH: Integer
+      MAX_TCO_SLUG_LENGTH: Integer
+      URL_PROTOCOL_LENGTH: Integer
+
+      def remove_overlapping_entities: (Array[Hash[Symbol, untyped]] entities) -> Array[Hash[Symbol, untyped]]
+
+      def extract_entities_with_indices: (String text, ?Hash[Symbol, untyped] options) ?{ (Hash[Symbol, untyped] entity) -> void } -> Array[Hash[Symbol, untyped]]
+
+      def extract_mentioned_screen_names: (String? text) ?{ (String screen_name) -> void } -> Array[String]
+      def extract_mentioned_screen_names_with_indices: (String? text) ?{ (String screen_name, Integer start, Integer end) -> void } -> Array[Hash[Symbol, untyped]]
+      def extract_mentions_or_lists_with_indices: (String? text) ?{ (String screen_name, String list_slug, Integer start, Integer end) -> void } -> Array[Hash[Symbol, untyped]]
+      def extract_reply_screen_name: (String? text) ?{ (String screen_name) -> void } -> String?
+
+      def extract_urls: (String? text) ?{ (String url) -> void } -> Array[String]
+      def extract_urls_with_indices: (String? text, ?Hash[Symbol, untyped] options) ?{ (String url, Integer start, Integer end) -> void } -> Array[Hash[Symbol, untyped]]
+
+      def extract_hashtags: (String? text) ?{ (String hashtag) -> void } -> Array[String]
+      def extract_hashtags_with_indices: (String? text, ?Hash[Symbol, untyped] options) ?{ (String hashtag, Integer start, Integer end) -> void } -> Array[Hash[Symbol, untyped]]
+
+      def extract_cashtags: (String? text) ?{ (String cashtag) -> void } -> Array[String]
+      def extract_cashtags_with_indices: (String? text) ?{ (String cashtag, Integer start, Integer end) -> void } -> Array[Hash[Symbol, untyped]]
+
+      def extract_emoji_with_indices: (String text) -> Array[Hash[Symbol, untyped]]
+
+      def is_valid_emoji: (String? text) -> bool
+      def is_valid_domain: (Integer url_length, String? domain, String? protocol) -> bool
+    end
+
+    module Rewriter
+      extend Rewriter
+      extend Deprecation
+
+      def rewrite_entities: (String text, Array[Hash[Symbol, untyped]] entities) { (Hash[Symbol, untyped] entity, Array[String] codepoints) -> _ToS } -> String
+
+      # Deprecated: use `rewrite_entities` instead.
+      def rewrite: (String text, ?Hash[Symbol, untyped] options) -> String
+      def rewrite_usernames_or_lists: (String text) { (String at, String screen_name, String? list_slug) -> _ToS } -> String
+      def rewrite_hashtags: (String text) { (String hash, String hashtag) -> _ToS } -> String
+      def rewrite_urls: (String text) { (String url) -> _ToS } -> String
+    end
+
+    module Autolink
+      extend Autolink
+      extend Deprecation
+
+      DEFAULT_LIST_CLASS: String
+      DEFAULT_USERNAME_CLASS: String
+      DEFAULT_HASHTAG_CLASS: String
+      DEFAULT_CASHTAG_CLASS: String
+      DEFAULT_USERNAME_URL_BASE: String
+      DEFAULT_LIST_URL_BASE: String
+      DEFAULT_HASHTAG_URL_BASE: String
+      DEFAULT_CASHTAG_URL_BASE: String
+      DEFAULT_INVISIBLE_TAG_ATTRS: String
+      DEFAULT_OPTIONS: Hash[Symbol, String]
+
+      def auto_link_with_json: (String text, Hash[untyped, untyped] json, ?Hash[Symbol, untyped] options) -> String
+      def auto_link_entities: (String text, Array[Hash[Symbol, untyped]] entities, ?Hash[Symbol, untyped] options) ?{ (String text) -> String } -> String
+      def auto_link: (String text, ?Hash[Symbol, untyped] options) ?{ (String text) -> String } -> String
+      def auto_link_usernames_or_lists: (String text, ?Hash[Symbol, untyped] options) ?{ (String text) -> String } -> String
+      def auto_link_hashtags: (String text, ?Hash[Symbol, untyped] options) ?{ (String text) -> String } -> String
+      def auto_link_cashtags: (String text, ?Hash[Symbol, untyped] options) ?{ (String text) -> String } -> String
+      def auto_link_urls: (String text, ?Hash[Symbol, untyped] options) -> String
+
+      # Deprecated: use `auto_link_urls` instead.
+      alias auto_link_urls_custom auto_link_urls
+    end
+
+    module Unicode
+      CODEPOINT_REGEX: Regexp
+
+      # Defines constants such as `Unicode::U00A9` on demand.
+      def self.const_missing: (Symbol name) -> String
+    end
+
+    class WeightedRange
+      attr_reader start: Integer
+      attr_reader end: Integer
+      attr_reader weight: Integer
+
+      def initialize: (?Hash[Symbol, Integer] range) -> void
+
+      def contains?: (Integer code_point) -> bool
+    end
+
+    class Configuration
+      PARSER_VERSION_CLASSIC: String
+      PARSER_VERSION_WEIGHTED: String
+      PARSER_VERSION_EMOJI_PARSING: String
+      PARSER_VERSION_DEFAULT: String
+
+      CONFIG_V1: String
+      CONFIG_V2: String
+      CONFIG_V3: String
+
+      def self.default_configuration: () -> Configuration
+      def self.default_configuration=: (Configuration) -> Configuration
+
+      def self.parse_string: (String string, ?Hash[Symbol, untyped] options) -> untyped
+      def self.parse_file: (String filename) -> untyped
+      def self.configuration_from_file: (String filename) -> Configuration?
+
+      # Each attribute is `nil` when its key is missing from the config Hash.
+      attr_reader version: Integer?
+      attr_reader max_weighted_tweet_length: Integer?
+      attr_reader scale: Integer?
+      attr_reader default_weight: Integer?
+      attr_reader transformed_url_length: Integer?
+      attr_reader ranges: Array[WeightedRange]?
+      attr_reader emoji_parsing_enabled: bool?
+
+      def initialize: (?Hash[Symbol, untyped] config) -> void
+    end
+
+    module Validation
+      extend Validation
+      extend Deprecation
+
+      DEFAULT_TCO_URL_LENGTHS: Hash[Symbol, Integer]
+      MAX_LENGTH_LEGACY: Integer
+      VALID_LIST_RE: Regexp
+
+      # The keys are `:weighted_length`, `:valid`, `:permillage`, `:valid_range_start`,
+      # `:valid_range_end`, `:display_range_start` and `:display_range_end`.
+      class ParseResults < Hash[Symbol, Integer | bool]
+        RESULT_PARAMS: Array[Symbol]
+
+        def self.empty: () -> ParseResults
+
+        def initialize: (?Hash[Symbol, Integer | bool] params) -> void
+      end
+
+      def parse_tweet: (String text, ?Hash[Symbol, untyped] options) -> ParseResults
+
+      def contains_invalid?: (String? text) -> bool
+      def valid_username?: (String? username) -> bool
+      def valid_list?: (String username_list) -> bool
+      def valid_hashtag?: (String? hashtag) -> bool
+      def valid_url?: (String? url, ?boolish unicode_domains, ?boolish require_protocol) -> bool?
+
+      # Deprecated: use `parse_tweet` instead.
+      def tweet_length: (String text, ?Hash[Symbol, untyped] options) -> Integer
+      def tweet_invalid?: (String? text) -> (:empty | :too_long | :invalid_characters | false)
+      def valid_tweet_text?: (String? text) -> bool
+    end
+
+    module HitHighlighter
+      extend HitHighlighter
+
+      DEFAULT_HIGHLIGHT_TAG: String
+
+      def hit_highlight: (String text, ?Array[[Integer, Integer]] hits, ?Hash[Symbol, untyped] options) -> String
+    end
+  end
+end
