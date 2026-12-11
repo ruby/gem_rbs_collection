@@ -1,0 +1,297 @@
+module JSON
+  module LD
+    module VERSION
+      STRING: String
+
+      def self.to_s: () -> String
+      def self.to_str: () -> String
+      def self.to_a: () -> Array[String]
+    end
+
+    JSON_LD_NS: String
+    PROFILES: Array[String]
+    DEFAULT_CONTEXT: String
+    KEYWORDS: Set[String]
+    MAX_CONTEXTS_LOADED: Integer
+
+    class JsonLdError < StandardError
+      def code: () -> String?
+
+      class CollidingKeywords < JsonLdError
+      end
+
+      class ConflictingIndexes < JsonLdError
+      end
+
+      class CyclicIRIMapping < JsonLdError
+      end
+
+      class InvalidAnnotation < JsonLdError
+      end
+
+      class InvalidBaseIRI < JsonLdError
+      end
+
+      class InvalidContainerMapping < JsonLdError
+      end
+
+      class InvalidContextEntry < JsonLdError
+      end
+
+      class InvalidContextNullification < JsonLdError
+      end
+
+      class InvalidDefaultLanguage < JsonLdError
+      end
+
+      class InvalidIdValue < JsonLdError
+      end
+
+      class InvalidIndexValue < JsonLdError
+      end
+
+      class InvalidVersionValue < JsonLdError
+      end
+
+      class InvalidImportValue < JsonLdError
+      end
+
+      class InvalidIncludedValue < JsonLdError
+      end
+
+      class InvalidIRIMapping < JsonLdError
+      end
+
+      class InvalidJsonLiteral < JsonLdError
+      end
+
+      class InvalidKeywordAlias < JsonLdError
+      end
+
+      class InvalidLanguageMapping < JsonLdError
+      end
+
+      class InvalidLanguageMapValue < JsonLdError
+      end
+
+      class InvalidLanguageTaggedString < JsonLdError
+      end
+
+      class InvalidLanguageTaggedValue < JsonLdError
+      end
+
+      class InvalidLocalContext < JsonLdError
+      end
+
+      class InvalidNestValue < JsonLdError
+      end
+
+      class InvalidPrefixValue < JsonLdError
+      end
+
+      class InvalidPropagateValue < JsonLdError
+      end
+
+      class InvalidEmbeddedNode < JsonLdError
+      end
+
+      class InvalidRemoteContext < JsonLdError
+      end
+
+      class InvalidReverseProperty < JsonLdError
+      end
+
+      class InvalidReversePropertyMap < JsonLdError
+      end
+
+      class InvalidReversePropertyValue < JsonLdError
+      end
+
+      class InvalidReverseValue < JsonLdError
+      end
+
+      class InvalidScopedContext < JsonLdError
+      end
+
+      class InvalidScriptElement < JsonLdError
+      end
+
+      class InvalidSetOrListObject < JsonLdError
+      end
+
+      class InvalidStreamingKeyOrder < JsonLdError
+      end
+
+      class InvalidTermDefinition < JsonLdError
+      end
+
+      class InvalidBaseDirection < JsonLdError
+      end
+
+      class InvalidTypedValue < JsonLdError
+      end
+
+      class InvalidTypeMapping < JsonLdError
+      end
+
+      class InvalidTypeValue < JsonLdError
+      end
+
+      class InvalidValueObject < JsonLdError
+      end
+
+      class InvalidValueObjectValue < JsonLdError
+      end
+
+      class InvalidVocabMapping < JsonLdError
+      end
+
+      class IRIConfusedWithPrefix < JsonLdError
+      end
+
+      class KeywordRedefinition < JsonLdError
+      end
+
+      class LoadingDocumentFailed < JsonLdError
+      end
+
+      class LoadingRemoteContextFailed < JsonLdError
+      end
+
+      class ContextOverflow < JsonLdError
+      end
+
+      class MissingIncludedReferent < JsonLdError
+      end
+
+      class MultipleContextLinkHeaders < JsonLdError
+      end
+
+      class ProtectedTermRedefinition < JsonLdError
+      end
+
+      class ProcessingModeConflict < JsonLdError
+      end
+
+      class InvalidFrame < JsonLdError
+      end
+
+      class InvalidEmbedValue < InvalidFrame
+      end
+    end
+
+    class API
+      def self.expand: (untyped input, ?framing: bool, ?serializer: nil, **untyped options) -> Array[Hash[String, untyped]]
+                     | [T] (untyped input, ?framing: bool, ?serializer: nil, **untyped options) { (Array[Hash[String, untyped]] jsonld, ?untyped base_iri) -> T } -> T
+                     | (untyped input, ?framing: bool, serializer: ^(untyped result, **untyped options) -> untyped, **untyped options) ?{ (untyped jsonld, ?untyped base_iri) -> untyped } -> untyped
+
+      def self.compact: (untyped input, untyped context, ?expanded: bool, ?serializer: nil, **untyped options) -> Hash[String, untyped]
+                      | [T] (untyped input, untyped context, ?expanded: bool, ?serializer: nil, **untyped options) { (Hash[String, untyped] jsonld) -> T } -> T
+                      | (untyped input, untyped context, ?expanded: bool, serializer: ^(untyped result, **untyped options) -> untyped, **untyped options) ?{ (untyped jsonld) -> untyped } -> untyped
+
+      def self.flatten: (untyped input, untyped context, ?expanded: bool, ?serializer: nil, **untyped options) -> (Array[Hash[String, untyped]] | Hash[String, untyped])
+                      | [T] (untyped input, untyped context, ?expanded: bool, ?serializer: nil, **untyped options) { (Array[Hash[String, untyped]] | Hash[String, untyped] jsonld) -> T } -> T
+                      | (untyped input, untyped context, ?expanded: bool, serializer: ^(untyped result, **untyped options) -> untyped, **untyped options) ?{ (untyped jsonld) -> untyped } -> untyped
+
+      def self.frame: (untyped input, untyped frame, ?expanded: bool, ?serializer: nil, **untyped options) -> Hash[String, untyped]
+                    | [T] (untyped input, untyped frame, ?expanded: bool, ?serializer: nil, **untyped options) { (Hash[String, untyped] jsonld) -> T } -> T
+                    | (untyped input, untyped frame, ?expanded: bool, serializer: ^(untyped result, **untyped options) -> untyped, **untyped options) ?{ (untyped jsonld) -> untyped } -> untyped
+
+      def self.toRdf: (untyped input, ?expanded: bool, **untyped options) -> Array[untyped]
+                    | (untyped input, ?expanded: bool, **untyped options) { (untyped statement) -> void } -> void
+
+      def self.toRDF: (untyped input, ?expanded: bool, **untyped options) -> Array[untyped]
+                    | (untyped input, ?expanded: bool, **untyped options) { (untyped statement) -> void } -> void
+
+      def self.fromRdf: (untyped input, ?useRdfType: bool, ?useNativeTypes: bool, ?serializer: nil, **untyped options) -> Array[Hash[String, untyped]]
+                      | [T] (untyped input, ?useRdfType: bool, ?useNativeTypes: bool, ?serializer: nil, **untyped options) { (Array[Hash[String, untyped]] jsonld) -> T } -> T
+                      | (untyped input, ?useRdfType: bool, ?useNativeTypes: bool, serializer: ^(untyped result, **untyped options) -> untyped, **untyped options) ?{ (untyped jsonld) -> untyped } -> untyped
+
+      def self.fromRDF: (untyped input, ?useRdfType: bool, ?useNativeTypes: bool, ?serializer: nil, **untyped options) -> Array[Hash[String, untyped]]
+                      | [T] (untyped input, ?useRdfType: bool, ?useNativeTypes: bool, ?serializer: nil, **untyped options) { (Array[Hash[String, untyped]] jsonld) -> T } -> T
+                      | (untyped input, ?useRdfType: bool, ?useNativeTypes: bool, serializer: ^(untyped result, **untyped options) -> untyped, **untyped options) ?{ (untyped jsonld) -> untyped } -> untyped
+
+      def self.loadRemoteDocument: (untyped url, ?allowed_content_types: Regexp?, ?base: untyped, ?documentLoader: untyped, ?extractAllScripts: bool, ?profile: String?, ?requestProfile: String?, ?validate: bool, **untyped options) -> RemoteDocument
+                                 | [T] (untyped url, ?allowed_content_types: Regexp?, ?base: untyped, ?documentLoader: untyped, ?extractAllScripts: bool, ?profile: String?, ?requestProfile: String?, ?validate: bool, **untyped options) { (RemoteDocument remote_document) -> T } -> T
+
+      def self.documentLoader: (untyped url, ?extractAllScripts: bool, ?profile: String?, ?requestProfile: String?, **untyped options) { (untyped remote_document) -> untyped } -> untyped
+
+      class RemoteDocument
+        attr_accessor documentUrl: String?
+        attr_reader contentType: String?
+        attr_accessor contextUrl: String?
+        attr_accessor document: untyped
+        attr_accessor profile: String?
+
+        def initialize: (untyped document, ?documentUrl: String?, ?contentType: String?, ?contextUrl: String?, ?profile: String?, **untyped options) -> void
+      end
+    end
+
+    class Context
+      def self.add_preloaded: (_ToS url, ?Context? context) ?{ () -> Context } -> void
+      def self.alias_preloaded: (_ToS a, _ToS url) -> void
+
+      def self.parse: (untyped local_context, ?base: untyped, ?override_protected: bool, ?propagate: bool, **untyped options) -> Context
+
+      attr_reader base: untyped
+      attr_accessor context_base: untyped
+      attr_reader term_definitions: Hash[String, TermDefinition]
+      attr_accessor iri_to_term: Hash[String, String]
+      attr_accessor previous_context: Context?
+      attr_accessor property_scoped: bool
+      attr_reader default_language: String?
+      attr_reader default_direction: String?
+      attr_reader vocab: untyped
+      attr_accessor options: Hash[Symbol, untyped]
+
+      def initialize: (?processingMode: String, ?term_definitions: Hash[String, TermDefinition], ?prefixes: Hash[untyped, untyped], ?vocab: untyped, ?language: String, **untyped options) -> void
+
+      def parse: (untyped local_context, ?base: untyped, ?override_protected: bool, ?propagate: bool, ?remote_contexts: Array[String], ?validate_scoped: bool) -> Context
+      def merge: (Context context, ?override_protected: bool) -> Context
+      def empty?: () -> bool
+      def processingMode: () -> String
+                        | (String | Float expected) -> bool
+      def serialize: (?provided_context: untyped, **untyped) -> Hash[String, untyped]
+      def find_definition: (TermDefinition term) -> TermDefinition
+                         | (_ToS term) -> TermDefinition?
+      def expand_iri: (untyped value, ?as_string: bool, ?base: untyped, ?defined: Hash[String, bool]?, ?documentRelative: bool, ?local_context: untyped, ?vocab: bool, **untyped) -> untyped
+      def compact_iri: (untyped iri, ?base: untyped, ?reverse: bool, ?value: untyped, ?vocab: bool?) -> String?
+
+      class TermDefinition
+        attr_accessor id: untyped
+        attr_accessor term: String
+        attr_accessor type_mapping: String?
+        attr_reader container_mapping: Set[String]
+        attr_accessor nest: String?
+        attr_accessor language_mapping: String | false | nil
+        attr_accessor direction_mapping: String | false | nil
+        attr_accessor reverse_property: bool
+        attr_accessor simple: bool
+        attr_accessor index: String?
+        attr_writer prefix: bool?
+        attr_accessor context: untyped
+        attr_writer protected: bool?
+
+        def initialize: (String term,
+                         ?id: _ToS?,
+                         ?index: _ToS?,
+                         ?type_mapping: _ToS?,
+                         ?container_mapping: Set[String] | Array[String] | String | nil,
+                         ?language_mapping: String | false | nil,
+                         ?direction_mapping: String | false | nil,
+                         ?reverse_property: bool,
+                         ?nest: String?,
+                         ?protected: bool?,
+                         ?simple: bool,
+                         ?prefix: bool?,
+                         ?context: untyped) -> void
+
+        def container_mapping=: (Set[String] | Array[String] | String | nil mapping) -> void
+        def simple?: () -> bool
+        def prefix?: () -> bool?
+        def protected?: () -> bool
+        def as_set?: () -> bool
+      end
+    end
+  end
+end
