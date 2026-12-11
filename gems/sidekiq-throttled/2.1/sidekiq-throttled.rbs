@@ -1,0 +1,265 @@
+module Sidekiq
+  module Throttled
+    VERSION: String
+
+    interface _Callable
+      def call: (*untyped) -> untyped
+    end
+
+    def self.cooldown: () -> Cooldown?
+
+    def self.config: () -> Config
+
+    def self.configure: () { (Config config) -> void } -> Cooldown?
+
+    def self.throttled?: (String | Hash[String, untyped] message) -> bool
+
+    def self.requeue_throttled: (untyped work) -> untyped
+
+    class Error < StandardError
+    end
+
+    class Config
+      attr_reader cooldown_period: Float?
+
+      attr_reader cooldown_threshold: Integer
+
+      attr_reader default_requeue_options: Hash[Symbol, untyped]
+
+      def initialize: () -> void
+
+      def cooldown_period=: (Float? value) -> Float?
+
+      def cooldown_threshold=: (Integer value) -> Integer
+
+      def default_requeue_options=: (Hash[Symbol, untyped] options) -> Hash[Symbol, untyped]
+
+      def reset!: () -> Hash[Symbol, untyped]
+    end
+
+    class Cooldown
+      def self.[]: (Config config) -> Cooldown?
+
+      def initialize: (Config config) -> void
+
+      def notify_throttled: (String queue) -> untyped
+
+      def notify_admitted: (String queue) -> untyped
+
+      def queues: () -> Array[String]
+    end
+
+    class ExpirableSet[Elem]
+      include Enumerable[Elem]
+
+      def initialize: (Float ttl) -> void
+
+      def add: (Elem element) -> self
+
+      def each: () { (Elem element) -> void } -> self
+              | () -> Enumerator[Elem, self]
+    end
+
+    module Job
+      def self.included: (untyped base) -> void
+
+      module ClassMethods
+        def sidekiq_throttle: (
+          ?concurrency: Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil,
+          ?threshold: Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil,
+          ?key_suffix: untyped,
+          ?observer: (^(Symbol, *untyped) -> untyped)?,
+          ?requeue: Hash[Symbol, untyped]?
+        ) -> Strategy
+
+        def sidekiq_throttle_as: (_ToS name) -> Strategy
+      end
+    end
+
+    module Worker = Job
+
+    class Message
+      def initialize: (String | Hash[String, untyped] item) -> void
+
+      def job_class: () -> String?
+
+      def job_args: () -> Array[untyped]?
+
+      def job_id: () -> String?
+    end
+
+    module Registry
+      def self.add: (
+        _ToS name,
+        ?concurrency: Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil,
+        ?threshold: Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil,
+        ?key_suffix: untyped,
+        ?observer: (^(Symbol, *untyped) -> untyped)?,
+        ?requeue: Hash[Symbol, untyped]?
+      ) -> Strategy
+
+      def self.add_alias: (_ToS new_name, _ToS old_name) -> Strategy
+
+      def self.get: (_ToS name) -> Strategy?
+                  | [T] (_ToS name) { (Strategy strategy) -> T } -> T?
+
+      def self.each: () { ([ String, Strategy ]) -> void } -> self
+                   | () -> Enumerator[[ String, Strategy ], self]
+
+      def self.each_with_static_keys: () { (String name, Strategy strategy) -> void } -> Hash[String, Strategy]
+                                    | () -> Enumerator[[ String, Strategy ], Hash[String, Strategy]]
+    end
+
+    class Strategy
+      VALID_VALUES_FOR_REQUEUE_WITH: Array[Symbol]
+
+      attr_reader concurrency: StrategyCollection
+
+      attr_reader threshold: StrategyCollection
+
+      attr_reader observer: (^(Symbol, *untyped) -> untyped)?
+
+      attr_reader requeue_options: Hash[Symbol, untyped]
+
+      def initialize: (
+        _ToS name,
+        ?concurrency: Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil,
+        ?threshold: Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil,
+        ?key_suffix: untyped,
+        ?observer: (^(Symbol, *untyped) -> untyped)?,
+        ?requeue: Hash[Symbol, untyped]?
+      ) -> void
+
+      def dynamic?: () -> bool
+
+      def throttled?: (_ToS jid, *untyped job_args) -> bool
+
+      def requeue_with: () -> (Symbol | _Callable | nil)
+
+      def requeue_to: () -> (String | Symbol | Proc | Method | nil)
+
+      def requeue_throttled: (untyped work) -> untyped
+
+      def finalize!: (_ToS jid, *untyped job_args) -> untyped
+
+      def reset!: () -> untyped
+
+      module Base
+        def limit: (?Array[untyped]? job_args) -> untyped
+      end
+
+      class Concurrency
+        include Base
+
+        def initialize: (
+          _ToS strategy_key,
+          limit: _ToI | _Callable | nil,
+          ?avg_job_duration: _ToI?,
+          ?ttl: _ToI?,
+          ?lost_job_threshold: _ToI?,
+          ?key_suffix: untyped,
+          ?max_delay: Numeric?
+        ) -> void
+
+        def dynamic?: () -> boolish
+
+        def throttled?: (_ToS jid, *untyped job_args) -> bool
+
+        def retry_in: (untyped _jid, *untyped job_args) -> Float
+
+        def count: (*untyped job_args) -> Integer
+
+        def reset!: (*untyped job_args) -> untyped
+
+        def finalize!: (_ToS jid, *untyped job_args) -> untyped
+      end
+
+      class Threshold
+        include Base
+
+        def initialize: (
+          _ToS strategy_key,
+          limit: _ToI | _Callable | nil,
+          period: _ToF | _Callable,
+          ?key_suffix: untyped
+        ) -> void
+
+        def period: (?Array[untyped]? job_args) -> Float
+
+        def dynamic?: () -> boolish
+
+        def throttled?: (*untyped job_args) -> bool
+
+        def retry_in: (*untyped job_args) -> Float
+
+        def count: (*untyped job_args) -> Integer
+
+        def reset!: (*untyped job_args) -> untyped
+      end
+    end
+
+    class StrategyCollection
+      include Enumerable[Strategy::Concurrency | Strategy::Threshold]
+
+      attr_reader strategies: Array[Strategy::Concurrency | Strategy::Threshold]
+
+      def initialize: (
+        Hash[Symbol, untyped] | Array[Hash[Symbol, untyped]] | nil strategies,
+        strategy: Class,
+        name: _ToS,
+        key_suffix: untyped
+      ) -> void
+
+      def each: () { (Strategy::Concurrency | Strategy::Threshold) -> void } -> Array[Strategy::Concurrency | Strategy::Threshold]
+              | () -> Enumerator[Strategy::Concurrency | Strategy::Threshold, Array[Strategy::Concurrency | Strategy::Threshold]]
+
+      def dynamic?: () -> bool
+
+      def throttled?: (*untyped) -> bool
+
+      def retry_in: (*untyped args) -> Float?
+
+      def finalize!: (*untyped) -> Array[Strategy::Concurrency | Strategy::Threshold]
+
+      def reset!: () -> Array[Strategy::Concurrency | Strategy::Threshold]
+    end
+
+    module Middlewares
+      class Server
+        include Sidekiq::ServerMiddleware
+
+        def call: [T] (untyped _worker, Hash[String, untyped] | String msg, String _queue) { () -> T } -> T
+      end
+    end
+
+    module Patches
+      module ThrottledRetriever
+        def retrieve_work: () -> untyped
+      end
+
+      module BasicFetch
+        def self.prepended: (untyped base) -> void
+      end
+
+      module SuperFetch
+        def self.prepended: (untyped base) -> void
+      end
+    end
+
+    module Web
+      ROOT: Pathname
+
+      VIEWS: Pathname
+
+      def self.registered: (untyped app) -> void
+
+      class Stats
+        TIME_CONVERSION: Array[[ Integer, String, String ]]
+
+        def initialize: ((Strategy::Concurrency | Strategy::Threshold)? strategy) -> void
+
+        def to_html: () -> String
+      end
+    end
+  end
+end
