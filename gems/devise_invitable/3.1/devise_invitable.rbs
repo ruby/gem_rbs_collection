@@ -1,0 +1,297 @@
+module DeviseInvitable
+  class AmbiguousInviteKeyError < StandardError
+  end
+
+  class InvitationDataTooLargeError < ArgumentError
+  end
+
+  class MissingInviteKeyError < StandardError
+  end
+
+  class ResourceAttributesRequirePlaceholderError < ArgumentError
+  end
+
+  def self.invitation_delivery_job: () -> untyped
+
+  def self.deprecator: () -> ActiveSupport::Deprecation
+
+  class AcceptanceToken
+    CIPHER: String
+    MAX_INVITATION_DATA_BYTES: Integer
+    PURPOSE: String
+    SALT: String
+
+    def self.generate: (invitation: Invitation, raw_token: String, invite_key: Hash[Symbol | String, untyped], ?invitation_data: Hash[Symbol | String, untyped]?) -> String
+
+    def self.normalize_invitation_data: (Hash[Symbol | String, untyped]? invitation_data) -> Hash[Symbol | String, untyped]
+
+    def self.decode: (String token) -> ActiveSupport::HashWithIndifferentAccess[String, untyped]?
+  end
+
+  class Invitation < ActiveRecord::Base
+    attr_accessor invitation_data: Hash[Symbol | String, untyped]?
+    attr_accessor transient_invite_key: Hash[Symbol | String, untyped]?
+
+    def self.pending: () -> ActiveRecord::Relation
+    def self.provisioning: () -> ActiveRecord::Relation
+    def self.accepted: () -> ActiveRecord::Relation
+    def self.digest_for: (String resource_type, Hash[Symbol | String, untyped] invite_key) -> String
+
+    def pending?: () -> bool
+    def provisioning?: () -> bool
+    def invitation_period_valid?: (Integer | ActiveSupport::Duration period) -> boolish
+    def deliver: (?Hash[Symbol, untyped] options) -> untyped
+    def deliver_later: (?Hash[Symbol, untyped] options) -> untyped
+    def invite_key: () -> untyped
+    def invite_key_for_acceptance: () -> untyped
+    def clear_invite_key: () -> untyped
+  end
+
+  class InvitationDelivery
+    def self.call: (Invitation invitation, ?resource: untyped, ?acceptance_token: String?, ?options: Hash[Symbol, untyped]) -> untyped
+    def self.deliver_now: (Invitation invitation, ?resource: untyped, ?acceptance_token: String?, ?options: Hash[Symbol, untyped]) -> untyped
+    def self.enqueue: (Invitation invitation, ?resource: untyped, ?acceptance_token: String?, ?options: Hash[Symbol, untyped]) -> untyped
+
+    def initialize: (Invitation invitation, ?resource: untyped, ?acceptance_token: String?, ?options: Hash[Symbol, untyped], ?deliver_now: bool) -> void
+    def deliver: () -> untyped
+    def deliverable?: () -> bool
+    def acceptance_token: () -> String?
+  end
+
+  class InvitationDeliveryJob
+    def self.perform_later: (*untyped) -> untyped
+    def perform: (Invitation invitation, ?String? acceptance_token, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  class Migrator
+    def self.call: (singleton(ActiveRecord::Base) model_class) -> untyped
+
+    def initialize: (singleton(ActiveRecord::Base) model_class) -> void
+    def call: () -> untyped
+  end
+
+  module Controllers
+    module Helpers
+      def after_invite_path_for: (untyped inviter, ?untyped invitee) -> String
+
+      def after_accept_path_for: (untyped resource) -> String
+
+      def invalid_token_path_for: (Symbol | String resource_name) -> String
+
+      private
+
+      def authenticate_inviter!: () -> untyped
+    end
+  end
+
+  module Inviter
+    def invitation_limit: () -> Integer?
+
+    def invitation_limit=: (Integer? limit) -> Integer?
+
+    def has_invitations_left?: () -> bool
+  end
+end
+
+module Devise
+  def self.invite_for: () -> (Integer | ActiveSupport::Duration)?
+  def self.invite_for=: ((Integer | ActiveSupport::Duration)? value) -> (Integer | ActiveSupport::Duration)?
+
+  def self.validate_on_invite: () -> bool
+  def self.validate_on_invite=: (bool value) -> bool
+
+  def self.invitation_limit: () -> Integer?
+  def self.invitation_limit=: (Integer? value) -> Integer?
+
+  def self.invite_key: () -> Hash[Symbol, untyped]
+  def self.invite_key=: (Hash[Symbol, untyped] value) -> Hash[Symbol, untyped]
+
+  def self.resend_invitation: () -> bool
+  def self.resend_invitation=: (bool value) -> bool
+
+  def self.invited_by_class_name: () -> String?
+  def self.invited_by_class_name=: (String? value) -> String?
+
+  def self.invited_by_foreign_key: () -> (Symbol | String)?
+  def self.invited_by_foreign_key=: ((Symbol | String)? value) -> (Symbol | String)?
+
+  def self.invited_by_counter_cache: () -> (Symbol | String)?
+  def self.invited_by_counter_cache=: ((Symbol | String)? value) -> (Symbol | String)?
+
+  def self.allow_insecure_sign_in_after_accept: () -> bool
+  def self.allow_insecure_sign_in_after_accept=: (bool value) -> bool
+
+  def self.require_password_on_accepting: () -> bool
+  def self.require_password_on_accepting=: (bool value) -> bool
+
+  def self.create_resource_on_invitation: () -> bool
+  def self.create_resource_on_invitation=: (bool value) -> bool
+
+  def self.store_invite_keys_until_delivery: () -> bool
+  def self.store_invite_keys_until_delivery=: (bool value) -> bool
+
+  def self.deliver_invitation_later: () -> bool
+  def self.deliver_invitation_later=: (bool value) -> bool
+
+  def self.invitation_delivery_job: () -> (String | Class)
+  def self.invitation_delivery_job=: (String | Class value) -> (String | Class)
+
+  def self.invitation_delivery_queue_name: () -> (Symbol | String)
+  def self.invitation_delivery_queue_name=: (Symbol | String value) -> (Symbol | String)
+
+  def self.supersede_other_invitations_on_accept: () -> bool
+  def self.supersede_other_invitations_on_accept=: (bool value) -> bool
+
+  module Models
+    module Invitable
+      include DeviseInvitable::Inviter
+
+      module ClassMethods
+        def invite_for: () -> (Integer | ActiveSupport::Duration)?
+
+        def validate_on_invite: () -> bool
+
+        def invitation_limit: () -> Integer?
+
+        def invite_key: () -> Hash[Symbol, untyped]
+
+        def resend_invitation: () -> bool
+
+        def invited_by_class_name: () -> String?
+
+        def invited_by_foreign_key: () -> (Symbol | String)?
+
+        def invited_by_counter_cache: () -> (Symbol | String)?
+
+        def allow_insecure_sign_in_after_accept: () -> bool
+
+        def require_password_on_accepting: () -> bool
+
+        def create_resource_on_invitation: () -> bool
+
+        def store_invite_keys_until_delivery: () -> bool
+
+        def deliver_invitation_later: () -> bool
+
+        def supersede_other_invitations_on_accept: () -> bool
+
+        def invite_key_fields: () -> Array[Symbol]
+
+        def pending_invitations_for: (Hash[Symbol | String, untyped] attributes) -> ActiveRecord::Relation
+
+        def normalized_invite_keys: (Hash[Symbol | String, untyped] attributes) -> Hash[Symbol, untyped]
+
+        def invite!: (?Hash[Symbol | String, untyped] attributes, ?ActiveRecord::Base? invited_by, ?Hash[Symbol, untyped] options) ?{ (instance) -> void } -> instance
+
+        def invite_mail!: (?Hash[Symbol | String, untyped] attributes, ?ActiveRecord::Base? invited_by, ?Hash[Symbol, untyped] options) ?{ (instance) -> void } -> untyped
+
+        def accept_invitation!: (?Hash[Symbol | String, untyped] attributes) -> instance
+
+        def find_by_invitation_token: (String? original_token, false only_valid) -> instance
+                                    | (String? original_token, bool only_valid) -> instance?
+
+        def no_active_invitation: () -> ActiveRecord::Relation
+
+        def created_by_invite: () -> ActiveRecord::Relation
+
+        def invitation_not_accepted: () -> ActiveRecord::Relation
+
+        def invitation_accepted: () -> ActiveRecord::Relation
+
+        def before_invitation_created: (*untyped args) ?{ (untyped) -> untyped } -> void
+
+        def after_invitation_created: (*untyped args) ?{ (untyped) -> untyped } -> void
+
+        def before_invitation_accepted: (*untyped args) ?{ (untyped) -> untyped } -> void
+
+        def after_invitation_accepted: (*untyped args) ?{ (untyped) -> untyped } -> void
+      end
+
+      attr_accessor skip_invitation: bool?
+
+      attr_accessor completing_invite: bool?
+
+      attr_accessor registering_directly: bool?
+
+      attr_accessor invited_by_for_next_invitation: untyped
+
+      attr_reader acceptance_token: String?
+
+      attr_reader raw_invitation_token: String?
+
+      def current_invitation: () -> DeviseInvitable::Invitation?
+
+      def accept_invitation: () -> void
+
+      def accept_invitation!: () -> bool?
+
+      def rollback_accepted_invitation: (?untyped previous_confirmed_at) -> void
+
+      def created_by_invite?: () -> bool
+
+      def resource_previously_provisioned?: () -> bool
+
+      def accepted_invitation_for_provisioned_resource?: () -> bool
+
+      def invitation_pending?: () -> bool
+
+      def invited_to_sign_up?: () -> bool
+
+      def accepting_invitation?: () -> bool
+
+      def invitation_accepted?: () -> bool
+
+      def accepted_or_not_invited?: () -> bool
+
+      def valid_invitation?: () -> bool
+
+      def invite!: (?ActiveRecord::Base? invited_by, ?Hash[Symbol, untyped] options) ?{ (self) -> void } -> untyped
+
+      def deliver_invitation: (?Hash[Symbol, untyped] options) -> untyped
+
+      def encrypted_invitation_token: () -> String?
+
+      def invitation_due_at: () -> ActiveSupport::TimeWithZone?
+    end
+  end
+end
+
+module Devise
+  class InvitationsController < ::DeviseController
+    include DeviseInvitable::Controllers::Helpers
+
+    def new: () -> void
+
+    def create: () ?{ (untyped) -> void } -> void
+
+    def edit: () -> void
+
+    def update: () ?{ (untyped) -> void } -> void
+
+    def destroy: () -> void
+
+    private
+
+    def invite_resource: () ?{ (untyped) -> void } -> untyped
+
+    def accept_resource: () -> untyped
+
+    def current_inviter: () -> untyped
+
+    def resource_from_invitation_token: () -> void
+
+    def invite_params: () -> ActiveSupport::HashWithIndifferentAccess[String, untyped]
+
+    def update_resource_params: () -> ActiveSupport::HashWithIndifferentAccess[String, untyped]
+  end
+end
+
+module ActionController
+  class Base
+    include DeviseInvitable::Controllers::Helpers
+  end
+
+  class API
+    include DeviseInvitable::Controllers::Helpers
+  end
+end
