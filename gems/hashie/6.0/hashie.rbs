@@ -1,0 +1,164 @@
+module Hashie
+  VERSION: String
+
+  def self.logger: () -> Logger
+  def self.logger=: (Logger logger) -> Logger
+
+  module Extensions
+    module PrettyInspect
+      def hashie_inspect: () -> String
+    end
+
+    module StringifyKeys
+      def stringify_keys: () -> ::Hash[untyped, untyped]
+      def stringify_keys!: () -> self
+    end
+
+    module SymbolizeKeys
+      def symbolize_keys: () -> ::Hash[untyped, untyped]
+      def symbolize_keys!: () -> self
+    end
+
+    module KeyConversion
+      include StringifyKeys
+      include SymbolizeKeys
+    end
+
+    module DeepFind
+      def deep_find: (untyped key) -> untyped
+      alias deep_detect deep_find
+
+      def deep_find_all: (untyped key) -> ::Array[untyped]
+      alias deep_select deep_find_all
+    end
+
+    module DeepGrep
+      def self.deep_grep: (untyped pattern, untyped object) -> untyped
+      def deep_grep: (untyped pattern) -> untyped
+    end
+
+    module DeepMerge
+      def deep_merge: (::Hash[untyped, untyped] other_hash) ?{ (untyped key, untyped oldval, untyped newval) -> untyped } -> self
+      def deep_merge!: (::Hash[untyped, untyped] other_hash) ?{ (untyped key, untyped oldval, untyped newval) -> untyped } -> self
+    end
+
+    module DeepFetch
+      class UndefinedPathError < StandardError
+      end
+
+      def deep_fetch: (*untyped args) ?{ (untyped key) -> untyped } -> untyped
+    end
+
+    module DeepLocate
+      def self.deep_locate: (untyped comparator, untyped object) -> ::Array[untyped]
+      def deep_locate: (untyped comparator) -> ::Array[untyped]
+    end
+
+    module IndifferentAccess
+      def self.inject: (::Hash[untyped, untyped] hash) -> ::Hash[untyped, untyped]
+      def self.inject!: (::Hash[untyped, untyped] hash) -> ::Hash[untyped, untyped]
+      def indifferent_access?: () -> bool
+    end
+
+    module MergeInitializer
+    end
+
+    module DeepMergeInitializer
+    end
+
+    module MethodAccess
+    end
+
+    module Coercion
+    end
+
+    module IgnoreUndeclared
+    end
+
+    module StrictKeyAccess
+    end
+
+    module Dash
+      module PropertyTranslation
+      end
+    end
+
+    module Array
+      module PrettyInspect
+      end
+    end
+  end
+
+  class Hash < ::Hash[untyped, untyped]
+    include Extensions::PrettyInspect
+    include Extensions::StringifyKeys
+
+    def self.[]: (*untyped) -> instance
+    def to_mash: () -> Mash
+    def to_hash: (?stringify_keys: boolish, ?symbolize_keys: boolish) -> ::Hash[untyped, untyped]
+               | (::Hash[Symbol, untyped] options) -> ::Hash[untyped, untyped]
+    def to_json: (*untyped args) -> String
+  end
+
+  class Mash < Hash
+    def self.load: (String path, ?::Hash[Symbol, untyped] options) -> instance
+                 | (String path, ?parser: untyped, **untyped options) -> instance
+    def self.quiet: (*Symbol | String method_keys) -> void
+
+    def initialize: (?::Hash[untyped, untyped]? source_hash, ?untyped default) ?{ (self, untyped) -> untyped } -> void
+    def to_module: (?Symbol | String mash_method_name) -> Module
+    def with_accessors!: () -> self
+    def assign_property: (untyped name, untyped value) -> untyped
+    def initializing_reader: (untyped key) -> untyped
+    def underbang_reader: (untyped key) -> untyped
+    def deep_merge: (*::Hash[untyped, untyped] other_hashes) ?{ (untyped key, untyped oldval, untyped newval) -> untyped } -> self
+    def deep_update: (*::Hash[untyped, untyped] other_hashes) ?{ (untyped key, untyped oldval, untyped newval) -> untyped } -> self
+    alias deep_merge! deep_update
+    alias update deep_update
+    alias merge! deep_update
+
+    def shallow_merge: (::Hash[untyped, untyped] other_hash) -> self
+    def shallow_update: (::Hash[untyped, untyped] other_hash) -> self
+    def reverse_merge: (::Hash[untyped, untyped] other_hash) -> self
+    def extractable_options?: () -> bool
+    def prefix_method?: (Symbol | String method_name) -> bool
+  end
+
+  class Dash < Hash
+    def self.property: (Symbol | String property_name, ?default: untyped, ?required: boolish, ?message: String?, ?transform_with: untyped, ?from: Symbol | String | ::Array[Symbol | String], ?with: untyped, ?lazy: boolish, **untyped options) -> void
+    def self.properties: () -> ::Set[Symbol]
+    def self.defaults: () -> ::Hash[Symbol, untyped]
+    def self.getters: () -> ::Set[Symbol]
+    def self.required_properties: () -> ::Hash[Symbol, untyped]
+    def self.property?: (Symbol | String name) -> bool
+    def self.required?: (Symbol | String name) -> bool
+
+    def initialize: (?::Hash[untyped, untyped] attributes) ?{ (self) -> void } -> void
+    def deep_transform_keys: () { (Object) -> untyped } -> ::Hash[untyped, untyped]
+    def update_attributes!: (::Hash[untyped, untyped] attributes) -> void
+  end
+
+  class Trash < Dash
+    include Extensions::Dash::PropertyTranslation
+  end
+
+  class Clash < ::Hash[Symbol, untyped]
+    class ChainError < StandardError
+    end
+
+    attr_reader _parent: Clash?
+
+    def initialize: (?::Hash[untyped, untyped] other_hash, ?Clash? parent) -> void
+    def _end!: () -> Clash?
+    def id: (*untyped args) -> untyped
+    def encode_with: (untyped coder) -> untyped
+    def init_with: (untyped coder) -> untyped
+  end
+
+  class Array < ::Array[untyped]
+    include Extensions::Array::PrettyInspect
+
+    def self.[]: (*untyped) -> instance
+    def dig: (*untyped indexes) -> untyped
+  end
+end
