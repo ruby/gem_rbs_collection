@@ -1,0 +1,55 @@
+module RQRCode
+  VERSION: String
+
+  module Export
+    module ANSI
+      def as_ansi: (?light: String, ?dark: String, ?fill_character: String, ?quiet_zone_size: Integer) -> String
+                 | (Hash[Symbol, untyped] options) -> String
+    end
+
+    module HTML
+      TABLE_OPEN: String
+      TABLE_CLOSE: String
+      TR_OPEN: String
+      TR_CLOSE: String
+      TD_BLACK: String
+      TD_WHITE: String
+
+      def as_html: () -> String
+    end
+
+    module PNG
+      def as_png: (?fill: untyped, ?color: untyped, ?size: Integer?, ?border_modules: Integer, ?module_px_size: Integer, ?border: Integer, ?resize_exactly_to: Integer | false | nil, ?resize_gte_to: Integer | false | nil, ?file: untyped, ?color_mode: Integer, ?bit_depth: Integer, ?interlace: bool, ?compression: untyped) -> ChunkyPNG::Image
+                | (Hash[Symbol, untyped] options) -> ChunkyPNG::Image
+    end
+
+    module SVG
+      DEFAULT_SVG_ATTRIBUTES: Array[String]
+      SVG_PATH_COMMANDS: Hash[Symbol, String]
+
+      def as_svg: (?offset: Integer, ?offset_x: Integer, ?offset_y: Integer, ?fill: String | Symbol | nil, ?color: String | Symbol, ?module_size: Integer, ?shape_rendering: "auto" | "optimizeSpeed" | "crispEdges" | "geometricPrecision" | String, ?standalone: bool, ?use_path: bool, ?viewbox: bool, ?svg_attributes: Hash[untyped, untyped]) -> String
+                | (Hash[Symbol, untyped] options) -> String
+    end
+  end
+
+  class QRCode
+    include Export::ANSI
+    include Export::HTML
+    include Export::PNG
+    include Export::SVG
+
+    type level = :l | :m | :q | :h
+    type mode = :number | :alphanumeric | :byte_8bit | :kanji
+    type segment = { data: String, mode: mode }
+
+    attr_reader qrcode: untyped
+
+    def initialize: (String | Array[segment] data, ?size: Integer?, ?level: level | String, ?mode: mode?, ?max_size: Integer?) -> void
+                  | (untyped data, *untyped) -> void
+
+    def to_s: (?dark: String, ?light: String, ?quiet_zone_size: Integer) -> String
+            | (*untyped) -> String
+
+    def modules: () -> Array[Array[bool]]
+  end
+end
