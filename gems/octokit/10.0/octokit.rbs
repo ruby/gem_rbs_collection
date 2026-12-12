@@ -1,0 +1,151 @@
+module Octokit
+  class Repository
+    attr_accessor owner: String?
+    attr_accessor name: String?
+    attr_accessor id: Integer?
+
+    def self.from_url: (String url) -> Repository
+    def self.path: (repository repo) -> String?
+
+    def initialize: (Integer | String | Regexp | Repository | Hash[untyped, untyped] repo) -> void
+    def slug: () -> String
+    alias to_s slug
+    def path: () -> String?
+    def named_api_path: () -> String
+    def id_api_path: () -> String
+    def url: () -> String
+    alias user owner
+    alias username owner
+    alias repo name
+  end
+
+  type repository = Integer | String | Hash[untyped, untyped] | Repository
+
+  class Client
+    module Apps
+      def create_app_installation_access_token: (Integer installation, **untyped) -> untyped
+      alias create_installation_access_token create_app_installation_access_token
+      def find_organization_installation: (String organization, **untyped) -> untyped
+    end
+
+    module Commits
+      def commit: (repository repo, String sha, ?Hash[untyped, untyped] options) -> untyped
+      def create_commit: (repository repo, String message, String tree_sha, ?(String | Array[String])? parent_sha, ?Hash[untyped, untyped] options) -> untyped
+    end
+
+    module Issues
+      def add_assignees: (repository repo, Integer pr_number, Array[String] assignees, ?Hash[untyped, untyped] options) -> untyped
+    end
+
+    module Labels
+      def add_labels_to_an_issue: (repository repo, Integer pr_number, Array[String] labels) -> untyped
+    end
+
+    module Objects
+      def create_blob: (repository repo, String file_body, ?String encoding, ?Hash[untyped, untyped] options) -> String
+      def create_tree: (repository repo, Array[untyped] tree_metas, ?Hash[untyped, untyped] options) -> untyped
+    end
+
+    module Organizations
+      def organization_member?: (String | Integer org, String user, **untyped options) -> bool
+    end
+
+    module PullRequests
+      def create_pull_request: (repository repo, String base, String head, String title, ?String? body, ?Hash[untyped, untyped] options) -> untyped
+    end
+
+    module Refs
+      def create_ref: (repository repo, String ref, String sha, ?Hash[untyped, untyped] options) -> untyped
+      alias create_reference create_ref
+
+      def ref: (repository repo, String ref, ?Hash[untyped, untyped] options) -> untyped
+      alias reference ref
+
+      def update_ref: (repository repo, String ref, String sha, ?bool force, ?Hash[untyped, untyped] options) -> untyped
+      alias update_reference update_ref
+    end
+
+    module Repositories
+      def branch: (repository repo, String branch, ?Hash[untyped, untyped] options) -> untyped
+      alias get_branch branch
+
+      def repository: (repository repo, ?Hash[untyped, untyped] options) -> untyped
+      alias repo repository
+    end
+
+    module Reviews
+      def request_pull_request_review: (repository repo, Integer pr_number, ?Hash[untyped, untyped] reviewers, ?Hash[untyped, untyped] options) -> untyped
+    end
+
+    module Users
+      def user: (?(Integer | String)? user, ?Hash[untyped, untyped] options) -> untyped
+    end
+
+    include Apps
+    include Commits
+    include Issues
+    include Labels
+    include Objects
+    include Organizations
+    include PullRequests
+    include Refs
+    include Repositories
+    include Reviews
+    include Users
+
+    def initialize: (?access_token: untyped, ?api_endpoint: untyped, ?auto_paginate: untyped, ?bearer_token: untyped, ?client_id: untyped, ?client_secret: untyped, ?connection_options: untyped, ?default_media_type: untyped, ?login: untyped, ?management_console_endpoint: untyped, ?management_console_password: untyped, ?manage_ghes_endpoint: untyped, ?manage_ghes_username: untyped, ?manage_ghes_password: untyped, ?middleware: untyped, ?netrc: untyped, ?netrc_file: untyped, ?per_page: untyped, ?password: untyped, ?proxy: untyped, ?ssl_verify_mode: untyped, ?user_agent: untyped, ?web_endpoint: untyped) -> void
+  end
+
+  class ManageGHESClient
+    def initialize: (?access_token: untyped, ?api_endpoint: untyped, ?auto_paginate: untyped, ?bearer_token: untyped, ?client_id: untyped, ?client_secret: untyped, ?connection_options: untyped, ?default_media_type: untyped, ?login: untyped, ?management_console_endpoint: untyped, ?management_console_password: untyped, ?manage_ghes_endpoint: untyped, ?manage_ghes_username: untyped, ?manage_ghes_password: untyped, ?middleware: untyped, ?netrc: untyped, ?netrc_file: untyped, ?per_page: untyped, ?password: untyped, ?proxy: untyped, ?ssl_verify_mode: untyped, ?user_agent: untyped, ?web_endpoint: untyped) -> void
+  end
+
+  class Error < StandardError
+    attr_reader context: untyped
+    def response_status: () -> Integer?
+    def response_headers: () -> untyped
+    def response_body: () -> untyped
+  end
+
+  class ClientError < Error
+  end
+
+  class BadRequest < ClientError
+  end
+
+  class Unauthorized < ClientError
+  end
+
+  class Forbidden < ClientError
+  end
+
+  class TooManyRequests < Forbidden
+  end
+
+  class NotFound < ClientError
+  end
+
+  class UnprocessableEntity < ClientError
+  end
+
+  class ServerError < Error
+  end
+
+  class InternalServerError < ServerError
+  end
+
+  class BadGateway < ServerError
+  end
+
+  class ServiceUnavailable < ServerError
+  end
+
+  class InvalidRepository < ArgumentError
+  end
+
+  def self.client: () -> Client
+  def self.manage_ghes_client: () -> ManageGHESClient
+  def self.configure: () { (untyped) -> void } -> untyped
+  def self.reset!: () -> untyped
+  def self.user: (?(Integer | String)? user, ?Hash[untyped, untyped] options) -> untyped
+end
