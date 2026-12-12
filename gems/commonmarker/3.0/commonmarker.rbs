@@ -1,0 +1,92 @@
+class Commonmarker
+  VERSION: String
+
+  class NestingDepthExceededError < StandardError
+  end
+
+  module Config
+    OPTIONS: Hash[Symbol, Hash[Symbol, untyped]]
+    PLUGINS: Hash[Symbol, untyped]
+  end
+
+  def self.parse: (String text, ?options: Hash[Symbol, untyped]) -> Node
+  def self.to_html: (String text, ?options: Hash[Symbol, untyped], ?plugins: Hash[Symbol, untyped]) -> String
+
+  def initialize: (?options: Hash[Symbol, untyped], ?plugins: Hash[Symbol, untyped]) -> void
+  def parse: (String text) -> Node
+  def to_html: (String | Node input) -> String
+  def to_commonmark: (String | Node input) -> String
+
+  class Node
+    type source_position = { start_line: Integer, start_column: Integer, end_line: Integer, end_column: Integer }
+    type node_attributes = { id: String?, classes: Array[String], pairs: Hash[String, String] }
+
+    module Inspect
+      PP_INDENT_SIZE: Integer
+
+      def inspect: () -> String
+      def pretty_print: (untyped printer) -> void
+    end
+
+    class Ast
+    end
+
+    include Enumerable[Node]
+    include Inspect
+
+    def initialize: (Symbol type, **untyped) -> void
+
+    def type: () -> Symbol
+    def source_position: () -> source_position
+    def node_supports?: (Symbol name) -> bool?
+    def respond_to?: (Symbol | String name, ?boolish include_all) -> bool
+
+    def parent: () -> Node?
+    def first_child: () -> Node?
+    def last_child: () -> Node?
+    def next_sibling: () -> Node?
+    def previous_sibling: () -> Node?
+
+    def append_child: (Node child) -> bool
+    def prepend_child: (Node child) -> bool
+    def insert_before: (Node sibling) -> bool
+    def insert_after: (Node sibling) -> bool
+    def replace: (Node replacement) -> bool
+    def delete: () -> self
+
+    def walk: () { (Node) -> void } -> void
+            | () -> Enumerator[Node, void]
+    def each: () { (Node) -> void } -> void
+            | () -> Enumerator[Node, void]
+
+    def to_html: (?options: Hash[Symbol, untyped], ?plugins: Hash[Symbol, untyped]) -> String
+    def to_commonmark: (?options: Hash[Symbol, untyped], ?plugins: Hash[Symbol, untyped]) -> String
+
+    def string_content: () -> String
+    def string_content=: (String value) -> bool
+    def literal: () -> String
+    def literal=: (String value) -> bool
+    def url: () -> String
+    def url=: (String value) -> bool
+    def title: () -> String
+    def title=: (String value) -> bool
+    def header_level: () -> Integer
+    def header_level=: (Integer value) -> bool
+    def list_type: () -> Symbol
+    def list_type=: (Symbol value) -> bool
+    def list_start: () -> Integer
+    def list_start=: (Integer value) -> bool
+    def list_tight: () -> bool
+    def list_tight=: (boolish value) -> bool
+    def fence_info: () -> String
+    def fence_info=: (String value) -> bool
+    def fenced?: () -> bool
+    def fenced=: (boolish value) -> bool
+    def alert_type: () -> Symbol
+    def alert_type=: (Symbol value) -> bool
+    def callout_type: () -> Symbol
+    def callout_type=: (Symbol value) -> bool
+    def attributes: () -> node_attributes?
+    def attributes=: (Hash[Symbol, untyped]? value) -> bool
+  end
+end
