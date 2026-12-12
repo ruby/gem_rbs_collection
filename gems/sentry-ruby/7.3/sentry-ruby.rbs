@@ -1,0 +1,200 @@
+module Sentry
+  attr_accessor self.background_worker: Sentry::BackgroundWorker?
+  attr_reader self.session_flusher: Sentry::SessionFlusher?
+  attr_reader self.backpressure_monitor: untyped
+
+  def self.init: () ?{ (Sentry::Configuration config) -> untyped } -> void
+  def self.close: () -> void
+  def self.initialized?: () -> bool
+  def self.configuration: () -> Sentry::Configuration?
+  def self.capture_exception: (::Exception exception, **untyped options) ?{ (?untyped scope) -> untyped } -> untyped
+  def self.capture_message: (String message, **untyped options) ?{ (?untyped scope) -> untyped } -> untyped
+  def self.capture_event: (untyped event) -> untyped
+  def self.capture_check_in: (String slug, Symbol status, **untyped options) -> String?
+  def self.capture_log: (String message, **untyped options) -> untyped
+  def self.configure_scope: () ?{ (untyped current_scope) -> untyped } -> void
+  def self.with_scope: () { (untyped scope) -> untyped } -> untyped
+  def self.with_session_tracking: () { () -> untyped } -> untyped
+  def self.with_exception_captured: (**untyped options) { () -> untyped } -> untyped
+  def self.set_extras: (*untyped params) -> untyped
+  def self.set_tags: [A, B] (Hash[A, B] tags_hash) -> untyped
+  def self.set_user: [A, B] (Hash[A, B] user_hash) -> untyped
+  def self.set_context: (*untyped args) -> untyped
+  def self.add_feature_flag: (String | Symbol name, bool result) -> void
+  def self.set_attributes: (Hash[untyped, untyped] attributes_hash) -> untyped
+  def self.set_attribute: (String | Symbol key, untyped value, ?unit: String?) -> untyped
+  def self.remove_attribute: (String | Symbol key) -> untyped
+  def self.add_attachment: (**untyped opts) -> untyped
+  def self.add_breadcrumb: (untyped breadcrumb, **untyped options) -> untyped
+  def self.add_global_event_processor: () { (untyped event, untyped hint) -> untyped } -> untyped
+  def self.start_transaction: (**untyped options) -> untyped
+  def self.with_child_span: (**untyped attributes) { (untyped span) -> untyped } -> untyped
+  def self.last_event_id: () -> String?
+  def self.exception_captured?: (::Exception exc) -> bool
+  def self.get_traceparent: () -> String?
+  def self.get_baggage: () -> String?
+  def self.get_trace_propagation_headers: () -> Hash[String, String]?
+  def self.get_trace_propagation_meta: () -> String
+  def self.continue_trace: (Hash[untyped, untyped] env, **untyped options) -> untyped
+  def self.logger: () -> untyped
+  def self.metrics: () -> untyped
+  def self.sdk_logger: () -> untyped
+  def self.send_event: (untyped event, ?untyped hint) -> untyped
+end
+
+module Sentry
+  class BackgroundWorker
+    include LoggingHelper
+
+    attr_reader max_queue: Integer
+    attr_reader number_of_threads: Integer
+    attr_accessor shutdown_timeout: Integer
+
+    def initialize: (untyped configuration) -> void
+    def perform: () { () -> untyped } -> untyped
+    def shutdown: () -> untyped
+    def full?: () -> bool
+  end
+end
+
+module Sentry
+  class SessionFlusher
+    include LoggingHelper
+
+    FLUSH_INTERVAL: ::Integer
+
+    def initialize: (untyped configuration, untyped client) -> void
+    def flush: () -> void
+    def add_session: (untyped session) -> void
+    def kill: () -> untyped
+  end
+end
+
+module Sentry
+  class Configuration
+    include CustomInspection
+    include LoggingHelper
+
+    attr_accessor app_dirs_pattern: Regexp?
+    attr_accessor background_worker_threads: Integer
+    attr_accessor background_worker_max_queue: Integer
+    attr_accessor backtrace_cleanup_callback: Proc?
+    attr_reader before_breadcrumb: Proc?
+    attr_reader before_send: Proc?
+    attr_reader before_send_transaction: Proc?
+    attr_reader before_send_check_in: Proc?
+    attr_accessor before_send_log: Proc?
+    attr_reader before_send_metric: Proc?
+    attr_reader breadcrumbs_logger: Array[Symbol]
+    attr_accessor max_breadcrumbs: Integer
+    attr_reader context_lines: Integer?
+    attr_reader environment: String
+    attr_accessor debug: bool
+    attr_reader dsn: untyped
+    attr_accessor enabled_environments: Array[String]?
+    attr_accessor exclude_loggers: Array[String]
+    attr_accessor excluded_exceptions: Array[String]
+    attr_accessor inspect_exception_causes_for_exclusion: bool
+    attr_reader include_local_variables: bool
+    attr_accessor spotlight: bool | String
+    attr_accessor linecache: untyped
+    attr_accessor sdk_logger: untyped
+    attr_accessor sdk_debug_transport_log_file: String?
+    attr_accessor project_root: String
+    attr_accessor strip_backtrace_load_path: bool
+    attr_accessor propagate_traces: bool
+    attr_accessor rack_env_whitelist: Array[String]
+    attr_reader release: String?
+    attr_accessor sample_rate: Float?
+    attr_accessor send_modules: bool
+    attr_reader send_default_pii: bool
+    attr_accessor data_collection: untyped
+    attr_accessor capture_queue_time: bool
+    attr_accessor skip_rake_integration: bool
+    attr_accessor trusted_proxies: untyped
+    attr_accessor server_name: String
+    attr_reader transport: untyped
+    attr_reader cron: untyped
+    attr_reader traces_sample_rate: Float?
+    attr_accessor traces_sampler: Proc?
+    attr_reader structured_logging: untyped
+    attr_accessor send_client_reports: bool
+    attr_accessor auto_session_tracking: bool
+    attr_accessor enable_backpressure_handling: bool
+    attr_accessor trace_propagation_targets: Array[String | Regexp]
+    attr_reader trace_ignore_status_codes: Array[Integer | Range[Integer]]
+    attr_reader instrumenter: Symbol
+    attr_reader profiler_class: untyped
+    attr_reader profiles_sample_rate: Float?
+    attr_accessor profiles_sample_interval: Float | Integer
+    attr_accessor enabled_patches: Array[Symbol]
+    attr_accessor max_log_events: Integer
+    attr_accessor max_metric_events: Integer
+    attr_reader std_lib_logger_filter: Proc?
+    attr_reader org_id: String?
+    attr_accessor strict_trace_continuation: bool
+    attr_reader hub_isolation_level: Symbol
+    attr_reader gem_specs: untyped
+
+    alias inspect_exception_causes_for_exclusion? inspect_exception_causes_for_exclusion
+
+    IGNORE_DEFAULT: untyped
+    RACK_ENV_WHITELIST_DEFAULT: Array[untyped]
+    MODULE_SEPARATOR: String
+    SKIP_INSPECTION_ATTRIBUTES: ::Array[untyped]
+
+    def initialize: () ?{ (self) -> untyped } -> void
+    def context_lines=: (Integer? value) -> untyped
+    def include_local_variables=: (bool value) -> untyped
+    def dsn=: (untyped value) -> untyped
+    alias server= dsn=
+    def send_default_pii=: (bool value) -> untyped
+    def release=: (String? value) -> untyped
+    def hub_isolation_level=: (Symbol level) -> untyped
+    def breadcrumbs_logger=: (untyped logger) -> untyped
+    def before_send=: (untyped value) -> untyped
+    def before_send_transaction=: (untyped value) -> untyped
+    def before_send_check_in=: (untyped value) -> untyped
+    def before_send_metric=: (untyped value) -> untyped
+    def before_breadcrumb=: (untyped value) -> untyped
+    def std_lib_logger_filter=: (untyped value) -> untyped
+    def environment=: (untyped environment) -> untyped
+    def instrumenter=: (Symbol instrumenter) -> untyped
+    def trace_ignore_status_codes=: (Array[Integer | Range[Integer]] codes) -> untyped
+    def traces_sample_rate=: (Float? traces_sample_rate) -> untyped
+    def profiles_sample_rate=: (Float? profiles_sample_rate) -> untyped
+    def profiler_class=: (untyped profiler_class) -> untyped
+    def org_id=: (String? value) -> untyped
+    def sending_allowed?: () -> untyped
+    def sample_allowed?: () -> boolish
+    def exception_class_allowed?: (untyped exc) -> untyped
+    def enabled_in_current_env?: () -> untyped
+    def tracing_enabled?: () -> untyped
+    def csp_report_uri: () -> String?
+  end
+end
+
+module Sentry
+  module CustomInspection
+    def inspect: () -> String
+  end
+end
+
+module Sentry
+  module LoggingHelper
+    def log_error: (String message, untyped exception, ?debug: bool debug) -> void
+    def log_debug: (String message) -> void
+    def log_warn: (String message) -> void
+    def sdk_logger: () -> untyped
+    def log_to_stderr: (untyped error, String message) -> void
+  end
+end
+
+module Sentry
+  module Rack
+    class CaptureExceptions
+      def initialize: (untyped app) -> void
+      def call: (untyped env) -> untyped
+    end
+  end
+end
