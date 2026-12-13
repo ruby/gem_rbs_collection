@@ -1,0 +1,98 @@
+module TTY
+  module Formats
+    FORMATS: Hash[Symbol, { interval: Integer, frames: Array[String] | String }]
+  end
+
+  class Spinner
+    include Formats
+    include MonitorMixin
+
+    VERSION: String
+
+    ECMA_CSI: String
+    MATCHER: Regexp
+    TICK: String
+    CROSS: String
+    CURSOR_LOCK: Monitor
+
+    class NotSpinningError < StandardError
+    end
+
+    interface _Output
+      def print: (*untyped) -> untyped
+      def flush: () -> untyped
+    end
+
+    attr_reader output: _Output
+    attr_reader format: Symbol | String
+    attr_reader hide_cursor: bool
+    attr_reader message: String
+    attr_reader tokens: Hash[Symbol, untyped]
+    attr_reader interval: Numeric
+    attr_reader row: Integer?
+
+    def initialize: (?String message, ?format: Symbol | String, ?output: _Output, ?hide_cursor: bool, ?frames: Array[String] | String, ?clear: bool, ?success_mark: String, ?error_mark: String, ?interval: Numeric, ?row: Integer?) -> void
+                  | (String message, Hash[Symbol, untyped] options) -> void
+                  | (Hash[Symbol, untyped] options) -> void
+
+    def reset: () -> void
+    def done?: () -> bool
+    def spinning?: () -> bool
+    def success?: () -> bool
+    def error?: () -> bool
+    def on: (Symbol name) { (*untyped) -> void } -> self
+    def start: () -> void
+    def job: () -> (^(TTY::Spinner) -> void)?
+           | () { (TTY::Spinner) -> void } -> (^(TTY::Spinner) -> void)
+    def execute_job: () -> untyped
+    def job?: () -> bool
+    def auto_spin: () -> Thread
+    def paused?: () -> bool
+    def pause: () -> void
+    def resume: () -> void
+    def run: (?String stop_message) { (TTY::Spinner) -> void } -> void
+    def duration: () -> Float?
+    def join: (?Numeric? timeout) -> Thread?
+    def kill: () -> Thread?
+    def spin: () -> String?
+    def stop: (?String stop_message) -> void
+    def success: (?String stop_message) -> void
+    def error: (?String stop_message) -> void
+    def clear_line: () -> void
+    def update: (Hash[Symbol, untyped] tokens) -> Hash[Symbol, untyped]
+              | (**untyped tokens) -> Hash[Symbol, untyped]
+
+    class Multi
+      include Enumerable[TTY::Spinner]
+      include MonitorMixin
+
+      DEFAULT_INSET: { top: String, middle: String, bottom: String }
+
+      attr_reader rows: Integer
+
+      def initialize: (?String message, ?style: Hash[Symbol, String], ?format: Symbol | String, ?output: _Output, ?hide_cursor: bool, ?frames: Array[String] | String, ?clear: bool, ?success_mark: String, ?error_mark: String, ?interval: Numeric, ?row: Integer?) -> void
+                    | (String message, Hash[Symbol, untyped] options) -> void
+                    | (Hash[Symbol, untyped] options) -> void
+
+      def each: () { (TTY::Spinner) -> void } -> Array[TTY::Spinner]
+              | () -> Enumerator[TTY::Spinner, Array[TTY::Spinner]]
+      def empty?: () -> bool
+      def length: () -> Integer
+      def register: (String | TTY::Spinner pattern_or_spinner, ?observable: bool, ?format: Symbol | String, ?output: _Output, ?hide_cursor: bool, ?frames: Array[String] | String, ?clear: bool, ?success_mark: String, ?error_mark: String, ?interval: Numeric, ?row: Integer?) ?{ (TTY::Spinner) -> void } -> TTY::Spinner
+      def next_row: () -> Integer
+      def top_spinner: () -> TTY::Spinner
+      def auto_spin: () -> void
+      def spin: () -> void
+      def pause: () -> void
+      def resume: () -> void
+      def line_inset: (Integer line_no) -> String
+      def done?: () -> bool
+      def success?: () -> bool
+      def error?: () -> bool
+      def stop: () -> void
+      def success: () -> void
+      def error: () -> void
+      def on: (Symbol key) { (*untyped) -> void } -> self
+    end
+  end
+end
