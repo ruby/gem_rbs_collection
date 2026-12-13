@@ -1,0 +1,73 @@
+module Interactor
+  include Hooks
+
+  attr_reader context: Context
+
+  def run: () -> void
+
+  def run!: () -> void
+
+  def call: () -> void
+
+  def rollback: () -> void
+
+  module ClassMethods
+    def call: (?(Context | Hash[untyped, untyped])? context) -> Context
+            | (**untyped context) -> Context
+
+    def call!: (?(Context | Hash[untyped, untyped])? context) -> Context
+             | (**untyped context) -> Context
+  end
+
+  class Context < OpenStruct
+    def self.build: (?(Context | Hash[untyped, untyped])? context) -> Context
+                  | (**untyped context) -> Context
+
+    def success?: () -> bool
+
+    def failure?: () -> bool
+
+    def fail!: (?Hash[String | Symbol, untyped] context) -> bot
+             | (**untyped context) -> bot
+
+    def called!: (Interactor interactor) -> void
+
+    def rollback!: () -> bool
+
+    def deconstruct_keys: (Array[Symbol]? keys) -> Hash[Symbol, untyped]
+  end
+
+  class Failure < StandardError
+    attr_reader context: Context?
+
+    def initialize: (?Context? context) -> void
+  end
+
+  module Hooks
+    module ClassMethods
+      def around: (*(Symbol | Proc) hooks) ?{ (Proc) -> void } -> void
+
+      def before: (*(Symbol | Proc) hooks) ?{ () -> void } -> void
+
+      def after: (*(Symbol | Proc) hooks) ?{ () -> void } -> void
+
+      def around_hooks: () -> Array[Symbol | Proc]
+
+      def before_hooks: () -> Array[Symbol | Proc]
+
+      def after_hooks: () -> Array[Symbol | Proc]
+    end
+  end
+
+  module Organizer
+    module ClassMethods
+      def organize: (*(Interactor::ClassMethods | Array[untyped]) interactors) -> void
+
+      def organized: () -> Array[Interactor::ClassMethods]
+    end
+
+    module InstanceMethods
+      def call: () -> void
+    end
+  end
+end
