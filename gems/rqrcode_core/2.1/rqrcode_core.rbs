@@ -1,0 +1,89 @@
+module RQRCodeCore
+  VERSION: String
+
+  QRMODE: Hash[Symbol, Integer]
+  QRMODE_NAME: Hash[Symbol, Symbol]
+  QRERRORCORRECTLEVEL: Hash[Symbol, Integer]
+  QRMASKPATTERN: Hash[Symbol, Integer]
+  QRPOSITIONPATTERNLENGTH: Integer
+  QRFORMATINFOLENGTH: Integer
+  QRMAXBITS: Hash[Symbol, Array[Integer]]
+  ALPHANUMERIC: Array[String]
+  NUMERIC: Array[String]
+
+  type mode = Symbol | String
+  type level = Symbol | String
+  type segment_hash = { data: String, mode: mode? } | Hash[Symbol, untyped]
+  type qrcode_options = { ?size: Integer?, ?max_size: Integer?, ?level: level?, ?mode: mode? }
+  type to_s_options = { ?dark: String?, ?light: String?, ?quiet_zone_size: Integer? }
+
+  class QRCodeArgumentError < ArgumentError
+  end
+
+  class QRCodeRunTimeError < RuntimeError
+  end
+
+  class QRCode
+    attr_reader modules: Array[Array[bool]]
+    attr_reader module_count: Integer
+    attr_reader version: Integer
+
+    def initialize: (
+      String | QRSegment | Array[segment_hash] data,
+      ?size: Integer?,
+      ?max_size: Integer?,
+      ?level: level?,
+      ?mode: mode?
+    ) -> void
+                  | (
+      String | QRSegment | Array[segment_hash] data,
+      qrcode_options options
+    ) -> void
+
+    def checked?: (Integer row, Integer col) -> bool
+
+    alias dark? checked?
+
+    def to_s: (?dark: String?, ?light: String?, ?quiet_zone_size: Integer?) -> String
+            | (to_s_options options) -> String
+
+    def inspect: () -> String
+
+    def error_correction_level: () -> Symbol
+
+    def multi_segment?: () -> bool
+
+    def mode: () -> Symbol
+  end
+
+  class QRSegment
+    attr_reader data: String
+    attr_reader mode: Symbol
+
+    def initialize: (data: String, ?mode: mode?) -> void
+
+    def size: (Integer version) -> Integer
+
+    def header_size: (Integer version) -> Integer
+
+    def content_size: () -> Integer
+  end
+
+  class QRNumeric
+    def self.valid_data?: (String data) -> bool
+
+    def initialize: (String data) -> void
+  end
+
+  class QRAlphanumeric
+    def self.valid_data?: (String data) -> bool
+
+    def initialize: (String data) -> void
+  end
+
+  class QRUtil
+    ARCH_BITS: Integer
+
+    def self.max_size: () -> Integer
+  end
+end
