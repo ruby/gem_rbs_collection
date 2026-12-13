@@ -1,0 +1,217 @@
+module ActsAsTenant
+  VERSION: String
+
+  class Current < ActiveSupport::CurrentAttributes
+    def self.current_tenant: () -> untyped
+    def self.current_tenant=: (untyped tenant) -> untyped
+    def self.acts_as_tenant_unscoped: () -> boolish
+    def self.acts_as_tenant_unscoped=: (boolish unscoped) -> boolish
+    def self.acts_as_tenant_mutable: () -> boolish
+    def self.acts_as_tenant_mutable=: (boolish mutable) -> boolish
+
+    def current_tenant: () -> untyped
+    def current_tenant=: (untyped tenant) -> untyped
+    def acts_as_tenant_unscoped: () -> boolish
+    def acts_as_tenant_unscoped=: (boolish unscoped) -> boolish
+    def acts_as_tenant_mutable: () -> boolish
+    def acts_as_tenant_mutable=: (boolish mutable) -> boolish
+  end
+
+  def self.configure: () ?{ (Configuration) -> void } -> Configuration
+
+  def self.configuration: () -> Configuration
+
+  def self.set_tenant_klass: ((Symbol | String)? klass) -> (Symbol | String)?
+
+  def self.tenant_klass: () -> (Symbol | String)?
+
+  def self.models_with_global_records: () -> Array[singleton(ActiveRecord::Base)]
+
+  def self.add_global_record_model: (singleton(ActiveRecord::Base) model) -> Array[singleton(ActiveRecord::Base)]
+
+  def self.fkey: () -> String
+
+  def self.pkey: () -> (Symbol | String)
+
+  def self.polymorphic_type: () -> String
+
+  def self.current_tenant=: (untyped tenant) -> untyped
+
+  def self.current_tenant: () -> untyped
+
+  def self.test_tenant=: (untyped tenant) -> untyped
+
+  def self.test_tenant: () -> untyped
+
+  def self.unscoped=: (boolish unscoped) -> boolish
+
+  def self.unscoped: () -> boolish
+
+  def self.unscoped?: () -> bool
+
+  def self.default_tenant=: (untyped tenant) -> untyped
+
+  def self.default_tenant: () -> untyped
+
+  def self.mutable_tenant!: (boolish toggle) -> boolish
+
+  def self.mutable_tenant?: () -> bool
+
+  def self.with_tenant: [T] (untyped tenant) { () -> T } -> T
+
+  def self.without_tenant: [T] () { () -> T } -> T
+
+  def self.with_mutable_tenant: [T] () { () -> T } -> T
+
+  def self.should_require_tenant?: (?untyped relation) -> bool
+
+  class Configuration
+    attr_accessor tenant_change_hook: (^(untyped) -> void)?
+
+    def require_tenant: () -> (bool | Proc)
+
+    def require_tenant=: ((bool | Proc)? value) -> (bool | Proc)?
+
+    def pkey: () -> (Symbol | String)
+
+    def pkey=: ((Symbol | String)? value) -> (Symbol | String)?
+
+    def job_scope: () -> Proc
+
+    def job_scope=: (Proc? scope) -> Proc?
+  end
+
+  class Error < StandardError
+  end
+
+  module Errors
+    class ModelNotScopedByTenant < Error
+    end
+
+    class NoTenantSet < Error
+    end
+
+    class TenantIsImmutable < Error
+    end
+
+    class TenantNotFound < ActiveJob::DeserializationError
+    end
+  end
+
+  module ModelExtensions
+    module ClassMethods
+      def acts_as_tenant: (
+        ?(Symbol | String) tenant,
+        ?Proc? scope,
+        ?foreign_key: Symbol | String | Array[Symbol | String],
+        ?class_name: String,
+        ?inverse_of: Symbol | String | false,
+        ?optional: bool,
+        ?primary_key: Symbol | String | Array[Symbol | String],
+        ?counter_cache: bool | Symbol | String,
+        ?polymorphic: bool,
+        ?touch: bool | Symbol | String,
+        ?has_global_records: bool,
+        ?through: Symbol | String,
+        **untyped
+      ) -> void
+
+      def tenant_validation_scope: (untyped relation) -> untyped
+
+      def validates_uniqueness_to_tenant: (*(Symbol | String | Hash[Symbol | String, untyped]) fields, **untyped options) -> void
+
+      def acts_as_tenant_foreign_key: () -> Symbol?
+
+      def scoped_by_tenant?: () -> bool
+    end
+
+    def validate_tenant_association?: (untyped reflection) -> bool
+
+    def tenant_modified?: () -> bool
+  end
+
+  module ControllerExtensions
+    module Filter
+      private
+
+      def set_current_tenant: (untyped current_tenant_object) -> untyped
+    end
+
+    module Subdomain
+      private
+
+      def find_tenant_by_subdomain: () -> untyped
+    end
+
+    module SubdomainOrDomain
+      private
+
+      def find_tenant_by_subdomain_or_domain: () -> untyped
+    end
+
+    def set_current_tenant_by_subdomain: (?(Symbol | String) tenant, ?(Symbol | String) column, ?subdomain_lookup: Symbol) -> void
+
+    def set_current_tenant_by_subdomain_or_domain: (?(Symbol | String) tenant, ?(Symbol | String) primary_column, ?(Symbol | String) second_column, ?subdomain_lookup: Symbol) -> void
+
+    def set_current_tenant_through_filter: () -> void
+  end
+
+  module TenantHelper
+    def current_tenant: () -> untyped
+  end
+
+  class TestTenantMiddleware
+    def initialize: (untyped app) -> void
+
+    def call: (Hash[String, untyped] env) -> untyped
+  end
+
+  module ActiveJobExtensions
+    module PerformAllLater
+      def perform_all_later: (*untyped jobs) -> untyped
+    end
+
+    def enqueue: (*untyped) -> untyped
+
+    def serialize: () -> Hash[String, untyped]
+
+    def deserialize: (Hash[String, untyped] job_data) -> void
+
+    def perform_now: () -> untyped
+  end
+
+  module Sidekiq
+    class BaseMiddleware
+      def self.sidekiq_7_and_up?: () -> bool
+    end
+
+    class Client < BaseMiddleware
+      def call: [T] (untyped worker_class, Hash[String, untyped] msg, String queue, untyped redis_pool) { () -> T } -> T
+    end
+
+    class Server < BaseMiddleware
+      def call: [T] (untyped worker_class, Hash[String, untyped] msg, String queue) { () -> T } -> T
+    end
+  end
+end
+
+class ActiveRecord::Base
+  include ActsAsTenant::ModelExtensions
+  extend ActsAsTenant::ModelExtensions::ClassMethods
+end
+
+class ActionController::Base
+  extend ActsAsTenant::ControllerExtensions
+  include ActsAsTenant::ControllerExtensions::Filter
+  include ActsAsTenant::TenantHelper
+end
+
+class ActionController::API
+  extend ActsAsTenant::ControllerExtensions
+  include ActsAsTenant::ControllerExtensions::Filter
+  include ActsAsTenant::TenantHelper
+end
+
+class ActionView::Base
+  include ActsAsTenant::TenantHelper
+end
