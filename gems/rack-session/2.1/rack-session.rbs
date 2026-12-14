@@ -54,6 +54,7 @@ module Rack
         def options: () -> Hash[Symbol, untyped]
 
         def each: () { ([String, untyped]) -> void } -> Hash[String, untyped]
+                | () -> Enumerator[[String, untyped], Hash[String, untyped]]
 
         def []: (String | Symbol key) -> untyped
 
@@ -67,7 +68,7 @@ module Rack
 
         alias include? has_key?
 
-        def []=: (String | Symbol key, untyped value) -> untyped
+        def []=: [V] (String | Symbol key, V value) -> V
 
         alias store []=
 
@@ -87,7 +88,7 @@ module Rack
 
         def inspect: () -> String
 
-        def exists?: () -> bool
+        def exists?: () -> bool?
 
         def loaded?: () -> bool
 
@@ -128,7 +129,7 @@ module Rack
         def context: (env env, ?_Application app) -> response
 
         # Sets the session cookie to the response if the session needs to be saved
-        def commit_session: (Request req, Response::Raw res) -> void
+        def commit_session: (Request req, Response::Helpers res) -> void
 
         private
 
@@ -136,7 +137,7 @@ module Rack
 
         def initialize_sid: () -> void
 
-        def generate_sid: (?untyped secure) -> untyped
+        def generate_sid: (?untyped secure) -> String
 
         def prepare_session: (Request req) -> void
 
@@ -146,7 +147,7 @@ module Rack
 
         def current_session_id: (Request req) -> untyped
 
-        def session_exists?: (Request req) -> boolish
+        def session_exists?: (Request req) -> bool?
 
         def commit_session?: (Request req, untyped session, Hash[Symbol, untyped] options) -> boolish
 
@@ -160,7 +161,7 @@ module Rack
 
         def cookie_value: (untyped data) -> untyped
 
-        def set_cookie: (Request request, Response::Raw response, Hash[Symbol, untyped] cookie) -> void
+        def set_cookie: (Request request, Response::Helpers response, Hash[Symbol, untyped] cookie) -> void
 
         def session_class: () -> singleton(SessionHash)
 
@@ -293,10 +294,10 @@ module Rack
       def secure?: (Hash[Symbol, untyped] options) -> boolish
 
       # A Session::SessionId with the encoded session data
-      class SessionId
+      class SessionId < ::Delegator
         attr_reader cookie_value: untyped
 
-        def initialize: (Session::SessionId session_id, untyped cookie_value) -> void
+        def initialize: (untyped session_id, untyped cookie_value) -> void
 
         def public_id: () -> String
 
