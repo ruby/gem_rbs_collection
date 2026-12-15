@@ -14,6 +14,13 @@ app = Rack::Builder.new do
     session.delete("count")
     session.to_hash.keys.first&.length
     session.options[:skip] = true
+    # @type var stored: Integer
+    stored = session.store("count", 2)
+    # @type var exists: bool?
+    exists = session.exists?
+    # @type var pairs: Enumerator[[String, untyped], Hash[String, untyped]]
+    pairs = session.each
+    pairs.to_a
     [200, { "content-type" => "text/plain" }, ["ok"]]
   end
 end
@@ -49,3 +56,23 @@ class MyStore < Rack::Session::Abstract::PersistedSecure
     generate_sid
   end
 end
+
+store = MyStore.new(app.to_app)
+store.commit_session(Rack::Request.new({}), Rack::Response.new)
+store.commit_session(Rack::Request.new({}), Rack::Response::Raw.new(200, {}))
+
+class MyPlainStore < Rack::Session::Abstract::Persisted
+  private
+
+  def find_session(req, sid)
+    # @type var new_sid: String
+    new_sid = generate_sid
+    [sid || new_sid, {}]
+  end
+end
+
+# @type var cookie_sid: Rack::Session::Cookie::SessionId
+cookie_sid = Rack::Session::Cookie::SessionId.new(Rack::Session::SessionId.new("abc"), "data")
+cookie_sid.cookie_value
+cookie_sid.public_id.length
+cookie_sid.__getobj__
