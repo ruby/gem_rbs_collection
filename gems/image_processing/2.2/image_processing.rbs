@@ -4,10 +4,6 @@ module ImageProcessing
   class Error < StandardError
   end
 
-  UNSAFE_METHOD_OWNERS: Array[Module]
-
-  def self.unsafe_method?: (untyped receiver, Symbol | String name) -> bool
-
   # An object which responds to `#path`, such as `File` or `Tempfile`.
   interface _Path
     def path: () -> String?
@@ -26,7 +22,7 @@ module ImageProcessing
     # or an accumulator object (`Vips::Image` or `MiniMagick::Tool`).
     def source: (untyped file) -> Builder
 
-    def convert: (format format) -> Builder
+    def convert: (format? format) -> Builder
 
     def loader: (**untyped options) -> Builder
 
@@ -146,7 +142,7 @@ module ImageProcessing
 
       def self.load_image: (untyped path_or_image, ?loader: String | Symbol | nil, ?autorot: bool, **untyped options) -> untyped
 
-      def self.save_image: (untyped image, String path, ?format? format, ?saver: String | Symbol | nil, ?quality: Integer?, **untyped options) -> untyped
+      def self.save_image: (untyped image, String path, ?format? format, ?saver: String | Symbol | nil, ?quality: Integer?, **untyped options) -> void
 
       def resize_to_limit: (Integer? width, Integer? height, **untyped options) -> untyped
 
@@ -154,13 +150,13 @@ module ImageProcessing
 
       def resize_to_fill: (Integer width, Integer height, **untyped options) -> untyped
 
-      def resize_and_pad: (Integer width, Integer height, ?gravity: String, ?extend: String?, ?background: untyped, ?alpha: bool?, **untyped options) -> untyped
+      def resize_and_pad: (Integer width, Integer height, ?gravity: String | Symbol, ?extend: String | Symbol | nil, ?background: Array[Numeric] | Numeric | nil, ?alpha: bool?, **untyped options) -> untyped
 
       def resize_to_cover: (Integer width, Integer height, **untyped options) -> untyped
 
       def rotate: (Numeric degrees, **untyped options) -> untyped
 
-      def composite: (untyped overlay, ?untyped _mode, ?mode: String, ?gravity: String, ?offset: [ Integer, Integer ]?, **untyped options) -> untyped
+      def composite: (untyped overlay, ?untyped _mode, ?mode: String | Symbol, ?gravity: String | Symbol, ?offset: [ Integer, Integer ]?, **untyped options) -> untyped
 
       def set: (*untyped args) -> untyped
 
@@ -201,18 +197,18 @@ module ImageProcessing
 
       def resize_to_fit: (Integer? width, Integer? height, **untyped options) -> untyped
 
-      def resize_to_fill: (Integer width, Integer height, ?gravity: String, **untyped options) -> untyped
+      def resize_to_fill: (Integer width, Integer height, ?gravity: String | Symbol, **untyped options) -> untyped
 
-      def resize_and_pad: (Integer width, Integer height, ?background: String | Symbol | Array[Numeric], ?gravity: String, **untyped options) -> untyped
+      def resize_and_pad: (Integer width, Integer height, ?background: String | Symbol | Array[Numeric], ?gravity: String | Symbol, **untyped options) -> untyped
 
       def resize_to_cover: (Integer width, Integer height, **untyped options) -> untyped
 
       def crop: (Integer left, Integer top, Integer width, Integer height) -> untyped
               | (String geometry) -> untyped
 
-      def rotate: (Numeric degrees, ?background: String | Symbol | Array[Numeric] | nil) -> untyped
+      def rotate: (Numeric | String degrees, ?background: String | Symbol | Array[Numeric] | nil) -> untyped
 
-      def composite: (?untyped overlay, ?mask: untyped, ?mode: String?, ?gravity: String?, ?offset: [ Integer, Integer ]?, ?args: String?) ?{ (untyped magick) -> void } -> untyped
+      def composite: (?untyped overlay, ?mask: untyped, ?mode: String | Symbol | nil, ?gravity: String | Symbol | nil, ?offset: [ Integer, Integer ]?, ?args: String?) ?{ (untyped magick) -> void } -> untyped
 
       def define: (String | Hash[Symbol | String, untyped] options) -> untyped
 

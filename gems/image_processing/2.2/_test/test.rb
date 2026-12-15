@@ -49,3 +49,19 @@ begin
 rescue ImageProcessing::Error => error
   error.message
 end
+
+# @type var reset: ImageProcessing::Builder
+reset = ImageProcessing::Vips.source("image.jpg").convert("png").convert(nil)
+reset.call
+
+vips = ImageProcessing::Vips::Processor.new
+vips.resize_and_pad(400, 400, gravity: :north_west, extend: :copy, background: [0, 0, 0])
+vips.resize_and_pad(400, 400, extend: "background", background: 255)
+vips.composite("overlay.png", mode: :atop, gravity: "south-east", offset: [10, 10])
+ImageProcessing::Vips::Processor.save_image(nil, "output.png", "png")
+
+magick = ImageProcessing::MiniMagick::Processor.new
+magick.rotate("180")
+magick.rotate(45, background: :transparent)
+magick.composite("overlay.png", mode: :over, gravity: "north-west")
+magick.resize_to_fill(400, 400, gravity: :center)
