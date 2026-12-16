@@ -30,7 +30,7 @@ task.assignee&.fetch("gid")
 task.memberships&.each { |membership| membership["section"] }
 task.custom_fields&.size
 task.custom_fields&.each do |custom_field|
-  custom_field["name"].upcase
+  custom_field["name"]&.upcase
   custom_field["display_value"]&.upcase
   custom_field["enum_value"]&.fetch("name")&.upcase
   custom_field["multi_enum_values"]&.map { |option| option["gid"] }
@@ -90,3 +90,38 @@ rescue Asana::Errors::NotFound => e
 rescue Asana::Errors::RateLimitEnforced => e
   e.retry_after_seconds + 1
 end
+
+# Resource data as records
+task_data["assignee"]&.fetch("gid")
+task_data["memberships"]&.each { |membership| membership["section"]&.fetch("name", nil) }
+task_data["external"]&.[]("data")
+task_data["likes"]&.map { |like| like["user"]&.[]("name") }
+task.memberships&.first&.[]("project")&.fetch("gid")
+task.external&.[]("gid")
+task.likes&.size
+task.workspace&.[]("name")
+
+project_data = project.to_h
+project_data["current_status"]&.[]("color")
+project_data["team"]&.fetch("gid")
+project_data["custom_field_settings"]&.map { |setting| setting["custom_field"]&.[]("name") }
+project.current_status&.[]("text")
+project.custom_field_settings&.map { |setting| setting["is_important"] }
+project.owner&.fetch("gid")
+
+section_data = client.sections.find_by_id("4").to_h
+section_data["project"]&.fetch("gid")
+section_data["projects"]&.map { |compact_project| compact_project["name"] }
+
+client.portfolios.find_by_id("5").to_h["members"]&.map { |member| member["gid"] }
+client.tags.find_by_id("6").to_h["followers"]&.size
+client.users.find_by_id("7").to_h["photo"]&.[]("image_128x128")
+client.users.find_by_id("7").photo&.[]("image_60x60")
+client.workspaces.find_by_id("1").to_h["email_domains"]&.first
+client.webhooks.get_all(workspace: workspace_gid).first&.to_h&.[]("filters")&.first&.[]("action")
+client.attachments.find_by_id("8").to_h["size"]&.+(1)
+client.custom_fields.find_by_id("9").to_h["enum_options"]&.map { |option| option["name"] }
+client.custom_fields.find_by_id("9").enum_options&.map { |option| option["color"] }
+client.stories.find_by_id("10").to_h["new_dates"]&.[]("due_on")
+client.stories.find_by_id("10").likes&.map { |like| like["gid"] }
+client.user_task_lists.find_by_id("11").to_h["owner"]&.fetch("gid")
