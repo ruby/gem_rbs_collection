@@ -174,6 +174,66 @@ module Asana
     # { fields: ['name'], expand: ['projects'], pretty: true }.
     type options = Hash[Symbol, untyped]
 
+    # An enum option as embedded in a custom field value
+    type enum_option = { "gid" => String, "resource_type" => String, "name" => String, ?"enabled" => bool, ?"color" => String }
+
+    # A task's data as Resource#to_h returns it: only gid is always
+    # present; other keys appear when the request's fields option names them.
+    type task_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"name" => String,
+      ?"assignee" => Hash[String, String]?,
+      ?"assignee_status" => String?,
+      ?"assignee_section" => Hash[String, String]?,
+      ?"completed" => bool,
+      ?"completed_at" => String?,
+      ?"created_at" => String,
+      ?"custom_fields" => Array[custom_field_value],
+      ?"dependencies" => Array[Hash[String, String]],
+      ?"dependents" => Array[Hash[String, String]],
+      ?"due_at" => String?,
+      ?"due_on" => String?,
+      ?"external" => Hash[String, String]?,
+      ?"followers" => Array[Hash[String, String]],
+      ?"html_notes" => String,
+      ?"is_rendered_as_separator" => bool,
+      ?"memberships" => Array[Hash[String, Hash[String, String]]],
+      ?"modified_at" => String,
+      ?"notes" => String,
+      ?"num_subtasks" => Integer,
+      ?"parent" => Hash[String, String]?,
+      ?"permalink_url" => String,
+      ?"projects" => Array[Hash[String, String]],
+      ?"start_at" => String?,
+      ?"start_on" => String?,
+      ?"tags" => Array[Hash[String, String]],
+      ?"workspace" => Hash[String, String]
+    }
+
+    # A custom field value as embedded in a task's or project's
+    # custom_fields; the *_value key present depends on resource_subtype.
+    type custom_field_value = {
+      "gid" => String,
+      "resource_type" => String,
+      "name" => String,
+      ?"type" => String,
+      "resource_subtype" => String,
+      ?"display_value" => String?,
+      ?"enabled" => bool,
+      ?"number_value" => (Integer | Float)?,
+      ?"precision" => Integer,
+      ?"text_value" => String?,
+      ?"enum_value" => enum_option?,
+      ?"multi_enum_values" => Array[enum_option],
+      ?"enum_options" => Array[enum_option],
+      ?"date_value" => { "date" => String, "date_time" => String? }?,
+      ?"people_value" => Array[Hash[String, String]],
+      ?"is_formula_field" => bool,
+      ?"is_value_read_only" => bool
+    }
+
     # Resource class methods take the client they send requests through:
     # an Asana::HttpClient when reached through Asana::Client's proxies, or an
     # Asana::Client when called directly (it answers the same verbs).
@@ -429,7 +489,7 @@ module Asana
       def public: %a{implicitly-returns-nil} () -> bool
       def members: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
       def followers: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
-      def custom_fields: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
+      def custom_fields: %a{implicitly-returns-nil} () -> Array[custom_field_value]
       def custom_field_settings: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
       attr_reader color: String?
       def notes: %a{implicitly-returns-nil} () -> String
@@ -573,6 +633,7 @@ module Asana
       include AttachmentUploading
       include EventSubscription
 
+      def to_h: () -> task_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader resource_subtype: String
@@ -581,7 +642,7 @@ module Asana
       def created_at: %a{implicitly-returns-nil} () -> String
       def completed: %a{implicitly-returns-nil} () -> bool
       attr_reader completed_at: String?
-      def custom_fields: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
+      def custom_fields: %a{implicitly-returns-nil} () -> Array[custom_field_value]
       attr_reader due_on: String?
       attr_reader due_at: String?
       attr_reader external: Hash[String, String]?

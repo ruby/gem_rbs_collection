@@ -29,6 +29,19 @@ task.name&.strip
 task.assignee&.fetch("gid")
 task.memberships&.each { |membership| membership["section"] }
 task.custom_fields&.size
+task.custom_fields&.each do |custom_field|
+  custom_field["name"].upcase
+  custom_field["display_value"]&.upcase
+  custom_field["enum_value"]&.fetch("name")&.upcase
+  custom_field["multi_enum_values"]&.map { |option| option["gid"] }
+  custom_field["number_value"]&.round
+end
+task_data = task.to_h
+task_data["gid"].length
+task_data["name"]&.upcase
+task_data["completed"]
+task_data["custom_fields"]&.first&.fetch("resource_subtype")
+project.custom_fields&.map { |custom_field| custom_field["gid"] }
 task.subtasks(per_page: 50).each { |subtask| subtask.gid }
 task.dependencies.to_a.size
 task.stories.each { |story| story.created_at }
