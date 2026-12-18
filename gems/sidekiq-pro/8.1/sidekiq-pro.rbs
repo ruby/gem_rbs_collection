@@ -1,0 +1,749 @@
+# This RBS is unofficial.
+# The above declaration is a requirement for publishing the RBS for sidekiq-pro and sidekiq-ent, so please do not remove it.
+
+class Sidekiq::CLI
+  def self.banner: () -> untyped
+end
+
+# Enable various reliability add-ons:
+#
+#   Sidekiq.configure_server do |config|
+#     config.super_fetch!
+#     config.reliable_scheduler!
+#     # enable both
+#     config.reliable!
+#   end
+#
+class Sidekiq::Config
+  def super_fetch!: (?::Hash[untyped, untyped] options) { (?) -> untyped } -> nil
+
+  def reliable_scheduler!: () -> untyped
+
+  def reliable!: () -> untyped
+end
+
+module Sidekiq
+  class Batch
+    class Empty
+      include Sidekiq::Job
+
+      def perform: () -> nil
+    end
+
+    def self.newbid: () -> untyped
+
+    class NoSuchBatch < StandardError
+    end
+
+    class Immutable < RuntimeError
+    end
+
+    ONE_DAY: untyped
+
+    EXPIRY: untyped
+
+    # Controls how long a batch record "lingers" in Redis before expiring.
+    # This allows APIs like Status#poll to check batch status even after
+    # the batch succeeds and is no longer needed.  You can lower this
+    # constant if you create lots of batches, want to reclaim the memory
+    # and don't use polling.
+    LINGER: untyped
+
+    # set this per batch to override LINGER, e.g.
+    #   batch = Sidekiq::Batch.new
+    #   batch.linger = 600 # 10 minutes
+    #   batch.jobs { ... }
+    attr_accessor linger: untyped
+
+    VALID_EVENTS: ::Array["complete" | "success" | "death"]
+
+    attr_reader bid: untyped
+
+    attr_reader callbacks: untyped
+
+    attr_reader parent_bid: untyped
+
+    attr_accessor description: untyped
+
+    attr_accessor callback_queue: untyped
+
+    def initialize: (?untyped? bid) -> void
+
+    def parent: () -> (untyped | nil)
+
+    def expiry: () -> untyped
+
+    def created_at: () -> untyped
+
+    def expires_at: () -> untyped
+
+    # Retrieve the current set of JIDs associated with this batch.
+    def jids: () -> untyped
+
+    def include?: (untyped jid) -> untyped
+
+    alias valid? include?
+
+    def invalidate_all: () -> untyped
+
+    def invalidate_jids: (*untyped jids) -> untyped
+
+    def invalidated?: () -> untyped
+
+    def status: () -> untyped
+
+    def mutable?: () -> untyped
+
+    #
+    # Call a method upon completion or success of a batch.  You
+    # may pass a bare Class, which will call "on_#{event}", or a
+    # String with the exact 'Class#method' to call.
+    #
+    #   batch.on(:complete, MyClass)
+    #   batch.on(:success, 'MyClass#foo')
+    #   batch.on(:complete, MyClass, :email => current_user.email)
+    #   batch.on(:death, MyClass, :email => current_user.email)
+    #
+    # The Class should implement a method signature like this:
+    #
+    #   def on_complete(status, options)
+    #   end
+    #
+    def on: (untyped event, untyped call, ?::Hash[untyped, untyped] options) -> untyped
+
+    #
+    # Pass in a block which pushes all the work associated
+    # with this batch to Sidekiq.
+    #
+    # Returns the set of JIDs added to the batch.
+    #
+    # Note: all jobs defined within the block are pushed to Redis atomically
+    # so either the entire set of jobs are defined successfully or none at all.
+    def jobs: () ?{ (?) -> untyped } -> untyped
+
+    # Not a public API
+    def register: (untyped jid) -> untyped
+  end
+end
+
+module Sidekiq
+  class Batch
+    class Callback
+      include Sidekiq::Job
+
+      SUCCESS: "success"
+
+      COMPLETE: "complete"
+
+      DEATH: "death"
+
+      def perform: (untyped event, untyped bid, ?::String queue) -> untyped
+    end
+  end
+end
+
+module Sidekiq
+  module BatchClient
+    def flush: (untyped conn) -> (nil | untyped)
+  end
+end
+
+class Sidekiq::Batch::Status
+  def dead?: () -> untyped
+
+  # Callers can scan the DeadSet for the given JIDs to
+  # find the canonical copy of the job.
+  def dead_jids: () -> untyped
+
+  def death_at: () -> untyped
+end
+
+class Sidekiq::Batch::DeadSet
+  include Enumerable[untyped]
+
+  def size: () -> untyped
+
+  def each: () { (untyped) -> untyped } -> untyped
+end
+
+module Sidekiq
+  class Batch
+    class Client
+      include Sidekiq::ClientMiddleware
+
+      def call: (untyped job_class, untyped msg, untyped queue, untyped redis_pool) { () -> untyped } -> untyped
+    end
+
+    class Server
+      include Sidekiq::ServerMiddleware
+
+      def call: (untyped inst, untyped job, untyped queue) { () -> untyped } -> untyped
+    end
+  end
+end
+
+module Sidekiq
+  class Batch
+    #
+    # A snapshot in time of the current Batch status.
+    #
+    # * total - number of jobs in this batch.
+    # * pending - number of jobs which have not reported success yet.
+    # * failures - number of jobs which have failed.
+    #
+    # Batch job(s) can fail and be retried through Sidekiq's retry feature.
+    # For this reason, a batch is considered complete once all jobs have
+    # been executed, even if one or more executions was a failure.
+    class Status
+      attr_reader bid: untyped
+
+      attr_reader failures: untyped
+
+      attr_reader pending: untyped
+
+      attr_reader total: untyped
+
+      def initialize: (untyped bid) -> void
+
+      def load_data: (untyped bid) -> untyped
+
+      def parent_bid: () -> untyped
+
+      def parent_batch: () -> (untyped | nil)
+
+      def parent: () -> (untyped | nil)
+
+      def child_count: () -> untyped
+
+      def linger: () -> untyped
+
+      def expiry: () -> untyped
+
+      def description: () -> untyped
+
+      def callbacks: () -> untyped
+
+      def complete_at: () -> untyped
+
+      def success_at: () -> untyped
+
+      def created_at: () -> untyped
+
+      def expires_at: () -> untyped
+
+      # Remove all info about this batch from Redis.  The main batch
+      # data hash is kept around for 24 hours so it can be queried for status
+      # after success.
+      #
+      # Returns the bid if anything was deleted, nil if nothing was deleted.
+      def delete: () -> untyped
+
+      def deleted?: () -> untyped
+
+      def jids: () -> untyped
+
+      def include?: (untyped jid) -> untyped
+
+      # returns true if any or all jids in the batch have been invalidated.
+      def invalidated?: () -> untyped
+
+      def success_pct: () -> (0 | untyped)
+
+      def pending_pct: () -> (0 | untyped)
+
+      def failure_pct: () -> (0 | untyped)
+
+      # A Batch is considered complete when no jobs are pending or
+      # the only pending jobs have already failed.  Any child batches
+      # must have also completed.
+      def complete?: () -> untyped
+
+      def join: () -> untyped
+
+      def poll: (?::Integer polling_sleep) -> true
+
+      def failed_jids: () -> untyped
+
+      def data: () -> { is_complete: untyped, bid: untyped, total: untyped, pending: untyped, description: untyped, failures: untyped, created_at: untyped, complete_at: untyped, success_at: untyped, death_at: untyped }
+
+      def to_json: () -> untyped
+    end
+  end
+end
+
+module Sidekiq
+  module Middleware
+    module Server
+      #
+      # Send Sidekiq job metrics to a statsd server.
+      #
+      # Sets global metrics for tracking total jobs, all metrics
+      # include queue and worker tags for more context.
+      #
+      #   sidekiq.jobs.count
+      #   sidekiq.jobs.success
+      #   sidekiq.jobs.failure
+      #
+      # To configure the Statsd connection, you set the global:
+      #
+      #   Sidekiq::Pro.dogstatsd = ->{ Datadog::Statsd.new("hostname", 8125) }
+      #
+      class Statsd
+        include Sidekiq::ServerMiddleware
+
+        # override this Proc if you want to add job-specific tags
+        DEFAULT_OPTIONS: untyped
+
+        attr_accessor self.options: untyped
+
+        def call: (untyped inst, untyped job, untyped queue) { () -> untyped } -> untyped
+
+        def now: () -> untyped
+      end
+    end
+  end
+end
+
+module Sidekiq
+  # Allows enumeration of all Batches in Redis.
+  # Example:
+  #
+  #   Sidekiq::BatchSet.new.each do |status|
+  #     puts status.bid
+  #   end
+  class BatchSet
+    include Enumerable[untyped]
+
+    def size: () -> untyped
+
+    def each: () { (untyped) -> untyped } -> untyped
+  end
+
+  class Queue
+    # Delete a job from the given queue.
+    #
+    # If the queue is being modified concurrently (e.g. another process is
+    # pulling jobs from this queue), it is possible for the job to be "missed".
+    # We iterate through the queue backwards to minimize this possibility.
+    def delete_job: (untyped jid) -> untyped
+
+    # Remove all jobs in the queue with the given class.
+    # Accepts a String or Class but make sure to pass the fully
+    # qualified Class name if you use a String.
+    def delete_by_class: (untyped klass) -> untyped
+
+    def unpause!: () -> untyped
+
+    def pause!: () -> untyped
+  end
+end
+
+module Sidekiq
+  module Pro
+    # Adds pause queue support to Sidekiq's basic fetch strategy.
+    module BasicFetch
+      def initialize: (untyped config) -> void
+
+      def notify: (untyped verb, untyped payload) -> untyped
+
+      def queues_cmd: () -> untyped
+    end
+  end
+
+  class BasicFetch
+    prepend ::Sidekiq::Pro::BasicFetch
+  end
+end
+
+module Sidekiq
+  module Pro
+    class BatchStatus
+      def initialize: (untyped app, ?::Hash[untyped, untyped] options) -> void
+
+      def call: (untyped env) -> untyped
+    end
+  end
+end
+
+module Sidekiq::Pro
+  Message: untyped
+
+  #
+  # Allows for real-time configuration updates to be published to all
+  # Sidekiq processes cluster-wise.  For example, pausing and unpausing
+  # queues is now instantaneous via this mechanism.
+  #
+  # Event listeners register their interest via #register and must
+  # supply a `notify(verb, payload)` method.
+  #
+  #   Sidekiq::Pro::Config.register(self)
+  #
+  # You can broadcast a config event via `publish`:
+  #
+  #   Sidekiq::Pro::Config.publish(:boom, { 'some' => 'info' })
+  #
+  # The `notify` method on all registered listeners on all Sidekiq processes
+  # will be called.
+  #
+  # NOTE: pubsub is not persistent so you need to ensure that your listeners
+  # can pull the current state of the system from Redis.
+  #
+  class ConfigListener
+    include Sidekiq::Component
+
+    CHANNEL: "sidekiq:config"
+
+    def initialize: (untyped config) -> void
+
+    def register: (untyped handler) -> untyped
+
+    # Takes a connection because it should be called as part of a larger
+    # `multi` block to update Redis.
+    def publish: (untyped conn, untyped verb, untyped payload) -> untyped
+
+    def start: () -> untyped
+
+    def terminate: (?wait: bool) -> untyped
+  end
+end
+
+#
+# Require in your initializer:
+#
+#   require 'sidekiq/pro/expiry'
+#
+# Use like:
+#
+#   class MyJob
+#     include Sidekiq::Job
+#     sidekiq_options expires_in: 30.minutes
+#
+module Sidekiq::Middleware::Expiry
+  class Client
+    include Sidekiq::ClientMiddleware
+
+    def call: (untyped inst, untyped job, untyped queue, untyped redis_pool) { () -> untyped } -> untyped
+  end
+
+  class Server
+    include Sidekiq::ServerMiddleware
+
+    def call: (untyped inst, untyped job, untyped queue) { () -> untyped } -> untyped
+  end
+end
+
+module Sidekiq
+  module Job
+    attr_accessor bid: untyped
+
+    def batch: () -> (untyped | nil)
+
+    # Verify the job is still considered part of the batch.
+    def valid_within_batch?: () -> untyped
+  end
+end
+
+class Sidekiq::Config
+  def statsd=: (untyped thing) -> untyped
+
+  alias dogstatsd= statsd=
+
+  def metrics: () ?{ (untyped) -> untyped } -> untyped
+end
+
+module Sidekiq
+  # ##########
+  # Provide implicit `metrics` accessor inside server middleware
+  # and server components.
+  module ServerMiddleware
+    def metrics: () { (?) -> untyped } -> untyped
+  end
+
+  module Component
+    def metrics: () { (?) -> untyped } -> untyped
+  end
+
+  module Pro
+    #
+    # Track useful metrics within Sidekiq Pro and Sidekiq Enterprise.
+    # Set to something that quacks like a ::Datadog::Statsd object from the dogstatsd-ruby gem.
+    #
+    # Datadog::Statsd is a big improvement over basic Statsd, it is recommended.
+    # Configure it in your initializer like this:
+    #
+    #   Sidekiq::Pro.dogstatsd = ->{ ::Datadog::Statsd.new("metrics.acmecorp.com", 8125) }
+    #
+    def self.dogstatsd=: (untyped thing) -> untyped
+
+    def self.metrics: () { (?) -> untyped } -> untyped
+
+    module Metrics
+      #
+      # Support for the improved Statsd API published by Datadog in the dogstatsd-ruby gem.
+      class Dogstatsd
+        include Sidekiq::Component
+
+        attr_reader statsd: untyped
+
+        def initialize: (untyped config, untyped statsd) -> void
+
+        def location: () -> untyped
+
+        def increment: (untyped name, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def decrement: (untyped name, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def gauge: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def count: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def histogram: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def distribution: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def distribution_time: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) { () -> untyped } -> untyped
+
+        def timing: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def set: (untyped name, untyped value, ?::Hash[untyped, untyped] opts) -> untyped
+
+        def time: (untyped name, ?::Hash[untyped, untyped] opts) { () -> untyped } -> untyped
+
+        def batch: () { (?) -> untyped } -> untyped
+
+        def enabled?: () -> true
+
+        def now: () -> untyped
+      end
+
+      #
+      # Support for no metrics
+      class Nil
+        include Sidekiq::Component
+
+        def initialize: (untyped config) -> void
+
+        def enabled?: () -> false
+
+        def decrement: (untyped name, ?untyped? opts) -> nil
+
+        def increment: (untyped name, ?untyped? opts) -> nil
+
+        def gauge: (untyped name, untyped value, ?untyped? opts) -> nil
+
+        def count: (untyped name, untyped value, ?untyped? opts) -> nil
+
+        def set: (untyped name, untyped value, ?untyped? opts) -> nil
+
+        def histogram: (untyped name, untyped value, ?untyped? opts) -> nil
+
+        def distribution: (untyped name, untyped value, ?untyped? opts) -> nil
+
+        def distribution_time: (untyped name, untyped value, ?untyped? opts) { () -> untyped } -> untyped
+
+        def timing: (untyped name, untyped value, ?untyped? opts) -> nil
+
+        def time: (untyped name, ?untyped? opts) { () -> untyped } -> untyped
+
+        def batch: () { (untyped) -> untyped } -> untyped
+      end
+    end
+  end
+end
+
+module Sidekiq
+  # Reliable push is designed to handle transient network failures,
+  # which cause the client to fail to deliver jobs to Redis.  It is not
+  # designed to be a perfectly reliable client but rather an incremental
+  # improvement over the existing client which will just fail in the face
+  # of any networking error.
+  #
+  # Each client process has a local queue, used for storage if a network problem
+  # is detected.  Jobs are pushed to that queue if normal delivery fails.  If
+  # normal delivery succeeds, the local queue is drained of any stored jobs.
+  #
+  # The standard `Sidekiq::Client.push` API returns a JID if the push to redis succeeded
+  # or raises an error if there was a problem.  With reliable push activated,
+  # no Redis networking errors will be raised.
+  #
+  module ReliableClient
+    # Raised if we try to save more than `backup_limit` client payloads.
+    class BufferFull < RuntimeError
+    end
+
+    def local_queue: () -> untyped
+
+    def raw_push: (untyped payloads) -> true
+
+    def drain: () -> untyped
+
+    def save_locally: (untyped pool, untyped payloads, untyped ex) -> untyped
+  end
+
+  class Client
+    def self.reliable_push!: () -> true
+  end
+end
+
+# Implements Lua-based schedule enqueuer
+module Sidekiq
+  module Scheduled
+    class FastEnq < Sidekiq::Scheduled::Enq
+      include Sidekiq::Component
+
+      def initialize: (untyped config) -> void
+
+      def enqueue_jobs: (?untyped now, ?untyped enq, ?untyped sorted_sets) -> untyped
+    end
+  end
+end
+
+module Sidekiq
+  module Pro
+    module Scripting
+      LUA_SCRIPTS: ::Hash[::Symbol, ::String]
+
+      SHAS: ::Hash[untyped, untyped]
+
+      def self.bootstrap: (untyped component) -> untyped
+
+      def self.call: (?untyped? conn, untyped name, untyped keys, untyped args, untyped component) -> untyped
+    end
+  end
+end
+
+module Sidekiq
+  # Allow targeting of Sidekiq API calls within a block
+  # to a specific shard. Usage:
+  #
+  #   Sidekiq.via(SOME_POOL) do
+  #     Sidekiq::Queue.all.sum(&:size)
+  #   end
+  def self.via: (untyped pool) { () -> untyped } -> untyped
+end
+
+module Sidekiq::Pro
+  #
+  # Provides reliable queue processing
+  #
+  # 1. retrieve the work while pushing it to our private queue for this process.
+  # 2. process the work
+  # 3. acknowledge the work by removing it from our private queue
+  #
+  # This process naturally has a drawback: if a job leads to the death of a Sidekiq
+  # process we will recover and execute it over and over, killing the process each time. This
+  # is known as a `poison pill`.
+  #
+  # super_fetch accounts for this two ways:
+  #
+  # 1. We run the recovery process intermittently, so we aren't killing processes rapidly.
+  #    By default super_fetch runs the recovery logic at most once per hour.
+  # 2. We track the number of times we've recovered a given JID. After N recoveries, we
+  #    kill the job so it does not poison the system forever.
+  #
+  class SuperFetch
+    PoisonPill: untyped
+
+    include Sidekiq::Component
+
+    attr_reader paused: untyped
+
+    attr_accessor orphan_handler: untyped
+
+    def initialize: (untyped capsule) -> void
+
+    def setup: (untyped block) -> untyped
+
+    def startup: () -> untyped
+
+    def terminate: () -> untyped
+
+    def check: () -> (untyped | nil)
+
+    def name: () -> untyped
+
+    def bulk_requeue: (*untyped) -> untyped
+
+    def private_queue: (untyped q) -> ::String
+
+    def queues: () -> untyped
+
+    def orphan_check?: () -> (false | untyped)
+
+    # This method is extra paranoid verification to check Redis for any possible
+    # orphaned queues with jobs. If we change queue names and lose jobs in the meantime,
+    # this will find old queues with jobs and rescue them. This does not happen often
+    # and so this check does not need to run often. Most orphaned jobs will be found
+    # by cleanup_the_dead.
+    def check_for_orphans: () -> untyped
+
+    # this method iterates thru all registered super_processes and, if their heartbeat
+    # does not exist, iterates thru their work queues and re-enqueues any pending jobs
+    def cleanup_the_dead: () -> (0 | untyped)
+
+    def recover_orphan: (untyped conn, untyped working_queue, untyped public_queue) -> (nil | untyped)
+
+    def notify_orphan: (untyped jobstr, ?untyped? pill) -> (nil | untyped)
+
+    def listen_for_pauses: () -> untyped
+
+    def notify: (untyped verb, untyped payload) -> untyped
+
+    def wait_for_heartbeat: () -> untyped
+
+    # This method can run multiple times, needs to be idempotent
+    def register_myself: () -> untyped
+
+    def retrieve_work: () -> (nil | untyped)
+
+    def get_job: () -> (nil | untyped)
+
+    def active_queues: () -> untyped
+
+    class UnitOfWork
+      attr_accessor queue: untyped
+
+      attr_accessor job: untyped
+
+      attr_accessor local_queue: untyped
+
+      attr_accessor config: untyped
+
+      def initialize: (untyped queue, untyped job, untyped local_queue, untyped config) -> void
+
+      def acknowledge: () -> (1 | untyped)
+
+      # To ensure consistency in the batch pending counts, we have to move
+      # job acknowledgment inside the batch acknowledgment transaction
+      def super_ack: (untyped conn) -> untyped
+
+      def queue_name: () -> untyped
+
+      def requeue: () -> untyped
+    end
+  end
+end
+
+module Sidekiq
+  module Pro
+    VERSION: ::String
+
+    MAJOR: ::Integer
+
+    def self.gem_version: () -> untyped
+  end
+end
+
+module Sidekiq::Pro
+  module Web
+    ROOT: untyped
+
+    module Helpers
+      def product_version: () -> ::String
+    end
+
+    def self.with: (redis_pool: untyped) -> untyped
+
+    def self.registered: (untyped app) -> untyped
+  end
+end
