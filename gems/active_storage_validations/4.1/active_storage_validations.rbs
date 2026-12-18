@@ -1,0 +1,549 @@
+module ActiveStorageValidations
+  VERSION: String
+
+  def self.infer_file_field_accept: () -> bool
+
+  def self.infer_file_field_accept=: (bool value) -> bool
+
+  def self.command_timeout: () -> (ActiveSupport::Duration | Numeric | nil)
+
+  def self.command_timeout=: (ActiveSupport::Duration | Numeric | nil value) -> (ActiveSupport::Duration | Numeric | nil)
+
+  def self.configure: [T] () { (singleton(ActiveStorageValidations)) -> T } -> T
+
+  module FormBuilder
+    def file_field: (Symbol | String method, ?Hash[Symbol, untyped] options) -> untyped
+  end
+
+  module ASVBlobMetadatable
+    def active_storage_validations_metadata: () -> Hash[String, Integer | Float | bool | String]
+
+    def merge_into_active_storage_validations_metadata: (Hash[Symbol | String, untyped] hash) -> Hash[String, Integer | Float | bool | String]
+
+    def normalize_active_storage_validations_metadata_for_aws: (Hash[Symbol | String, untyped] hash) -> Hash[String, String]
+
+    def remove_active_storage_validations_metadata!: () -> Hash[untyped, untyped]
+  end
+
+  module ASVSymbolizable
+    module ClassMethods
+      def to_sym: () -> Symbol
+    end
+  end
+
+  module ASVErrorable
+    def initialize_error_options: (Hash[Symbol, untyped] options, ?untyped file) -> Hash[Symbol, untyped]
+
+    def add_error: (untyped record, Symbol | String attribute, Symbol error_type, **untyped errors_options) -> untyped
+  end
+
+  module ASVLoggable
+    def logger: () -> untyped
+  end
+
+  module ASVAnalyzable
+    DEFAULT_IMAGE_PROCESSOR: Symbol
+    CONTENT_TYPE_METADATA_KEYS: Array[Symbol]
+  end
+
+  module ASVCommandable
+    TERM_GRACE_SECONDS: Integer
+
+    class CommandResult < Struct[untyped]
+      attr_accessor stdout: String?
+      attr_accessor stderr: String?
+      attr_accessor status: Process::Status?
+      attr_accessor timed_out: bool?
+
+      def self.new: (?stdout: String?, ?stderr: String?, ?status: Process::Status?, ?timed_out: bool?) -> instance
+
+      def initialize: (?stdout: String?, ?stderr: String?, ?status: Process::Status?, ?timed_out: bool?) -> void
+
+      def success?: () -> bool
+    end
+  end
+
+  class ASVAttachableAdapter
+    def self.wrap: (untyped attachable, file_supported: bool) -> Base
+
+    def self.filename_for: (untyped file) -> (ActiveStorage::Filename | String | nil)
+
+    class Base
+      def initialize: (untyped attachable, file_supported: bool) -> void
+
+      def content_type: () -> String?
+
+      def filename: () -> (ActiveStorage::Filename | String | nil)
+
+      def read: (?max_byte_size: Integer?) -> String?
+
+      def rewind: () -> untyped
+
+      def with_media_path: [T] (untyped tempfile) { (String path) -> T } -> T
+    end
+
+    class Blob < Base
+    end
+
+    class SignedId < Blob
+    end
+
+    class Uploaded < Base
+    end
+
+    class HashIo < Base
+    end
+
+    class FileLike < Base
+    end
+
+    class Path < FileLike
+    end
+
+    class Unsupported < Base
+    end
+  end
+
+  class AttachedValidator < ActiveModel::EachValidator
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    ERROR_TYPES: Array[Symbol]
+
+    def check_validity!: () -> void
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class BaseComparisonValidator < ActiveModel::EachValidator
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    AVAILABLE_CHECKS: Array[Symbol]
+
+    def initialize: (*untyped args) -> void
+
+    def check_validity!: () -> void
+
+    def validate_each: (untyped record, Symbol attribute, untyped value) -> untyped
+  end
+
+  class SizeValidator < BaseComparisonValidator
+    ERROR_TYPES: Array[Symbol]
+
+    def number_to_human_size: (Numeric | String number, ?Hash[Symbol, untyped] options) -> String
+  end
+
+  class TotalSizeValidator < BaseComparisonValidator
+    ERROR_TYPES: Array[Symbol]
+
+    def number_to_human_size: (Numeric | String number, ?Hash[Symbol, untyped] options) -> String
+  end
+
+  class LimitValidator < ActiveModel::EachValidator
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    AVAILABLE_CHECKS: Array[Symbol]
+    ERROR_TYPES: Array[Symbol]
+
+    def check_validity!: () -> untyped
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class ContentTypeValidator < ActiveModel::EachValidator
+    include ASVAnalyzable
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    AVAILABLE_CHECKS: Array[Symbol]
+    AVAILABLE_SPOOFING_PROTECTION_VALUES: Array[bool | Symbol]
+    ERROR_TYPES: Array[Symbol]
+    METADATA_KEYS: Array[Symbol]
+
+    class Context < Struct[untyped]
+      attr_accessor authorized_content_types: Array[untyped]
+      attr_accessor content_type: String?
+      attr_accessor filename: untyped
+
+      def self.new: (?Array[untyped] authorized_content_types, ?String? content_type, ?untyped filename) -> instance
+    end
+
+    def check_validity!: () -> untyped
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class DimensionValidator < ActiveModel::EachValidator
+    include ASVAnalyzable
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    AVAILABLE_CHECKS: Array[Symbol]
+    ERROR_TYPES: Array[Symbol]
+    METADATA_KEYS: Array[Symbol]
+
+    def check_validity!: () -> untyped
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class AspectRatioValidator < ActiveModel::EachValidator
+    include ASVAnalyzable
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    AVAILABLE_CHECKS: Array[Symbol]
+    NAMED_ASPECT_RATIOS: Array[Symbol]
+    ASPECT_RATIO_REGEX: Regexp
+    ERROR_TYPES: Array[Symbol]
+    PRECISION: Integer
+    METADATA_KEYS: Array[Symbol]
+
+    def check_validity!: () -> untyped
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class DurationValidator < BaseComparisonValidator
+    include ASVAnalyzable
+
+    ERROR_TYPES: Array[Symbol]
+    METADATA_KEYS: Array[Symbol]
+  end
+
+  class PagesValidator < BaseComparisonValidator
+    include ASVAnalyzable
+
+    ERROR_TYPES: Array[Symbol]
+    METADATA_KEYS: Array[Symbol]
+
+    def number_to_delimited: (Numeric | String number, ?Hash[Symbol, untyped] options) -> String
+  end
+
+  class ProcessableFileValidator < ActiveModel::EachValidator
+    include ASVAnalyzable
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    ERROR_TYPES: Array[Symbol]
+    METADATA_KEYS: Array[Symbol]
+    VIPS_UNTRUSTED_CONTENT_TYPES: Array[String]
+
+    def self.vips_untrusted_operations_blocked?: () -> bool
+
+    def self.reset_vips_untrusted_operations_blocked_cache!: () -> untyped
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class WithAudioValidator < ActiveModel::EachValidator
+    include ASVAnalyzable
+    include ASVErrorable
+    extend ASVSymbolizable::ClassMethods
+
+    ERROR_TYPES: Array[Symbol]
+    METADATA_KEYS: Array[Symbol]
+
+    def validate_each: (untyped record, Symbol attribute, untyped _value) -> untyped
+  end
+
+  class Analyzer
+    include ASVCommandable
+    include ASVLoggable
+
+    attr_reader attachable: untyped
+
+    def initialize: (untyped attachable, ?timeout: ActiveSupport::Duration | Numeric | nil) -> void
+
+    def content_type: () -> Hash[Symbol, String]?
+
+    def metadata: () -> Hash[Symbol, untyped]
+
+    class ContentTypeAnalyzer < Analyzer
+      class CommandLineToolNotInstalledError < StandardError
+      end
+
+      class File < ContentTypeAnalyzer
+      end
+
+      class Magika < ContentTypeAnalyzer
+      end
+    end
+
+    class ImageAnalyzer < Analyzer
+      def self.reset_supported_analyzers_cache!: () -> Hash[Class, bool]
+
+      def self.supported_analyzers: () -> Hash[Class, bool]
+
+      class ImageMagick < ImageAnalyzer
+        class ImageInfo < Struct[untyped]
+          attr_accessor width: Integer?
+          attr_accessor height: Integer?
+          attr_accessor orientation: String?
+
+          def self.new: (?width: Integer?, ?height: Integer?, ?orientation: String?) -> instance
+
+          def initialize: (?width: Integer?, ?height: Integer?, ?orientation: String?) -> void
+
+          def valid?: () -> bool
+
+          def []: (Symbol | String key) -> untyped
+        end
+      end
+
+      class Vips < ImageAnalyzer
+        ROTATIONS: Regexp
+      end
+    end
+
+    class NullAnalyzer < Analyzer
+    end
+
+    class VideoAnalyzer < Analyzer
+    end
+
+    class AudioAnalyzer < Analyzer
+    end
+
+    class PdfAnalyzer < Analyzer
+      PAGE_SIZE_NUMBER: Regexp
+    end
+  end
+
+  module Matchers
+    def self.stub_method: [T] (untyped object, Symbol | String method, untyped result) { () -> T } -> T
+
+    def self.mock_metadata: [T] (untyped attachment, ?Hash[Symbol | String, untyped] metadata) { () -> T } -> T
+
+    def validate_aspect_ratio_of: (Symbol | String attribute_name) -> AspectRatioValidatorMatcher
+
+    def validate_attached_of: (Symbol | String attribute_name) -> AttachedValidatorMatcher
+
+    def validate_content_type_of: (Symbol | String attribute_name) -> ContentTypeValidatorMatcher
+
+    def validate_dimensions_of: (Symbol | String attribute_name) -> DimensionValidatorMatcher
+
+    def validate_duration_of: (Symbol | String attribute_name) -> DurationValidatorMatcher
+
+    def validate_limits_of: (Symbol | String name) -> LimitValidatorMatcher
+
+    def validate_pages_of: (Symbol | String attribute_name) -> PagesValidatorMatcher
+
+    def validate_processable_file_of: (Symbol | String name) -> ProcessableFileValidatorMatcher
+
+    def validate_size_of: (Symbol | String attribute_name) -> SizeValidatorMatcher
+
+    def validate_total_size_of: (Symbol | String attribute_name) -> TotalSizeValidatorMatcher
+
+    def validate_with_audio_of: (Symbol | String attribute_name) -> WithAudioValidatorMatcher
+
+    module ASVAllowBlankable
+      def initialize_allow_blankable: () -> nil
+
+      def allow_blank: () -> self
+    end
+
+    module ASVContextable
+      def initialize_contextable: () -> nil
+
+      def on: (Symbol | Array[Symbol] context) -> self
+    end
+
+    module ASVExceptOnable
+      def initialize_except_onable: () -> nil
+
+      def except_on: (Symbol | Array[Symbol] context) -> self
+    end
+
+    module ASVMessageable
+      def initialize_messageable: () -> nil
+
+      def with_message: (String | Symbol custom_message) -> self
+    end
+
+    module ASVRspecable
+      def initialize_rspecable: () -> Array[untyped]
+
+      def description: () -> String
+
+      def failure_message: () -> String
+
+      def failure_message_when_negated: () -> String
+    end
+
+    module ASVSpoofingProtectable
+      UNSET: Object
+
+      def initialize_spoofing_protectable: () -> Object
+
+      def spoofing_protection: (?bool | Symbol value) -> self
+    end
+
+    module ASVTimeoutable
+      UNSET: Object
+
+      def initialize_timeoutable: () -> Object
+
+      def timeout: (ActiveSupport::Duration | Numeric | nil value) -> self
+    end
+
+    class BaseComparisonValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def less_than: (Numeric | ActiveSupport::Duration value) -> self
+
+      def less_than_or_equal_to: (Numeric | ActiveSupport::Duration value) -> self
+
+      def greater_than: (Numeric | ActiveSupport::Duration value) -> self
+
+      def greater_than_or_equal_to: (Numeric | ActiveSupport::Duration value) -> self
+
+      def between: (Range[Numeric] | Range[ActiveSupport::Duration] range) -> self
+
+      def equal_to: (Numeric | ActiveSupport::Duration value) -> self
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class SizeValidatorMatcher < BaseComparisonValidatorMatcher
+    end
+
+    class TotalSizeValidatorMatcher < BaseComparisonValidatorMatcher
+    end
+
+    class DurationValidatorMatcher < BaseComparisonValidatorMatcher
+      include ASVTimeoutable
+    end
+
+    class PagesValidatorMatcher < BaseComparisonValidatorMatcher
+      include ASVTimeoutable
+    end
+
+    class AttachedValidatorMatcher
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class AspectRatioValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+      include ASVTimeoutable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def allowing: (*Symbol | String aspect_ratios) -> self
+
+      def rejecting: (*Symbol | String aspect_ratios) -> self
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class ContentTypeValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+      include ASVSpoofingProtectable
+      include ASVTimeoutable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def allowing: (*String | Symbol | Regexp content_types) -> self
+
+      def rejecting: (*String | Symbol | Regexp content_types) -> self
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class DimensionValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+      include ASVTimeoutable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def width: (Integer width) -> self
+
+      def width_min: (Integer width) -> self
+
+      def width_max: (Integer width) -> self
+
+      def width_between: (Range[Integer] range) -> self
+
+      def height: (Integer height) -> self
+
+      def height_min: (Integer height) -> self
+
+      def height_max: (Integer height) -> self
+
+      def height_between: (Range[Integer] range) -> self
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class LimitValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def min: (Integer count) -> self
+
+      def max: (Integer count) -> self
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class ProcessableFileValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+      include ASVTimeoutable
+
+      def initialize: (Symbol | String name) -> void
+
+      def matches?: (untyped subject) -> bool
+    end
+
+    class WithAudioValidatorMatcher
+      include ASVAllowBlankable
+      include ASVContextable
+      include ASVExceptOnable
+      include ASVMessageable
+      include ASVRspecable
+      include ASVTimeoutable
+
+      def initialize: (Symbol | String attribute_name) -> void
+
+      def without_audio: () -> self
+
+      def matches?: (untyped subject) -> bool
+    end
+  end
+end
