@@ -1,0 +1,42 @@
+module EnumHelp
+  VERSION: String
+
+  module I18n
+    def enum: (?(Symbol | String)? name, ?untyped values, **untyped options) -> untyped
+
+    def self.extended: (Module receiver) -> void
+  end
+
+  module Helper
+    def self.define_attr_i18n_method: (Module klass, Symbol | String attr_name) -> Symbol
+
+    def self.define_collection_i18n_method: (Module klass, Symbol | String attr_name) -> Symbol
+
+    def self.translate_enum_label: (Module | String klass, Symbol | String attr_name, String enum_label) -> String
+  end
+
+  module SimpleForm
+    module BuilderExtension
+      def default_input_type: (*untyped args) ?{ (*untyped) -> untyped } -> Symbol
+
+      def is_enum_attributes?: (String attribute_name) -> bool
+    end
+
+    module InputExtension
+      def initialize: (*untyped args) -> void
+    end
+
+    class EnumInput < ::SimpleForm::Inputs::CollectionSelectInput
+      include InputExtension
+
+      def input_html_classes: () -> Array[::SimpleForm::html_class]
+    end
+
+    class EnumRadioButtons < ::SimpleForm::Inputs::CollectionRadioButtonsInput
+      include InputExtension
+    end
+  end
+
+  class Railtie < ::Rails::Railtie
+  end
+end
