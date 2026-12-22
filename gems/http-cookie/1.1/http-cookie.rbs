@@ -27,8 +27,8 @@ module HTTP
 
     # Parses a Set-Cookie header value. Options: `:created_at` (Time) and
     # `:logger`.
-    def self.parse: (String set_cookie, URI::Generic | String origin, ?Hash[Symbol, untyped]? options) ?{ (HTTP::Cookie cookie) -> void } -> Array[HTTP::Cookie]
-                  | (String set_cookie, URI::Generic | String origin, ?created_at: Time, ?logger: untyped) ?{ (HTTP::Cookie cookie) -> void } -> Array[HTTP::Cookie]
+    def self.parse: (String set_cookie, ::URI::Generic | String origin, ?Hash[Symbol, untyped]? options) ?{ (HTTP::Cookie cookie) -> void } -> Array[HTTP::Cookie]
+                  | (String set_cookie, ::URI::Generic | String origin, ?created_at: Time, ?logger: untyped) ?{ (HTTP::Cookie cookie) -> void } -> Array[HTTP::Cookie]
 
     # Returns a string for use in the Cookie header, like "name1=value2; name2=value2".
     def self.cookie_value: (Array[HTTP::Cookie] cookies) -> String
@@ -66,10 +66,10 @@ module HTTP
 
     def path=: (_ToStr path) -> String
 
-    attr_reader origin: URI::Generic?
+    attr_reader origin: ::URI::Generic?
 
     # Raises ArgumentError if the origin is already set to a different one.
-    def origin=: (URI::Generic | String origin) -> URI::Generic
+    def origin=: (::URI::Generic | String origin) -> ::URI::Generic
 
     attr_accessor secure: bool
 
@@ -104,13 +104,13 @@ module HTTP
 
     attr_accessor accessed_at: Time
 
-    def acceptable_from_uri?: (URI::Generic | String uri) -> bool
+    def acceptable_from_uri?: (::URI::Generic | String uri) -> bool
 
     # Raises RuntimeError if the domain or the path is missing.
     def acceptable?: () -> bool
 
     # Raises RuntimeError if the domain is unknown.
-    def valid_for_uri?: (URI::Generic | String uri) -> bool
+    def valid_for_uri?: (::URI::Generic | String uri) -> bool
 
     # Returns `name=value` or `name="value"`.
     def cookie_value: () -> String
@@ -171,15 +171,15 @@ module HTTP
 
     def delete: (HTTP::Cookie cookie) -> self
 
-    def cookies: (?URI::Generic | String | nil url) -> Array[HTTP::Cookie]
+    def cookies: (?::URI::Generic | String | nil url) -> Array[HTTP::Cookie]
 
-    def empty?: (?URI::Generic | String | nil url) -> bool
+    def empty?: (?::URI::Generic | String | nil url) -> bool
 
-    def each: (?URI::Generic | String | nil uri) { (HTTP::Cookie cookie) -> void } -> self
-            | (?URI::Generic | String | nil uri) -> Enumerator[HTTP::Cookie, self]
+    def each: (?::URI::Generic | String | nil uri) { (HTTP::Cookie cookie) -> void } -> self
+            | (?::URI::Generic | String | nil uri) -> Enumerator[HTTP::Cookie, self]
 
-    def parse: (String set_cookie, URI::Generic | String origin, ?Hash[Symbol, untyped]? options) ?{ (HTTP::Cookie cookie) -> boolish } -> Array[HTTP::Cookie]
-             | (String set_cookie, URI::Generic | String origin, ?created_at: Time, ?logger: untyped) ?{ (HTTP::Cookie cookie) -> boolish } -> Array[HTTP::Cookie]
+    def parse: (String set_cookie, ::URI::Generic | String origin, ?Hash[Symbol, untyped]? options) ?{ (HTTP::Cookie cookie) -> boolish } -> Array[HTTP::Cookie]
+             | (String set_cookie, ::URI::Generic | String origin, ?created_at: Time, ?logger: untyped) ?{ (HTTP::Cookie cookie) -> boolish } -> Array[HTTP::Cookie]
 
     # `format` is a Symbol (`:yaml`, `:cookiestxt`), a saver class or a saver
     # instance. Given alone without options, only a Symbol is honoured.
@@ -215,7 +215,7 @@ module HTTP
 
       def delete: (HTTP::Cookie cookie) -> void
 
-      def each: (?URI::Generic? uri) { (HTTP::Cookie cookie) -> void } -> void
+      def each: (?::URI::Generic? uri) { (HTTP::Cookie cookie) -> void } -> void
 
       def empty?: () -> bool
 
@@ -233,7 +233,7 @@ module HTTP
 
       def delete: (HTTP::Cookie cookie) -> self
 
-      def each: (?URI::Generic? uri) { (HTTP::Cookie cookie) -> void } -> self
+      def each: (?::URI::Generic? uri) { (HTTP::Cookie cookie) -> void } -> self
 
       def clear: () -> self
 
