@@ -29,7 +29,7 @@ module BananaRoller
       LintRoller::Rules.new(
         type: :path,
         config_format: :rubocop,
-        value: Pathname.new(__dir__).join("../../config/default.yml") # steep:ignore
+        value: Pathname.new(__dir__).join("../../config/default.yml")
       )
     end
   end
