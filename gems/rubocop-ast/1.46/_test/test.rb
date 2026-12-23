@@ -118,6 +118,10 @@ ast.each_node(:sym) { |n| rule.process(n) }
 ast.each_node(:sym, :if) { |n| rule.process(n) }
 ast.each_node.each {}.each_node
 
+comment = source.comment_at_line(1)
+comment&.text
+comment&.loc&.line
+
 { this_is: :hash }
 rand > 0.5 ? 1 : 2
 
