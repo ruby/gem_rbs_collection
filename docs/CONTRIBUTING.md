@@ -83,7 +83,7 @@ It is important that the testing is to confirm the relationship between RBS and 
 You can test your code with the following steps.
 
 1. Write a Ruby program which uses the gem code.
-2. Execute `bin/test gems/GEM_NAME/VERSION` to run the test suites, including `rbs validate` and `steep check`.
+2. Execute `bin/test gems/GEM_NAME/VERSION` to run the test suites, including `steep check`.
 
 See existing gems for examples, like [redis/4.2](https://github.com/ruby/gem_rbs_collection/tree/main/gems/redis/4.2/_test) or [listen/3.2](https://github.com/ruby/gem_rbs_collection/tree/main/gems/listen/3.2/_test).
 
