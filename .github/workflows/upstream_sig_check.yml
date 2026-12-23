@@ -1,0 +1,31 @@
+name: Upstream sig check
+
+on:
+  pull_request:
+    paths:
+      - 'gems/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: upstream-sig-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  upstream_sig_check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v6
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+    - uses: ruby/setup-ruby@v1
+      with:
+        ruby-version: ruby
+        bundler-cache: false
+    - name: 'Check whether the upstream gem bundles sig/'
+      run: ruby .github/workflows/upstream_sig_check/check_upstream_sig.rb
+      env:
+        BASE_SHA: ${{ github.event.pull_request.base.sha }}
