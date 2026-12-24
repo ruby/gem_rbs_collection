@@ -174,6 +174,387 @@ module Asana
     # { fields: ['name'], expand: ['projects'], pretty: true }.
     type options = Hash[Symbol, untyped]
 
+    # Record types for the JSON data Asana returns, as Resource#to_h gives
+    # it. Asana returns only the fields a request's `fields` option names,
+    # plus gid, so every other key is optional, resource_type included. Nested objects use the
+    # aliases below; see https://developers.asana.com/reference.
+
+    # A reference to another object, in its compact form.
+    type compact = { "gid" => String, ?"resource_type" => String, ?"name" => String }
+
+    # An enum option as embedded in a custom field value
+    type enum_option = { "gid" => String, ?"resource_type" => String, ?"name" => String, ?"enabled" => bool, ?"color" => String }
+
+    # A task's membership in a project, and its section there.
+    type task_membership = { ?"project" => compact, ?"section" => compact }
+
+    # A like or heart on a task or story.
+    type like = { "gid" => String, ?"user" => compact }
+
+    # A task's link to an external system; the caller sets both keys, if any.
+    type external = { ?"gid" => String, ?"data" => String }
+
+    # A user's photo URLs, by size.
+    type photo = {
+      ?"image_21x21" => String,
+      ?"image_27x27" => String,
+      ?"image_36x36" => String,
+      ?"image_60x60" => String,
+      ?"image_128x128" => String,
+      ?"image_1024x1024" => String
+    }
+
+    # A custom field's date value.
+    type date_value = { ?"date" => String, ?"date_time" => String? }
+
+    # A start date and due date pair, as in a story's old_dates and new_dates.
+    type dates = { ?"start_on" => String?, ?"due_at" => String?, ?"due_on" => String? }
+
+    # A project's (deprecated) current_status.
+    type project_status = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"title" => String,
+      ?"text" => String,
+      ?"html_text" => String,
+      ?"color" => String,
+      ?"author" => compact,
+      ?"created_at" => String,
+      ?"created_by" => compact,
+      ?"modified_at" => String
+    }
+
+    # A story's emoji reaction count.
+    type reaction = { ?"emoji_base" => String, ?"variant" => String, ?"count" => Integer, ?"reacted" => bool }
+
+    # A story's preview of linked content.
+    type preview = {
+      ?"fallback" => String,
+      ?"footer" => String,
+      ?"header" => String,
+      ?"header_link" => String,
+      ?"html_text" => String,
+      ?"text" => String,
+      ?"title" => String,
+      ?"title_link" => String
+    }
+
+    # A filter on the events a webhook delivers.
+    type webhook_filter = { ?"resource_type" => String, ?"resource_subtype" => String?, ?"action" => String, ?"fields" => Array[String] }
+
+    # A custom field value as embedded in a task's or project's
+    # custom_fields; the *_value key present depends on resource_subtype.
+    type custom_field_value = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"name" => String,
+      ?"type" => String,
+      ?"resource_subtype" => String,
+      ?"display_value" => String?,
+      ?"enabled" => bool,
+      ?"number_value" => (Integer | Float)?,
+      ?"precision" => Integer,
+      ?"text_value" => String?,
+      ?"enum_value" => enum_option?,
+      ?"multi_enum_values" => Array[enum_option],
+      ?"enum_options" => Array[enum_option],
+      ?"date_value" => date_value?,
+      ?"people_value" => Array[compact],
+      ?"is_formula_field" => bool,
+      ?"is_value_read_only" => bool
+    }
+
+    type attachment_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"name" => String,
+      ?"created_at" => String,
+      ?"download_url" => String?,
+      ?"permanent_url" => String?,
+      ?"host" => String,
+      ?"parent" => compact?,
+      ?"size" => Integer,
+      ?"view_url" => String?,
+      ?"connected_to_app" => bool
+    }
+
+    type custom_field_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"name" => String,
+      ?"type" => String,
+      ?"description" => String?,
+      ?"enum_options" => Array[enum_option],
+      ?"precision" => Integer,
+      ?"enabled" => bool,
+      ?"representation_type" => String,
+      ?"id_prefix" => String?,
+      ?"input_restrictions" => Array[String],
+      ?"is_formula_field" => bool,
+      ?"is_value_read_only" => bool,
+      ?"format" => String,
+      ?"currency_code" => String?,
+      ?"custom_label" => String?,
+      ?"custom_label_position" => String?,
+      ?"is_global_to_workspace" => bool,
+      ?"has_notifications_enabled" => bool,
+      ?"asana_created_field" => String?,
+      ?"created_by" => compact?,
+      ?"privacy_setting" => String,
+      ?"default_access_level" => String,
+      ?"display_value" => String?,
+      ?"enum_value" => enum_option?,
+      ?"multi_enum_values" => Array[enum_option],
+      ?"number_value" => (Integer | Float)?,
+      ?"text_value" => String?,
+      ?"date_value" => date_value?,
+      ?"people_value" => Array[compact]
+    }
+
+    type custom_field_setting_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"created_at" => String,
+      ?"is_important" => bool,
+      ?"parent" => compact,
+      ?"project" => compact,
+      ?"custom_field" => custom_field_data
+    }
+
+    type portfolio_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"name" => String,
+      ?"archived" => bool,
+      ?"color" => String,
+      ?"created_at" => String,
+      ?"created_by" => compact?,
+      ?"current_status_update" => compact?,
+      ?"custom_field_settings" => Array[custom_field_setting_data],
+      ?"custom_fields" => Array[custom_field_value],
+      ?"custom_type" => compact?,
+      ?"default_access_level" => String,
+      ?"due_on" => String?,
+      ?"members" => Array[compact],
+      ?"owner" => compact,
+      ?"permalink_url" => String,
+      ?"privacy_setting" => String,
+      ?"project_templates" => Array[compact],
+      ?"public" => bool,
+      ?"start_on" => String?,
+      ?"workspace" => compact
+    }
+
+    type project_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"name" => String,
+      ?"archived" => bool,
+      ?"color" => String?,
+      ?"completed" => bool,
+      ?"completed_at" => String?,
+      ?"completed_by" => compact?,
+      ?"created_at" => String,
+      ?"created_from_template" => compact?,
+      ?"current_status" => project_status?,
+      ?"current_status_update" => compact?,
+      ?"custom_field_settings" => Array[custom_field_setting_data],
+      ?"custom_fields" => Array[custom_field_value],
+      ?"custom_type" => compact?,
+      ?"default_access_level" => String,
+      ?"default_view" => String,
+      ?"due_date" => String?,
+      ?"due_on" => String?,
+      ?"followers" => Array[compact],
+      ?"html_notes" => String,
+      ?"icon" => String?,
+      ?"layout" => String,
+      ?"members" => Array[compact],
+      ?"minimum_access_level_for_customization" => String,
+      ?"minimum_access_level_for_sharing" => String,
+      ?"modified_at" => String,
+      ?"notes" => String,
+      ?"owner" => compact?,
+      ?"permalink_url" => String,
+      ?"privacy_setting" => String,
+      ?"project_brief" => compact?,
+      ?"public" => bool,
+      ?"start_on" => String?,
+      ?"team" => compact?,
+      ?"workspace" => compact
+    }
+
+    type section_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"name" => String,
+      ?"created_at" => String,
+      ?"project" => compact,
+      ?"projects" => Array[compact]
+    }
+
+    type story_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"created_at" => String,
+      ?"created_by" => compact?,
+      ?"type" => String,
+      ?"source" => String,
+      ?"text" => String,
+      ?"html_text" => String,
+      ?"is_pinned" => bool,
+      ?"is_edited" => bool,
+      ?"is_editable" => bool,
+      ?"sticker_name" => String,
+      ?"target" => compact,
+      ?"liked" => bool,
+      ?"likes" => Array[like],
+      ?"num_likes" => Integer,
+      ?"hearted" => bool,
+      ?"hearts" => Array[like],
+      ?"num_hearts" => Integer,
+      ?"reaction_summary" => Array[reaction],
+      ?"previews" => Array[preview],
+      ?"old_name" => String,
+      ?"new_name" => String?,
+      ?"old_dates" => dates,
+      ?"new_dates" => dates,
+      ?"old_resource_subtype" => String,
+      ?"new_resource_subtype" => String,
+      ?"story" => compact,
+      ?"assignee" => compact,
+      ?"follower" => compact,
+      ?"old_section" => compact,
+      ?"new_section" => compact,
+      ?"task" => compact,
+      ?"project" => compact,
+      ?"tag" => compact,
+      ?"custom_field" => compact,
+      ?"old_text_value" => String,
+      ?"new_text_value" => String,
+      ?"old_number_value" => (Integer | Float)?,
+      ?"new_number_value" => (Integer | Float)?,
+      ?"old_enum_value" => enum_option?,
+      ?"new_enum_value" => enum_option?,
+      ?"old_date_value" => date_value?,
+      ?"new_date_value" => date_value?,
+      ?"old_people_value" => Array[compact],
+      ?"new_people_value" => Array[compact],
+      ?"old_multi_enum_values" => Array[enum_option],
+      ?"new_multi_enum_values" => Array[enum_option],
+      ?"old_approval_status" => String,
+      ?"new_approval_status" => String,
+      ?"duplicate_of" => compact,
+      ?"duplicated_from" => compact,
+      ?"dependency" => compact
+    }
+
+    type tag_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"name" => String,
+      ?"color" => String?,
+      ?"notes" => String,
+      ?"created_at" => String,
+      ?"followers" => Array[compact],
+      ?"workspace" => compact,
+      ?"permalink_url" => String
+    }
+
+    type task_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"resource_subtype" => String,
+      ?"name" => String,
+      ?"actual_time_minutes" => (Integer | Float)?,
+      ?"approval_status" => String,
+      ?"assigned_by" => compact?,
+      ?"assignee" => compact?,
+      ?"assignee_status" => String?,
+      ?"assignee_section" => compact?,
+      ?"completed" => bool,
+      ?"completed_at" => String?,
+      ?"completed_by" => compact?,
+      ?"created_at" => String,
+      ?"created_by" => compact,
+      ?"custom_fields" => Array[custom_field_value],
+      ?"custom_type" => compact?,
+      ?"custom_type_status_option" => compact?,
+      ?"dependencies" => Array[compact],
+      ?"dependents" => Array[compact],
+      ?"due_at" => String?,
+      ?"due_on" => String?,
+      ?"external" => external?,
+      ?"followers" => Array[compact],
+      ?"has_subtasks_date_mismatch" => bool,
+      ?"hearted" => bool,
+      ?"hearts" => Array[like],
+      ?"html_notes" => String,
+      ?"is_rendered_as_separator" => bool,
+      ?"liked" => bool,
+      ?"likes" => Array[like],
+      ?"memberships" => Array[task_membership],
+      ?"modified_at" => String,
+      ?"notes" => String,
+      ?"num_hearts" => Integer,
+      ?"num_likes" => Integer,
+      ?"num_subtasks" => Integer,
+      ?"parent" => compact?,
+      ?"permalink_url" => String,
+      ?"projects" => Array[compact],
+      ?"start_at" => String?,
+      ?"start_on" => String?,
+      ?"tags" => Array[compact],
+      ?"workspace" => compact
+    }
+
+    type user_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"name" => String,
+      ?"email" => String?,
+      ?"photo" => photo?,
+      ?"workspaces" => Array[compact],
+      ?"custom_fields" => Array[custom_field_value]
+    }
+
+    type user_task_list_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"name" => String,
+      ?"owner" => compact,
+      ?"workspace" => compact
+    }
+
+    type webhook_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"active" => bool,
+      ?"resource" => compact,
+      ?"target" => String,
+      ?"created_at" => String,
+      ?"last_success_at" => String?,
+      ?"last_failure_at" => String?,
+      ?"last_failure_content" => String?,
+      ?"delivery_retry_count" => Integer,
+      ?"next_attempt_after" => String?,
+      ?"failure_deletion_timestamp" => String?,
+      ?"filters" => Array[webhook_filter]
+    }
+
+    type workspace_data = {
+      "gid" => String,
+      ?"resource_type" => String,
+      ?"name" => String,
+      ?"email_domains" => Array[String],
+      ?"is_organization" => bool
+    }
+
     # Resource class methods take the client they send requests through:
     # an Asana::HttpClient when reached through Asana::Client's proxies, or an
     # Asana::Client when called directly (it answers the same verbs).
@@ -194,7 +575,7 @@ module Asana
     # attributes are declared `implicitly-returns-nil`. Attributes the API
     # itself can return as null (e.g. Task#due_on) are optional types.
     # References to other objects arrive in compact form ({ "gid" =>,
-    # "name" =>, "resource_type" => }), so they are Hash[String, String].
+    # "name" =>, "resource_type" => }), so they are compact records.
 
     module ResponseHelper
       def parse: (HttpClient::Response response) -> [untyped, Hash[String, untyped]]
@@ -301,13 +682,14 @@ module Asana
     end
 
     class Attachment < AttachmentsBase
+      def to_h: () -> attachment_data
       attr_reader gid: String
       attr_reader resource_type: String
       def created_at: %a{implicitly-returns-nil} () -> String
       attr_reader download_url: String?
       attr_reader host: String?
       attr_reader name: String
-      attr_reader parent: Hash[String, String]?
+      attr_reader parent: compact?
       attr_reader view_url: String?
 
       # Fields the gem answers only through Resource#method_missing, which
@@ -322,23 +704,25 @@ module Asana
     end
 
     class CustomFieldSetting < CustomFieldSettingsBase
+      def to_h: () -> custom_field_setting_data
       attr_reader gid: String
       attr_reader resource_type: String
       def created_at: %a{implicitly-returns-nil} () -> String
       def is_important: %a{implicitly-returns-nil} () -> bool
-      def parent: %a{implicitly-returns-nil} () -> Hash[String, String]
-      def project: %a{implicitly-returns-nil} () -> Hash[String, String]
-      def custom_field: %a{implicitly-returns-nil} () -> Hash[String, untyped]
+      def parent: %a{implicitly-returns-nil} () -> compact
+      def project: %a{implicitly-returns-nil} () -> compact
+      def custom_field: %a{implicitly-returns-nil} () -> custom_field_data
     end
 
     class CustomField < CustomFieldsBase
+      def to_h: () -> custom_field_data
       attr_reader gid: String
       attr_reader resource_type: String
       def resource_subtype: %a{implicitly-returns-nil} () -> String
       attr_reader name: String
       attr_reader description: String?
       attr_reader type: String
-      attr_reader enum_options: Array[Hash[String, untyped]]?
+      attr_reader enum_options: Array[enum_option]?
       attr_reader precision: Integer?
 
       # Fields the gem answers only through Resource#method_missing, which
@@ -378,12 +762,13 @@ module Asana
     end
 
     class Portfolio < PortfoliosBase
+      def to_h: () -> portfolio_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader name: String
-      def owner: %a{implicitly-returns-nil} () -> Hash[String, String]
+      def owner: %a{implicitly-returns-nil} () -> compact
       def created_at: %a{implicitly-returns-nil} () -> String
-      attr_reader created_by: Hash[String, String]?
+      attr_reader created_by: compact?
 
       # Fields the gem answers only through Resource#method_missing, which
       # wraps nested objects in a plain Resource and raises NoMethodError
@@ -403,8 +788,8 @@ module Asana
 
       def custom_field_settings: (?options: options) -> Collection[CustomFieldSetting]
       def color: %a{implicitly-returns-nil} () -> String
-      def workspace: %a{implicitly-returns-nil} () -> Hash[String, String]
-      def members: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
+      def workspace: %a{implicitly-returns-nil} () -> compact
+      def members: %a{implicitly-returns-nil} () -> Array[compact]
 
       def self.find_by_id: (client client, String id, ?options: options) -> Portfolio
       def self.find_all: (client client, workspace: String, owner: String, ?per_page: Integer, ?options: options) -> Collection[Portfolio]
@@ -415,11 +800,12 @@ module Asana
     class Project < ProjectsBase
       include EventSubscription
 
+      def to_h: () -> project_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader name: String
-      attr_reader owner: Hash[String, String]?
-      attr_reader current_status: Hash[String, untyped]?
+      attr_reader owner: compact?
+      attr_reader current_status: project_status?
       attr_reader due_date: String?
       attr_reader due_on: String?
       attr_reader start_on: String?
@@ -427,15 +813,15 @@ module Asana
       def modified_at: %a{implicitly-returns-nil} () -> String
       def archived: %a{implicitly-returns-nil} () -> bool
       def public: %a{implicitly-returns-nil} () -> bool
-      def members: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
-      def followers: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
-      def custom_fields: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
-      def custom_field_settings: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
+      def members: %a{implicitly-returns-nil} () -> Array[compact]
+      def followers: %a{implicitly-returns-nil} () -> Array[compact]
+      def custom_fields: %a{implicitly-returns-nil} () -> Array[custom_field_value]
+      def custom_field_settings: %a{implicitly-returns-nil} () -> Array[custom_field_setting_data]
       attr_reader color: String?
       def notes: %a{implicitly-returns-nil} () -> String
       def html_notes: %a{implicitly-returns-nil} () -> String
-      def workspace: %a{implicitly-returns-nil} () -> Hash[String, String]
-      attr_reader team: Hash[String, String]?
+      def workspace: %a{implicitly-returns-nil} () -> compact
+      attr_reader team: compact?
       def layout: %a{implicitly-returns-nil} () -> String
 
       # Fields the gem answers only through Resource#method_missing, which
@@ -466,10 +852,11 @@ module Asana
     end
 
     class Section < SectionsBase
+      def to_h: () -> section_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader name: String
-      def project: %a{implicitly-returns-nil} () -> Hash[String, String]
+      def project: %a{implicitly-returns-nil} () -> compact
       def created_at: %a{implicitly-returns-nil} () -> String
 
       # Fields the gem answers only through Resource#method_missing, which
@@ -482,17 +869,18 @@ module Asana
     end
 
     class Story < StoriesBase
+      def to_h: () -> story_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader resource_subtype: String
       attr_reader created_at: String
-      attr_reader created_by: Hash[String, String]?
+      attr_reader created_by: compact?
       def liked: %a{implicitly-returns-nil} () -> bool
-      def likes: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
+      def likes: %a{implicitly-returns-nil} () -> Array[like]
       def num_likes: %a{implicitly-returns-nil} () -> Integer
       attr_reader text: String
       def html_text: %a{implicitly-returns-nil} () -> String
-      def target: %a{implicitly-returns-nil} () -> Hash[String, String]
+      def target: %a{implicitly-returns-nil} () -> compact
       def is_pinned: %a{implicitly-returns-nil} () -> bool
       def is_edited: %a{implicitly-returns-nil} () -> bool
       def source: %a{implicitly-returns-nil} () -> String
@@ -547,13 +935,14 @@ module Asana
     end
 
     class Tag < TagsBase
+      def to_h: () -> tag_data
       attr_reader gid: String
       attr_reader resource_type: String
       def created_at: %a{implicitly-returns-nil} () -> String
-      def followers: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
+      def followers: %a{implicitly-returns-nil} () -> Array[compact]
       attr_reader name: String
       attr_reader color: String?
-      def workspace: %a{implicitly-returns-nil} () -> Hash[String, String]
+      def workspace: %a{implicitly-returns-nil} () -> compact
 
       # Fields the gem answers only through Resource#method_missing, which
       # wraps nested objects in a plain Resource and raises NoMethodError
@@ -573,32 +962,33 @@ module Asana
       include AttachmentUploading
       include EventSubscription
 
+      def to_h: () -> task_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader resource_subtype: String
-      attr_reader assignee: Hash[String, String]?
+      attr_reader assignee: compact?
       attr_reader assignee_status: String?
       def created_at: %a{implicitly-returns-nil} () -> String
       def completed: %a{implicitly-returns-nil} () -> bool
       attr_reader completed_at: String?
-      def custom_fields: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
+      def custom_fields: %a{implicitly-returns-nil} () -> Array[custom_field_value]
       attr_reader due_on: String?
       attr_reader due_at: String?
-      attr_reader external: Hash[String, String]?
-      def followers: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
+      attr_reader external: external?
+      def followers: %a{implicitly-returns-nil} () -> Array[compact]
       def is_rendered_as_separator: %a{implicitly-returns-nil} () -> bool
       def liked: %a{implicitly-returns-nil} () -> bool
-      def likes: %a{implicitly-returns-nil} () -> Array[Hash[String, untyped]]
-      def memberships: %a{implicitly-returns-nil} () -> Array[Hash[String, Hash[String, String]]]
+      def likes: %a{implicitly-returns-nil} () -> Array[like]
+      def memberships: %a{implicitly-returns-nil} () -> Array[task_membership]
       def modified_at: %a{implicitly-returns-nil} () -> String
       attr_reader name: String
       def notes: %a{implicitly-returns-nil} () -> String
       def html_notes: %a{implicitly-returns-nil} () -> String
       def num_likes: %a{implicitly-returns-nil} () -> Integer
       def num_subtasks: %a{implicitly-returns-nil} () -> Integer
-      attr_reader parent: Hash[String, String]?
+      attr_reader parent: compact?
       attr_reader start_on: String?
-      def workspace: %a{implicitly-returns-nil} () -> Hash[String, String]
+      def workspace: %a{implicitly-returns-nil} () -> compact
 
       # Fields the gem answers only through Resource#method_missing, which
       # wraps nested objects in a plain Resource and raises NoMethodError
@@ -639,12 +1029,13 @@ module Asana
     end
 
     class User < UsersBase
+      def to_h: () -> user_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader name: String
       attr_reader email: String?
-      attr_reader photo: Hash[String, String]?
-      def workspaces: %a{implicitly-returns-nil} () -> Array[Hash[String, String]]
+      attr_reader photo: photo?
+      def workspaces: %a{implicitly-returns-nil} () -> Array[compact]
 
       # Wraps the response as a plain Resource, not a User.
 
@@ -660,19 +1051,21 @@ module Asana
     end
 
     class UserTaskList < UserTaskListsBase
+      def to_h: () -> user_task_list_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader name: String
-      attr_reader owner: Hash[String, String]
-      attr_reader workspace: Hash[String, String]
+      attr_reader owner: compact
+      attr_reader workspace: compact
 
       def self.find_by_id: (client client, String id, ?options: options) -> UserTaskList
     end
 
     class Webhook < WebhooksBase
+      def to_h: () -> webhook_data
       attr_reader gid: String
       attr_reader resource_type: String
-      attr_reader resource: Hash[String, String]
+      attr_reader resource: compact
       attr_reader target: String
       attr_reader active: bool
       def created_at: %a{implicitly-returns-nil} () -> String
@@ -693,6 +1086,7 @@ module Asana
     end
 
     class Workspace < WorkspacesBase
+      def to_h: () -> workspace_data
       attr_reader gid: String
       attr_reader resource_type: String
       attr_reader name: String
