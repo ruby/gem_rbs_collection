@@ -54,6 +54,17 @@ module RuboCop
         "#{path}:#{range.line}"
       end
     end
+
+    class MethodNameLength < Base
+      include AllowedPattern
+
+      def on_def(node)
+        return if matches_allowed_pattern?(node.method_name)
+        return if processed_source.lines.any? { |line| matches_allowed_pattern?(line) }
+
+        add_offense(node, message: 'Method name is too long.') if node.method_name.length > 30
+      end
+    end
   end
 end
 
