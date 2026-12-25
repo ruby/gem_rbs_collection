@@ -94,7 +94,7 @@ class JSON::Coder
   # are given, the block takes precedence. Passing `false` or `nil` for
   # <code>strict:</code> raises ArgumentError.
   #
-  def initialize: (**untyped options) ?{ (untyped object, bool is_key) -> untyped } -> void
+  def initialize: (?object_class: Class?, ?array_class: Class?, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?strict: true, **untyped options) ?{ (untyped object, bool is_key) -> untyped } -> void
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -103,7 +103,7 @@ class JSON::Coder
   # -->
   # Serialize the given object into a JSON document.
   #
-  def dump: (untyped object) -> String
+  def dump: (untyped object, ?nil io) -> String
           | [T < JSON::_Write] (untyped object, T io) -> T
 
   alias generate dump
@@ -130,6 +130,8 @@ end
 class JSON::Fragment < Struct[String]
   def self.new: (string json) -> instance
 
+  def self.[]: (string json) -> instance
+
   def initialize: (string json) -> void
 
   attr_accessor json: String
@@ -137,7 +139,34 @@ class JSON::Fragment < Struct[String]
   def to_json: (?untyped state, *untyped) -> String
 end
 
-class JSON::State
+class JSON::State = JSON::Ext::Generator::State
+
+class JSON::Parser = JSON::Ext::Parser
+
+class JSON::ResumableParser
+  def initialize: (**untyped options) -> void
+
+  def <<: (string string) -> self
+
+  def clear: () -> self
+
+  def empty?: () -> bool
+
+  def eos?: () -> bool
+
+  def parse: () -> bool
+
+  def parsed_bytes: () -> Integer
+
+  def partial_value: () -> untyped
+
+  def partial_value?: () -> bool
+
+  def rest: () -> String
+
+  def value: () -> untyped
+
+  def value?: () -> bool
 end
 
 # <!-- rdoc-file=ext/json/lib/json/ext.rb -->
@@ -151,6 +180,86 @@ module JSON::Ext::Generator
 end
 
 class JSON::Ext::Generator::State
+  def initialize: (?JSON::options? opts) -> void
+
+  def self.from_state: (untyped opts) -> JSON::Ext::Generator::State
+
+  def allow_nan=: (boolish enable) -> void
+
+  def allow_nan?: () -> bool
+
+  def array_nl: () -> String
+
+  def array_nl=: (String? array_nl) -> void
+
+  def as_json: () -> (Proc | false)
+
+  def as_json=: (Proc | _ToProc as_json) -> void
+
+  def ascii_only=: (boolish enable) -> void
+
+  def ascii_only?: () -> bool
+
+  def buffer_initial_length: () -> Integer
+
+  def buffer_initial_length=: (Integer length) -> void
+
+  def check_circular?: () -> bool
+
+  def configure: (JSON::options | _ToHash[Symbol, untyped] opts) -> self
+
+  def depth: () -> Integer
+
+  def depth=: (int? depth) -> void
+
+  def generate: (untyped obj, ?nil anIO) -> String
+              | [T < JSON::_Write] (untyped obj, T anIO) -> T
+
+  def indent: () -> String
+
+  def indent=: (String? indent) -> void
+
+  def max_nesting: () -> Integer
+
+  def max_nesting=: (int? depth) -> void
+
+  alias merge configure
+
+  def object_nl: () -> String
+
+  def object_nl=: (String? object_nl) -> void
+
+  def rfc8785=: (boolish value) -> void
+
+  def rfc8785?: () -> bool
+
+  def script_safe: () -> bool
+
+  def script_safe=: (boolish enable) -> void
+
+  alias script_safe? script_safe
+
+  def sort_keys: () -> (Proc | false)
+
+  def sort_keys=: (Proc | bool | nil value) -> void
+
+  def space: () -> String
+
+  def space=: (String? space) -> void
+
+  def space_before: () -> String
+
+  def space_before=: (String? space_before) -> void
+
+  def strict: () -> bool
+
+  def strict=: (boolish enable) -> void
+
+  alias strict? strict
+
+  def to_h: () -> Hash[Symbol, untyped]
+
+  alias to_hash to_h
 end
 
 # <!-- rdoc-file=ext/json/parser/parser.c -->
@@ -162,6 +271,13 @@ end
 # with the method parser= in JSON.
 #
 class JSON::Ext::Parser
+  def initialize: (string source, ?JSON::options? opts) -> void
+
+  def self.parse: (string source, JSON::options? opts) -> untyped
+
+  def parse: () -> untyped
+
+  def source: () -> String
 end
 
 # <!-- rdoc-file=ext/json/lib/json.rb -->
@@ -655,7 +771,7 @@ module JSON
   #     ruby = [0, 1, nil]
   #     JSON[ruby] # => '[0,1,null]'
   #
-  def self.[]: (untyped object, ?options opts) -> untyped
+  def self.[]: (untyped object, ?options? opts) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -686,9 +802,13 @@ module JSON
   # Output:
   #     {"foo":[0,1],"bar":{"baz":2,"bat":3},"bam":"bad"}
   #
-  def self?.dump: (_ToJson obj, ?Integer limit) -> String
-                | (_ToJson obj, _WritableIO anIO) -> _Write
-                | (_ToJson obj, _Write anIO, ?Integer limit) -> _Write
+  def self?.dump: (_ToJson obj, ?options kwargs) -> String
+                | (_ToJson obj, Integer? limit, ?options kwargs) -> String
+                | (_ToJson obj, nil anIO, Integer? limit, ?options? kwargs) -> String
+                | [T < _Write] (_ToJson obj, T anIO, ?options kwargs) -> T
+                | [T < _Write] (_ToJson obj, T anIO, Integer? limit, ?options? kwargs) -> T
+                | (_ToJson obj, _WritableIO anIO, ?options kwargs) -> _Write
+                | (_ToJson obj, _WritableIO anIO, Integer? limit, ?options? kwargs) -> _Write
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -727,7 +847,7 @@ module JSON
   #     # Raises JSON::NestingError (nesting of 100 is too deep. Did you try to serialize objects with circular references?):
   #     JSON.generate(a)
   #
-  def self?.generate: (_ToJson obj, ?options opts) -> String
+  def self?.generate: (_ToJson obj, ?(options | State)? opts) -> String
 
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Returns the JSON generator module that is used by JSON.
@@ -866,8 +986,9 @@ module JSON
   #        #<Admin:0x00000000064c41f8
   #        @attributes={"type"=>"Admin", "password"=>"0wn3d"}>}
   #
-  def self?.load: (string | _ReadableIO | _Read source, ?nil, **untyped options) -> untyped
-                | [T] (string | _ReadableIO | _Read source, ^(untyped) -> T, **untyped options) -> T
+  def self?.load: (string | _ReadableIO | _Read | nil source, ?nil proc, ?allow_blank: boolish, **untyped options) -> untyped
+                | [T] (string | _ReadableIO | _Read | nil source, ^(?) -> T proc, ?allow_blank: boolish, **untyped options) -> T
+                | (string | _ReadableIO | _Read | nil source, _ToProc proc, ?allow_blank: boolish, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -878,7 +999,7 @@ module JSON
   #
   # See method #parse.
   #
-  def self?.load_file: (string path, **untyped opts) -> untyped
+  def self?.load_file: (path filespec, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -889,7 +1010,7 @@ module JSON
   #
   # See method #parse!
   #
-  def self?.load_file!: (string path, **untyped opts) -> untyped
+  def self?.load_file!: (path filespec, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -940,7 +1061,7 @@ module JSON
   #     # Raises JSON::ParserError (unexpected character: 'invalid' at line 1 column 1):
   #     JSON.parse('invalid')
   #
-  def self?.parse: (string source, **untyped opts) -> untyped
+  def self?.parse: (string source, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!--
   #   rdoc-file=ext/json/lib/json/common.rb
@@ -956,7 +1077,7 @@ module JSON
   #     checking for nesting depth.
   # *   Option `allow_nan`, if not provided, defaults to `true`.
   #
-  def self?.parse!: (string source, **untyped opts) -> untyped
+  def self?.parse!: (string source, ?on_load: (^(untyped) -> untyped | _ToProc)?, ?object_class: Class?, ?array_class: Class?, **untyped options) -> untyped
 
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Returns the JSON parser class that is used by JSON.
@@ -997,7 +1118,7 @@ module JSON
   #       }
   #     }
   #
-  def self?.pretty_generate: (_ToJson obj, ?options opts) -> untyped
+  def self?.pretty_generate: (_ToJson obj, ?(options | _ToHash[Symbol, untyped] | State)? opts) -> String
 
   # <!-- rdoc-file=ext/json/lib/json/common.rb -->
   # Sets or Returns the JSON generator state class that is used by JSON.
@@ -1143,8 +1264,9 @@ module JSON
   #        #<Admin:0x00000000064c41f8
   #        @attributes={"type"=>"Admin", "password"=>"0wn3d"}>}
   #
-  def self?.unsafe_load: (string | _ReadableIO | _Read source, ?nil, **untyped options) -> untyped
-                       | [T] (string | _ReadableIO | _Read source, ^(untyped) -> T, **untyped options) -> T
+  def self?.unsafe_load: (string | _ReadableIO | _Read | nil source, ?nil proc, ?allow_blank: boolish, **untyped options) -> untyped
+                       | [T] (string | _ReadableIO | _Read | nil source, ^(?) -> T proc, ?allow_blank: boolish, **untyped options) -> T
+                       | (string | _ReadableIO | _Read | nil source, _ToProc proc, ?allow_blank: boolish, **untyped options) -> untyped
 end
 
 JSON::Infinity: Float
@@ -1170,8 +1292,8 @@ module Kernel
   # The *opts* argument is passed through to generate/parse respectively. See
   # generate and parse for their documentation.
   #
-  def JSON: (string source, ?JSON::options opts) -> untyped
-          | (_ToJson obj, ?JSON::options opts) -> String
+  def JSON: (string source, ?JSON::options? opts) -> untyped
+          | (_ToJson obj, ?(JSON::options | JSON::State)? opts) -> String
 end
 
 %a{annotate:rdoc:skip}
