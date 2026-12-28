@@ -1,22 +1,745 @@
 module Arbre
+  VERSION: String
+
+  # A class of element, as given to `insert_tag`.
+  interface _ElementClass[T]
+    def new: (Context arbre_context) -> T
+  end
+
   class Element
     module BuilderMethods
       module ClassMethods
-        def builder_method: (_ToS) -> void
+        def builder_method: (Symbol | String method_name) -> void
       end
+
+      # The arguments are those of the `build` method of the class.
+      def build_tag: [T < Element] (_ElementClass[T] klass, *top args) ?{ (T element) -> top } -> T
+
+      def insert_tag: [T < Element] (_ElementClass[T] klass, *top args) ?{ (T element) -> top } -> T
+
+      def current_arbre_element: () -> Element
+
+      def with_current_arbre_element: (Element tag) { () -> top } -> void
+
+      alias within with_current_arbre_element
+
+      def text_node: (top text) -> HTML::TextNode
+
+      def a: (?top content, ?HTML::attributes attributes) ?{ (HTML::A element) -> top } -> HTML::A
+
+      def abbr: (?top content, ?HTML::attributes attributes) ?{ (HTML::Abbr element) -> top } -> HTML::Abbr
+
+      def address: (?top content, ?HTML::attributes attributes) ?{ (HTML::Address element) -> top } -> HTML::Address
+
+      def area: (?top content, ?HTML::attributes attributes) ?{ (HTML::Area element) -> top } -> HTML::Area
+
+      def article: (?top content, ?HTML::attributes attributes) ?{ (HTML::Article element) -> top } -> HTML::Article
+
+      def aside: (?top content, ?HTML::attributes attributes) ?{ (HTML::Aside element) -> top } -> HTML::Aside
+
+      def audio: (?top content, ?HTML::attributes attributes) ?{ (HTML::Audio element) -> top } -> HTML::Audio
+
+      def b: (?top content, ?HTML::attributes attributes) ?{ (HTML::B element) -> top } -> HTML::B
+
+      def base: (?top content, ?HTML::attributes attributes) ?{ (HTML::Base element) -> top } -> HTML::Base
+
+      def bdo: (?top content, ?HTML::attributes attributes) ?{ (HTML::Bdo element) -> top } -> HTML::Bdo
+
+      def blockquote: (?top content, ?HTML::attributes attributes) ?{ (HTML::Blockquote element) -> top } -> HTML::Blockquote
+
+      def body: (?top content, ?HTML::attributes attributes) ?{ (HTML::Body element) -> top } -> HTML::Body
+
+      def br: (?top content, ?HTML::attributes attributes) ?{ (HTML::Br element) -> top } -> HTML::Br
+
+      def button: (?top content, ?HTML::attributes attributes) ?{ (HTML::Button element) -> top } -> HTML::Button
+
+      def canvas: (?top content, ?HTML::attributes attributes) ?{ (HTML::Canvas element) -> top } -> HTML::Canvas
+
+      def caption: (?top content, ?HTML::attributes attributes) ?{ (HTML::Caption element) -> top } -> HTML::Caption
+
+      def cite: (?top content, ?HTML::attributes attributes) ?{ (HTML::Cite element) -> top } -> HTML::Cite
+
+      def code: (?top content, ?HTML::attributes attributes) ?{ (HTML::Code element) -> top } -> HTML::Code
+
+      def col: (?top content, ?HTML::attributes attributes) ?{ (HTML::Col element) -> top } -> HTML::Col
+
+      def colgroup: (?top content, ?HTML::attributes attributes) ?{ (HTML::Colgroup element) -> top } -> HTML::Colgroup
+
+      def command: (?top content, ?HTML::attributes attributes) ?{ (HTML::Command element) -> top } -> HTML::Command
+
+      def datalist: (?top content, ?HTML::attributes attributes) ?{ (HTML::Datalist element) -> top } -> HTML::Datalist
+
+      def dd: (?top content, ?HTML::attributes attributes) ?{ (HTML::Dd element) -> top } -> HTML::Dd
+
+      def del: (?top content, ?HTML::attributes attributes) ?{ (HTML::Del element) -> top } -> HTML::Del
+
+      def details: (?top content, ?HTML::attributes attributes) ?{ (HTML::Details element) -> top } -> HTML::Details
+
+      def dfn: (?top content, ?HTML::attributes attributes) ?{ (HTML::Dfn element) -> top } -> HTML::Dfn
+
+      def div: (?top content, ?HTML::attributes attributes) ?{ (HTML::Div element) -> top } -> HTML::Div
+
+      def dl: (?top content, ?HTML::attributes attributes) ?{ (HTML::Dl element) -> top } -> HTML::Dl
+
+      def dt: (?top content, ?HTML::attributes attributes) ?{ (HTML::Dt element) -> top } -> HTML::Dt
+
+      def em: (?top content, ?HTML::attributes attributes) ?{ (HTML::Em element) -> top } -> HTML::Em
+
+      def embed: (?top content, ?HTML::attributes attributes) ?{ (HTML::Embed element) -> top } -> HTML::Embed
+
+      def fieldset: (?top content, ?HTML::attributes attributes) ?{ (HTML::Fieldset element) -> top } -> HTML::Fieldset
+
+      def figcaption: (?top content, ?HTML::attributes attributes) ?{ (HTML::Figcaption element) -> top } -> HTML::Figcaption
+
+      def figure: (?top content, ?HTML::attributes attributes) ?{ (HTML::Figure element) -> top } -> HTML::Figure
+
+      def footer: (?top content, ?HTML::attributes attributes) ?{ (HTML::Footer element) -> top } -> HTML::Footer
+
+      def form: (?top content, ?HTML::attributes attributes) ?{ (HTML::Form element) -> top } -> HTML::Form
+
+      def h1: (?top content, ?HTML::attributes attributes) ?{ (HTML::H1 element) -> top } -> HTML::H1
+
+      def h2: (?top content, ?HTML::attributes attributes) ?{ (HTML::H2 element) -> top } -> HTML::H2
+
+      def h3: (?top content, ?HTML::attributes attributes) ?{ (HTML::H3 element) -> top } -> HTML::H3
+
+      def h4: (?top content, ?HTML::attributes attributes) ?{ (HTML::H4 element) -> top } -> HTML::H4
+
+      def h5: (?top content, ?HTML::attributes attributes) ?{ (HTML::H5 element) -> top } -> HTML::H5
+
+      def h6: (?top content, ?HTML::attributes attributes) ?{ (HTML::H6 element) -> top } -> HTML::H6
+
+      def head: (?top content, ?HTML::attributes attributes) ?{ (HTML::Head element) -> top } -> HTML::Head
+
+      def header: (?top content, ?HTML::attributes attributes) ?{ (HTML::Header element) -> top } -> HTML::Header
+
+      def hgroup: (?top content, ?HTML::attributes attributes) ?{ (HTML::Hgroup element) -> top } -> HTML::Hgroup
+
+      def hr: (?top content, ?HTML::attributes attributes) ?{ (HTML::Hr element) -> top } -> HTML::Hr
+
+      def html: (?top content, ?HTML::attributes attributes) ?{ (HTML::Html element) -> top } -> HTML::Html
+
+      def i: (?top content, ?HTML::attributes attributes) ?{ (HTML::I element) -> top } -> HTML::I
+
+      def iframe: (?top content, ?HTML::attributes attributes) ?{ (HTML::Iframe element) -> top } -> HTML::Iframe
+
+      def img: (?top content, ?HTML::attributes attributes) ?{ (HTML::Img element) -> top } -> HTML::Img
+
+      def input: (?top content, ?HTML::attributes attributes) ?{ (HTML::Input element) -> top } -> HTML::Input
+
+      def ins: (?top content, ?HTML::attributes attributes) ?{ (HTML::Ins element) -> top } -> HTML::Ins
+
+      def kbd: (?top content, ?HTML::attributes attributes) ?{ (HTML::Kbd element) -> top } -> HTML::Kbd
+
+      def keygen: (?top content, ?HTML::attributes attributes) ?{ (HTML::Keygen element) -> top } -> HTML::Keygen
+
+      def label: (?top content, ?HTML::attributes attributes) ?{ (HTML::Label element) -> top } -> HTML::Label
+
+      def legend: (?top content, ?HTML::attributes attributes) ?{ (HTML::Legend element) -> top } -> HTML::Legend
+
+      def li: (?top content, ?HTML::attributes attributes) ?{ (HTML::Li element) -> top } -> HTML::Li
+
+      def link: (?top content, ?HTML::attributes attributes) ?{ (HTML::Link element) -> top } -> HTML::Link
+
+      def main: (?top content, ?HTML::attributes attributes) ?{ (HTML::Main element) -> top } -> HTML::Main
+
+      def map: (?top content, ?HTML::attributes attributes) ?{ (HTML::Map element) -> top } -> HTML::Map
+
+      def mark: (?top content, ?HTML::attributes attributes) ?{ (HTML::Mark element) -> top } -> HTML::Mark
+
+      def menu: (?top content, ?HTML::attributes attributes) ?{ (HTML::Menu element) -> top } -> HTML::Menu
+
+      def menuitem: (?top content, ?HTML::attributes attributes) ?{ (HTML::Menuitem element) -> top } -> HTML::Menuitem
+
+      def meta: (?top content, ?HTML::attributes attributes) ?{ (HTML::Meta element) -> top } -> HTML::Meta
+
+      def meter: (?top content, ?HTML::attributes attributes) ?{ (HTML::Meter element) -> top } -> HTML::Meter
+
+      def nav: (?top content, ?HTML::attributes attributes) ?{ (HTML::Nav element) -> top } -> HTML::Nav
+
+      def noscript: (?top content, ?HTML::attributes attributes) ?{ (HTML::Noscript element) -> top } -> HTML::Noscript
+
+      def object: (?top content, ?HTML::attributes attributes) ?{ (HTML::Object element) -> top } -> HTML::Object
+
+      def ol: (?top content, ?HTML::attributes attributes) ?{ (HTML::Ol element) -> top } -> HTML::Ol
+
+      def optgroup: (?top content, ?HTML::attributes attributes) ?{ (HTML::Optgroup element) -> top } -> HTML::Optgroup
+
+      def option: (?top content, ?HTML::attributes attributes) ?{ (HTML::Option element) -> top } -> HTML::Option
+
+      def output: (?top content, ?HTML::attributes attributes) ?{ (HTML::Output element) -> top } -> HTML::Output
+
+      def para: (?top content, ?HTML::attributes attributes) ?{ (HTML::P element) -> top } -> HTML::P
+
+      def param: (?top content, ?HTML::attributes attributes) ?{ (HTML::Param element) -> top } -> HTML::Param
+
+      def pre: (?top content, ?HTML::attributes attributes) ?{ (HTML::Pre element) -> top } -> HTML::Pre
+
+      def progress: (?top content, ?HTML::attributes attributes) ?{ (HTML::Progress element) -> top } -> HTML::Progress
+
+      def q: (?top content, ?HTML::attributes attributes) ?{ (HTML::Q element) -> top } -> HTML::Q
+
+      def s: (?top content, ?HTML::attributes attributes) ?{ (HTML::S element) -> top } -> HTML::S
+
+      def samp: (?top content, ?HTML::attributes attributes) ?{ (HTML::Samp element) -> top } -> HTML::Samp
+
+      def script: (?top content, ?HTML::attributes attributes) ?{ (HTML::Script element) -> top } -> HTML::Script
+
+      def section: (?top content, ?HTML::attributes attributes) ?{ (HTML::Section element) -> top } -> HTML::Section
+
+      def select: (?top content, ?HTML::attributes attributes) ?{ (HTML::Select element) -> top } -> HTML::Select
+
+      def small: (?top content, ?HTML::attributes attributes) ?{ (HTML::Small element) -> top } -> HTML::Small
+
+      def source: (?top content, ?HTML::attributes attributes) ?{ (HTML::Source element) -> top } -> HTML::Source
+
+      def span: (?top content, ?HTML::attributes attributes) ?{ (HTML::Span element) -> top } -> HTML::Span
+
+      def strong: (?top content, ?HTML::attributes attributes) ?{ (HTML::Strong element) -> top } -> HTML::Strong
+
+      def style: (?top content, ?HTML::attributes attributes) ?{ (HTML::Style element) -> top } -> HTML::Style
+
+      def sub: (?top content, ?HTML::attributes attributes) ?{ (HTML::Sub element) -> top } -> HTML::Sub
+
+      def summary: (?top content, ?HTML::attributes attributes) ?{ (HTML::Summary element) -> top } -> HTML::Summary
+
+      def sup: (?top content, ?HTML::attributes attributes) ?{ (HTML::Sup element) -> top } -> HTML::Sup
+
+      def svg: (?top content, ?HTML::attributes attributes) ?{ (HTML::Svg element) -> top } -> HTML::Svg
+
+      def table: (?top content, ?HTML::attributes attributes) ?{ (HTML::Table element) -> top } -> HTML::Table
+
+      def tbody: (?top content, ?HTML::attributes attributes) ?{ (HTML::Tbody element) -> top } -> HTML::Tbody
+
+      def td: (?top content, ?HTML::attributes attributes) ?{ (HTML::Td element) -> top } -> HTML::Td
+
+      def textarea: (?top content, ?HTML::attributes attributes) ?{ (HTML::Textarea element) -> top } -> HTML::Textarea
+
+      def tfoot: (?top content, ?HTML::attributes attributes) ?{ (HTML::Tfoot element) -> top } -> HTML::Tfoot
+
+      def th: (?top content, ?HTML::attributes attributes) ?{ (HTML::Th element) -> top } -> HTML::Th
+
+      def thead: (?top content, ?HTML::attributes attributes) ?{ (HTML::Thead element) -> top } -> HTML::Thead
+
+      def time: (?top content, ?HTML::attributes attributes) ?{ (HTML::Time element) -> top } -> HTML::Time
+
+      def title: (?top content, ?HTML::attributes attributes) ?{ (HTML::Title element) -> top } -> HTML::Title
+
+      def tr: (?top content, ?HTML::attributes attributes) ?{ (HTML::Tr element) -> top } -> HTML::Tr
+
+      def track: (?top content, ?HTML::attributes attributes) ?{ (HTML::Track element) -> top } -> HTML::Track
+
+      def ul: (?top content, ?HTML::attributes attributes) ?{ (HTML::Ul element) -> top } -> HTML::Ul
+
+      def var: (?top content, ?HTML::attributes attributes) ?{ (HTML::Var element) -> top } -> HTML::Var
+
+      def video: (?top content, ?HTML::attributes attributes) ?{ (HTML::Video element) -> top } -> HTML::Video
+
+      def wbr: (?top content, ?HTML::attributes attributes) ?{ (HTML::Wbr element) -> top } -> HTML::Wbr
     end
 
     extend BuilderMethods::ClassMethods
+    include BuilderMethods
+    # Included by the railtie.
+    include Rails::Rendering
+
+    attr_reader parent: Element?
+
+    attr_reader children: ElementCollection
+
+    attr_reader arbre_context: Context
+
+    def initialize: (?Context arbre_context) -> void
+
+    # Whatever the application gives to the context.
+    def assigns: () -> Hash[Symbol, untyped]
+
+    def helpers: () -> untyped
+
+    # A text node has none.
+    def tag_name: () -> String?
+
+    # Components override `build` with their own arguments.
+    def build: (*top args) ?{ (self element) -> top } -> void
+
+    def add_child: (top child) -> ElementCollection?
+
+    alias << add_child
+
+    def remove_child: (Element child) -> Element?
+
+    def children?: () -> bool
+
+    def parent=: (Element? parent) -> Element?
+
+    def parent?: () -> bool
+
+    def ancestors: () -> Array[Element]
+
+    def find_first_ancestor: [T < Element] (_ElementClass[T] type) -> T?
+                           | (Module type) -> Element?
+
+    def content=: (top contents) -> void
+
+    def get_elements_by_tag_name: (String tag_name) -> ElementCollection
+
+    alias find_by_tag get_elements_by_tag_name
+
+    def get_elements_by_class_name: (String class_name) -> ElementCollection
+
+    alias find_by_class get_elements_by_class_name
+
+    def content: () -> ActiveSupport::SafeBuffer
+
+    def html_safe: () -> String
+
+    def indent_level: () -> Integer
+
+    def each: () { (String html) -> void } -> Array[String]
+            | () -> Enumerator[String, Array[String]]
+
+    def inspect: () -> String
+
+    def to_str: () -> String
+
+    def to_s: () -> String
+
+    def +: (top element) -> ElementCollection
+
+    def to_ary: () -> ElementCollection
+
+    alias to_a to_ary
+  end
+
+  class ElementCollection < Array[Element]
+    def +: (_ToAry[Element] other) -> ElementCollection
+
+    def -: (_ToAry[top] other) -> ElementCollection
+
+    def &: (_ToAry[top] other) -> ElementCollection
+
+    def to_s: () -> ActiveSupport::SafeBuffer
+  end
+
+  class Context < Element
+    def initialize: (?Hash[Symbol | String, top]? assigns, ?top helpers) ?{ (Context context) [self: Context] -> top } -> void
+
+    def bytesize: () -> Integer
+
+    alias length bytesize
   end
 
   module HTML
+    type attributes = Hash[Symbol | String, top]
+
+    class Attributes < Hash[Symbol, ::Object?]
+      def to_s: () -> String
+
+      def any?: () -> bool
+    end
+
+    class ClassList < Set[String]
+      def self.build_from_string: (String | Symbol | nil class_names) -> ClassList
+
+      def add: (String | Symbol | nil class_names) -> self
+
+      alias << add
+
+      def to_s: () -> String
+    end
+
     class Tag < Element
+      attr_reader attributes: Attributes
+
+      def tag_name: () -> String
+
+      def set_attribute: [T] (Symbol | String name, T value) -> T
+
+      def get_attribute: (Symbol | String name) -> ::Object?
+
+      alias attr get_attribute
+
+      def has_attribute?: (Symbol | String name) -> bool
+
+      def remove_attribute: (Symbol | String name) -> ::Object?
+
+      def id: () -> String?
+
+      def id!: () -> String
+
+      def id=: (String? id) -> String?
+
+      def add_class: (String | Symbol | nil class_names) -> ClassList
+
+      def remove_class: (String class_names) -> ClassList
+
+      def class_names: () -> String
+
+      def class_list: () -> ClassList
+
+      private
+
+      # Used or overridden by components.
+      def opening_tag: () -> String
+
+      def closing_tag: () -> String
+
+      def dom_class_name_for: (::Object record) -> String
+
+      def dom_id_for: (::Object record) -> String
+
+      # Override it to prefix the id built from `for:`.
+      def default_id_for_prefix: () -> String?
+    end
+
+    class TextNode < Element
+      def self.from_string: (top string) -> TextNode
+
+      def add_child: (*top) -> bot
+
+      def build: (top string) -> void
+
+      def class_list: () -> Array[String]
+
+      def tag_name: () -> nil
+    end
+
+    class Document < Tag
+      def document: () -> self
+
+      def doctype: () -> ActiveSupport::SafeBuffer
+    end
+
+    class A < Tag
+    end
+
+    class Abbr < Tag
+    end
+
+    class Address < Tag
+    end
+
+    class Area < Tag
+    end
+
+    class Article < Tag
+    end
+
+    class Aside < Tag
+    end
+
+    class Audio < Tag
+    end
+
+    class B < Tag
+    end
+
+    class Base < Tag
+    end
+
+    class Bdo < Tag
+    end
+
+    class Blockquote < Tag
+    end
+
+    class Body < Tag
+    end
+
+    class Br < Tag
+    end
+
+    class Button < Tag
+    end
+
+    class Canvas < Tag
+    end
+
+    class Caption < Tag
+    end
+
+    class Cite < Tag
+    end
+
+    class Code < Tag
+    end
+
+    class Col < Tag
+    end
+
+    class Colgroup < Tag
+    end
+
+    class Command < Tag
+    end
+
+    class Datalist < Tag
+    end
+
+    class Dd < Tag
+    end
+
+    class Del < Tag
+    end
+
+    class Details < Tag
+    end
+
+    class Dfn < Tag
     end
 
     class Div < Tag
     end
+
+    class Dl < Tag
+    end
+
+    class Dt < Tag
+    end
+
+    class Em < Tag
+    end
+
+    class Embed < Tag
+    end
+
+    class Fieldset < Tag
+    end
+
+    class Figcaption < Tag
+    end
+
+    class Figure < Tag
+    end
+
+    class Footer < Tag
+    end
+
+    class Form < Tag
+    end
+
+    class H1 < Tag
+    end
+
+    class H2 < Tag
+    end
+
+    class H3 < Tag
+    end
+
+    class H4 < Tag
+    end
+
+    class H5 < Tag
+    end
+
+    class H6 < Tag
+    end
+
+    class Head < Tag
+    end
+
+    class Header < Tag
+    end
+
+    class Hgroup < Tag
+    end
+
+    class Hr < Tag
+    end
+
+    class Html < Tag
+    end
+
+    class I < Tag
+    end
+
+    class Iframe < Tag
+    end
+
+    class Img < Tag
+    end
+
+    class Input < Tag
+    end
+
+    class Ins < Tag
+    end
+
+    class Kbd < Tag
+    end
+
+    class Keygen < Tag
+    end
+
+    class Label < Tag
+    end
+
+    class Legend < Tag
+    end
+
+    class Li < Tag
+    end
+
+    class Link < Tag
+    end
+
+    class Main < Tag
+    end
+
+    class Map < Tag
+    end
+
+    class Mark < Tag
+    end
+
+    class Menu < Tag
+    end
+
+    class Menuitem < Tag
+    end
+
+    class Meta < Tag
+    end
+
+    class Meter < Tag
+    end
+
+    class Nav < Tag
+    end
+
+    class Noscript < Tag
+    end
+
+    class Object < Tag
+    end
+
+    class Ol < Tag
+    end
+
+    class Optgroup < Tag
+    end
+
+    class Option < Tag
+    end
+
+    class Output < Tag
+    end
+
+    class P < Tag
+    end
+
+    class Param < Tag
+    end
+
+    class Pre < Tag
+    end
+
+    class Progress < Tag
+    end
+
+    class Q < Tag
+    end
+
+    class S < Tag
+    end
+
+    class Samp < Tag
+    end
+
+    class Script < Tag
+    end
+
+    class Section < Tag
+    end
+
+    class Select < Tag
+    end
+
+    class Small < Tag
+    end
+
+    class Source < Tag
+    end
+
+    class Span < Tag
+    end
+
+    class Strong < Tag
+    end
+
+    class Style < Tag
+    end
+
+    class Sub < Tag
+    end
+
+    class Summary < Tag
+    end
+
+    class Sup < Tag
+    end
+
+    class Svg < Tag
+    end
+
+    class Table < Tag
+    end
+
+    class Tbody < Tag
+    end
+
+    class Td < Tag
+    end
+
+    class Textarea < Tag
+    end
+
+    class Tfoot < Tag
+    end
+
+    class Th < Tag
+    end
+
+    class Thead < Tag
+    end
+
+    class Time < Tag
+    end
+
+    class Title < Tag
+    end
+
+    class Tr < Tag
+    end
+
+    class Track < Tag
+    end
+
+    class Ul < Tag
+    end
+
+    class Var < Tag
+    end
+
+    class Video < Tag
+    end
+
+    class Wbr < Tag
+    end
   end
 
   class Component < HTML::Div
+    private
+
+    # The CSS class added to every instance of the component.
+    def default_class_name: () -> String
+  end
+
+  module Rails
+    module Rendering
+      # The arguments are those of the `render` helper of Rails.
+      def render: (*top args) -> void
+    end
   end
 end
