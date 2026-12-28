@@ -52,3 +52,9 @@ Arbre::Context.new do |context|
   div.add_class :box
   context.div
 end
+
+# Assigns and helpers come from the application.
+Arbre::Context.new({ title: "Hello", "count" => 2 }, Object.new) do
+  h1 assigns[:title]
+end
+Arbre::Context.new(nil)

@@ -118,15 +118,16 @@ module Arbre
     include BuilderMethods
 
     # Components override `build` with their own arguments.
-    def build: (*untyped args) ?{ (?) -> untyped } -> void
+    def build: (*top args) ?{ (Element element) -> top } -> void
 
+    # Whatever the application gives to the context.
     def assigns: () -> Hash[Symbol, untyped]
 
     def helpers: () -> untyped
   end
 
   class Context < Element
-    def initialize: (?Hash[untyped, untyped] assigns, ?untyped helpers) ?{ (Context context) [self: Context] -> void } -> void
+    def initialize: (?Hash[Symbol | String, top]? assigns, ?top helpers) ?{ (Context context) [self: Context] -> void } -> void
   end
 
   module HTML
