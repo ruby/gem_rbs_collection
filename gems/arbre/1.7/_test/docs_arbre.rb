@@ -58,3 +58,35 @@ Arbre::Context.new({ title: "Hello", "count" => 2 }, Object.new) do
   h1 assigns[:title]
 end
 Arbre::Context.new(nil)
+
+# Each tag has its own class.
+class Badge < Arbre::Component
+  builder_method :badge
+
+  def build(label)
+    super()
+    @heading = h2(label)
+    text_node "!"
+  end
+
+  # @dynamic heading
+  attr_reader :heading
+end
+
+# Reading the tree.
+Arbre::Context.new do
+  list = ul class: "menu" do
+    li "Home", class: "active"
+  end
+  list.class_list.include?("menu")
+  list.children.first&.tag_name&.upcase
+  list.find_first_ancestor(Arbre::HTML::Div)&.add_class("has-menu")
+  list.get_elements_by_class_name("active").each { |item| item.parent&.children? }
+  list.get_attribute(:title).to_s
+  title = list.get_attribute(:title)
+  title.upcase if title.is_a?(String)
+  list.id!.upcase
+  within(list) { li "About" }
+  insert_tag(Badge, "New").heading.add_class("title")
+  (h1("a") + h2("b")).to_s.html_safe?
+end.to_s.bytesize
