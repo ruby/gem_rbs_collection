@@ -90,3 +90,27 @@ Arbre::Context.new do
   insert_tag(Badge, "New").heading.add_class("title")
   (h1("a") + h2("b")).to_s.html_safe?
 end.to_s.bytesize
+
+# A component which writes its own tags and ids.
+class Card < Arbre::Component
+  builder_method :card
+
+  def build(record)
+    super()
+    div id: dom_id_for(record), class: dom_class_name_for(record)
+  end
+
+  def to_s
+    "#{opening_tag}#{content}#{closing_tag}<hr>".html_safe
+  end
+
+  private
+
+  def default_id_for_prefix
+    "card"
+  end
+
+  def closing_tag
+    "<!-- card --></div>"
+  end
+end

@@ -238,13 +238,6 @@ module Arbre
       def wbr: (?top content, ?HTML::attributes attributes) ?{ (HTML::Wbr element) -> top } -> HTML::Wbr
     end
 
-    # Stands for the element in the collection returned by `to_ary`.
-    class Proxy < BasicObject
-      def initialize: (Element element) -> void
-
-      def respond_to?: (Symbol | String method, ?boolish include_all) -> bool
-    end
-
     extend BuilderMethods::ClassMethods
     include BuilderMethods
     # Included by the railtie.
@@ -316,14 +309,6 @@ module Arbre
     def to_ary: () -> ElementCollection
 
     alias to_a to_ary
-
-    private
-
-    def append_return_block: (top tag) -> ElementCollection?
-
-    def appendable_tag?: (top tag) -> bool
-
-    def clear_children!: () -> ElementCollection
   end
 
   class ElementCollection < Array[Element]
@@ -347,10 +332,6 @@ module Arbre
   module HTML
     type attributes = Hash[Symbol | String, top]
 
-    AUTO_BUILD_ELEMENTS: Array[Symbol]
-
-    HTML5_ELEMENTS: Array[Symbol]
-
     class Attributes < Hash[Symbol, ::Object?]
       def to_s: () -> String
 
@@ -368,10 +349,6 @@ module Arbre
     end
 
     class Tag < Element
-      SELF_CLOSING_ELEMENTS: Array[Symbol]
-
-      INDENT_SIZE: Integer
-
       attr_reader attributes: Attributes
 
       def tag_name: () -> String
@@ -402,19 +379,10 @@ module Arbre
 
       private
 
+      # Used or overridden by components.
       def opening_tag: () -> String
 
       def closing_tag: () -> String
-
-      def self_closing_tag?: () -> bool
-
-      def no_child?: () -> bool
-
-      def child_is_text?: () -> bool
-
-      def attributes_html: () -> String?
-
-      def set_for_attribute: (::Object? record) -> ClassList?
 
       def dom_class_name_for: (::Object record) -> String
 
