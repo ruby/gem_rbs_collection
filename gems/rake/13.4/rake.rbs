@@ -229,6 +229,7 @@ module Rake
     def -: (Array[String] | Rake::FileList other) -> Rake::FileList
     def &: (Array[String] | Rake::FileList other) -> Rake::FileList
     def |: (Array[String] | Rake::FileList other) -> Rake::FileList
+    def partition: () { (String) -> boolish } -> [Rake::FileList, Rake::FileList]
 
     # These return what Array returns, or self where Array returns itself:
     def each: () { (String) -> void } -> self
@@ -250,6 +251,26 @@ module Rake
     def push: (*String file_names) -> self
     def concat: (*Array[String] lists) -> self
     def delete: (String file_name) -> String?
+    def map!: () { (String) -> String } -> self
+    alias collect! map!
+    def find: () { (String) -> boolish } -> String?
+    alias detect find
+    def count: () -> Integer
+             | (String file_name) -> Integer
+             | () { (String) -> boolish } -> Integer
+    def any?: () -> bool
+            | (untyped pattern) -> bool
+            | () { (String) -> boolish } -> bool
+    def all?: () -> bool
+            | (untyped pattern) -> bool
+            | () { (String) -> boolish } -> bool
+    def none?: () -> bool
+             | (untyped pattern) -> bool
+             | () { (String) -> boolish } -> bool
+    def filter: () { (String) -> boolish } -> Array[String]
+    def filter_map: [U] () { (String) -> (U | false | nil) } -> Array[U]
+    def flat_map: [U] () { (String) -> (Array[U] | U) } -> Array[U]
+    def each_with_object: [T] (T memo) { (String, T) -> void } -> T
   end
 
   class DefaultLoader

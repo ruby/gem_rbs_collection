@@ -123,6 +123,28 @@ files.each { |file| puts file }
 # @type var matched: Integer
 matched = files.egrep(/TODO/) { |file, line_number, line| puts "#{file}:#{line_number}: #{line}" }
 
+# @type var found: String?
+found = files.find { |file| file.end_with?(".o") }
+found = files.detect { |file| file.end_with?(".o") }
+# @type var count: Integer
+count = files.count + files.count("lib/a.o") + files.count { |file| file.end_with?(".o") }
+# @type var matches: bool
+matches = files.any? && files.any?(/lib/) && files.any? { |file| file.end_with?(".o") }
+matches = files.all? && files.all?(/lib/) && files.all? { |file| file.end_with?(".o") }
+matches = files.none? && files.none?(/lib/) && files.none? { |file| file.end_with?(".o") }
+# @type var names: Array[String]
+names = files.filter { |file| file.end_with?(".o") }
+# @type var sizes: Array[Integer]
+sizes = files.filter_map { |file| file.size if file.end_with?(".o") }
+names = files.flat_map { |file| [file, file.upcase] }
+# @type var lengths: Hash[String, Integer]
+lengths = {}
+lengths = files.each_with_object(lengths) { |file, hash| hash[file] = file.size }
+objects, others = files.partition { |file| file.end_with?(".o") }
+files = objects.ext("c") + others
+files = files.map! { |file| file.upcase }
+files = files.collect! { |file| file.downcase }
+
 # @type var test_task: Rake::TestTask
 test_task = Rake::TestTask.new(:test) do |t|
   t.libs << "test"
