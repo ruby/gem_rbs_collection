@@ -7,7 +7,6 @@
 #
 class Minitest::Runnable
   @@runnables: untyped
-  @@marshal_dump_warned: untyped
   self.@_info_handler: untyped
   @NAME: untyped
   @metadata: untyped
@@ -40,33 +39,40 @@ class Minitest::Runnable
 
   # <!--
   #   rdoc-file=lib/minitest.rb
-  #   - run(reporter, options = {})
+  #   - filter_runnable_methods(options = {})
+  # -->
+  # Returns an array of filtered `runnable_methods`. Uses options[:include]
+  # (--include arguments) and options[:exclude] (--exclude arguments) values to
+  # filter.
+  #
+  def self.filter_runnable_methods: (?::Hash[untyped, untyped] options) -> untyped
+
+  # <!--
+  #   rdoc-file=lib/minitest.rb
+  #   - run_suite(reporter, options = {})
   # -->
   # Responsible for running all runnable methods in a given class, each in its own
   # instance. Each instance is passed to the reporter to record.
   #
-  def self.run: (untyped reporter, ?::Hash[untyped, untyped] options) -> (nil | untyped)
+  def self.run_suite: (untyped reporter, ?::Hash[untyped, untyped] options) -> (nil | untyped)
 
   # <!--
   #   rdoc-file=lib/minitest.rb
-  #   - run_one_method(klass, method_name, reporter)
+  #   - run(klass, method_name, reporter)
   # -->
-  # Runs a single method and has the reporter record the result. This was
-  # considered internal API but is factored out of run so that subclasses can
-  # specialize the running of an individual test. See
-  # Minitest::ParallelTest::ClassMethods for an example.
+  # Runs a single method and has the reporter record the result.
   #
-  def self.run_one_method: (untyped klass, untyped method_name, untyped reporter) -> untyped
+  def self.run: (untyped klass, untyped method_name, untyped reporter) -> untyped
 
   # <!--
   #   rdoc-file=lib/minitest.rb
-  #   - test_order()
+  #   - run_order()
   # -->
   # Defines the order to run tests (:random by default). Override this or use a
   # convenience method to change it for your tests.
   #
-  def self.test_order: () -> :random
-  def self.with_info_handler: (untyped reporter) { (?) -> untyped } -> untyped
+  def self.run_order: () -> Symbol
+  def self.with_info_handler: (?untyped _reporter) { (?) -> untyped } -> untyped
   def self.on_signal: (untyped name, untyped action) { () -> untyped } -> untyped
 
   # <!--
@@ -85,8 +91,6 @@ class Minitest::Runnable
   # Returns all subclasses of Runnable.
   #
   def self.runnables: () -> untyped
-  def marshal_dump: () -> ::Array[untyped]
-  def marshal_load: (untyped ary) -> untyped
   def failure: () -> untyped
   def initialize: (untyped name) -> void
 

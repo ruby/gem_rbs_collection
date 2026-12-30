@@ -54,18 +54,18 @@ module Minitest
   #
   # The overall structure of a run looks like this:
   #
+  #     [Minitest.load_plugins] optional, called by user, or require what you want
   #     Minitest.autorun
   #       Minitest.run(args)
-  #         Minitest.load_plugins
   #         Minitest.process_args
   #         Minitest.init_plugins
-  #         Minitest.__run(reporter, options)
-  #           Runnable.runnables.each
-  #             runnable_klass.run(reporter, options)
-  #               self.runnable_methods.each
-  #                 self.run_one_method(self, runnable_method, reporter)
-  #                   Minitest.run_one_method(klass, runnable_method)
-  #                     klass.new(runnable_method).run
+  #         Minitest.run_all_suites(reporter, options)
+  #           Runnable.runnables.each |runnable_klass|
+  #             runnable_klass.run_suite(reporter, options)
+  #               filtered_methods = runnable_klass.filter_runnable_methods options
+  #               filtered_methods.each |runnable_method|
+  #                 runnable_klass.run(self, runnable_method, reporter)
+  #                   runnable_klass.new(runnable_method).run
   #
   def self.run: (?untyped args) -> untyped
 
@@ -73,15 +73,13 @@ module Minitest
 
   # <!--
   #   rdoc-file=lib/minitest.rb
-  #   - __run(reporter, options)
+  #   - run_all_suites(reporter, options)
   # -->
   # Internal run method. Responsible for telling all Runnable sub-classes to run.
   #
-  def self.__run: (untyped reporter, untyped options) -> untyped
+  def self.run_all_suites: (untyped reporter, untyped options) -> untyped
 
   def self.filter_backtrace: (untyped bt) -> untyped
-
-  def self.run_one_method: (untyped klass, untyped method_name) -> untyped
 
   def self.clock_time: () -> untyped
 
