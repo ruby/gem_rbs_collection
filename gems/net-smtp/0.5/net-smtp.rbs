@@ -1,9 +1,9 @@
 module Net
   # Module mixed in to all SMTP error classes
   module SMTPError
-    attr_reader response: Response
+    attr_reader response: SMTP::Response
 
-    def initialize: (Response response, ?message: String) -> void
+    def initialize: (SMTP::Response response, ?message: String) -> void
 
     def message: () -> String?
   end
@@ -39,16 +39,24 @@ module Net
   end
 
   class SMTP < Protocol
-    def self.start: (String address, ?Integer port, ?tls_verify: bool, ?tls_hostname: String?, ?helo: String, ?user: String?, ?password: String?, ?auth_type: Symbol) -> instance
-                  | [T] (String address, ?Integer port, ?tls_verify: bool, ?tls_hostname: String?, ?helo: String, ?user: String?, ?password: String?, ?auth_type: Symbol) { (instance) -> T } -> T
-                  | (String address, ?Integer port, ?String helo, ?String? user, ?String? password, ?Symbol auth_type) -> instance
-                  | [T] (String address, ?Integer port, ?String helo, ?String? user, ?String? password, ?Symbol auth_type) { (instance) -> T } -> T
+    def self.start: (String address, ?Integer? port, ?String? helo, ?String? user, ?String? secret, ?Symbol? authtype,
+                   ?helo: String?, ?user: String?, ?secret: String?, ?password: String?, ?authtype: Symbol?,
+                   ?tls: bool, ?starttls: (:always | :auto | false), ?tls_verify: bool, ?tls_hostname: String?,
+                   ?ssl_context_params: Hash[Symbol, untyped]?) -> instance
+                  | [T] (String address, ?Integer? port, ?String? helo, ?String? user, ?String? secret, ?Symbol? authtype,
+                      ?helo: String?, ?user: String?, ?secret: String?, ?password: String?, ?authtype: Symbol?,
+                      ?tls: bool, ?starttls: (:always | :auto | false), ?tls_verify: bool, ?tls_hostname: String?,
+                      ?ssl_context_params: Hash[Symbol, untyped]?) { (instance) -> T } -> T
 
-    def initialize: (String address, ?Integer port) -> void
+    def initialize: (String address, ?Integer? port, ?tls: bool, ?starttls: (:always | :auto | false), ?tls_verify: bool, ?tls_hostname: String?, ?ssl_context_params: Hash[Symbol, untyped]?) -> void
+
+    def start: (?String? helo, ?String? user, ?String? secret, ?Symbol? authtype, ?helo: String?, ?user: String?, ?secret: String?, ?password: String?, ?authtype: Symbol?) -> self
+             | [T] (?String? helo, ?String? user, ?String? secret, ?Symbol? authtype, ?helo: String?, ?user: String?, ?secret: String?, ?password: String?, ?authtype: Symbol?) { (self) -> T } -> T
+
     def send_message: (_Each[String] mail_src, String from_addr, *String to_addrs) -> void
-  end
 
-  class Response
+    class Response
+    end
   end
 
   class SMTPSession = SMTP
