@@ -31,3 +31,13 @@ begin
 rescue Net::SMTPServerBusy => error
   response_of.call(error).is_a?(Net::SMTP::Response)
 end
+
+# `Net::SMTP#send_message` takes a String or an object which yields Strings,
+# and the recipients can be passed as Strings or Arrays of Strings
+Net::SMTP.start("localhost", 25) do |smtp|
+  smtp.send_message("From: a@example.com\r\n\r\nhi", "a@example.com", "b@example.com")
+  smtp.send_message(["From: a@example.com\r\n", "\r\n", "hi"], "a@example.com", "b@example.com", "c@example.com")
+  smtp.send_message("From: a@example.com\r\n\r\nhi", "a@example.com", ["b@example.com", "c@example.com"])
+  smtp.send_mail("From: a@example.com\r\n\r\nhi", "a@example.com", "b@example.com")
+  smtp.sendmail("From: a@example.com\r\n\r\nhi", "a@example.com", "b@example.com")
+end
