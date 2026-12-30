@@ -146,7 +146,7 @@ module Net
       attr_accessor sasl_ir: bool | :when_capabilities_cached
       attr_accessor enforce_logindisabled: bool | :when_capabilities_cached
 
-      def initialize: (?Config parent, **untyped attrs) -> void
+      def initialize: (?Config parent, **untyped attrs) ?{ (Config) -> void } -> void
       def update: (**untyped attrs) -> self
       def with: (**untyped attrs) ?{ (Config) -> void } -> Config
       def load_defaults: (Numeric | Symbol version) -> self
@@ -176,8 +176,10 @@ module Net
       def each_number: () { (Integer) -> void } -> self
                      | () -> Enumerator[Integer, self]
       def count: () -> Integer
-      def min: () -> (Integer | Symbol)?
-      def max: () -> (Integer | Symbol)?
+      def min: (?star: (Integer | Symbol)?) -> (Integer | Symbol)?
+             | (Integer count, ?star: (Integer | Symbol)?) -> SequenceSet
+      def max: (?star: (Integer | Symbol)?) -> (Integer | Symbol)?
+             | (Integer count, ?star: (Integer | Symbol)?) -> SequenceSet
       def freeze: () -> self
     end
 
@@ -358,6 +360,9 @@ module Net
     class SearchResult < Array[Integer]
       attr_reader modseq: Integer?
 
+      def self.[]: (*Integer seq_nums, ?modseq: Integer?) -> instance
+
+      def initialize: (Array[Integer] seq_nums, ?modseq: Integer?) -> void
       def to_sequence_set: () -> SequenceSet
     end
 
@@ -365,6 +370,9 @@ module Net
       attr_reader tag: String?
       attr_reader uid: bool
       attr_reader data: Array[untyped]
+
+      def self.new: (?tag: String?, ?uid: bool?, ?data: Array[untyped]?) -> instance
+                  | (?String? tag, ?bool? uid, ?Array[untyped]? data) -> instance
 
       def to_a: () -> Array[Integer]
       def to_sequence_set: () -> SequenceSet
@@ -381,6 +389,9 @@ module Net
     class VanishedData < Data
       attr_reader uids: SequenceSet
       attr_reader earlier: bool
+
+      def self.new: (uids: sequence_set_input, earlier: boolish) -> instance
+                  | (sequence_set_input uids, boolish earlier) -> instance
 
       def to_a: () -> Array[Integer]
       def each: () { (Integer) -> void } -> self
@@ -403,6 +414,8 @@ module Net
       attr_reader bytes_read: Integer?
       attr_reader literal_size: Integer?
       attr_reader max_response_size: Integer?
+
+      def initialize: (?String? msg, ?bytes_read: Integer?, ?literal_size: Integer?, ?max_response_size: Integer?) -> void
     end
 
     class ResponseParseError < Error

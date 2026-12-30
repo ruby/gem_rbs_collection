@@ -376,6 +376,32 @@ Net::IMAP::SequenceSet.empty.empty?
 Net::IMAP::SequenceSet.full.string
 Net::IMAP::SequenceSet.try_convert([1, 2])
 Net::IMAP.SequenceSet("1:3").string
+set.max(2).numbers.sum
+set.min(2).numbers.sum
+set.max(star: 100)&.to_s
+set.min(star: 0)&.to_s
+
+# SearchResult
+Net::IMAP::SearchResult.new([1, 2], modseq: 5).modseq&.succ
+Net::IMAP::SearchResult.new([1, 2]).sum
+Net::IMAP::SearchResult[1, 2, modseq: 3].modseq&.succ
+Net::IMAP::SearchResult[1, 2].to_sequence_set.empty?
+
+# ESearchResult and VanishedData
+Net::IMAP::ESearchResult.new.uid?
+Net::IMAP::ESearchResult.new(tag: "A1", uid: true, data: [["COUNT", 1]]).count&.succ
+Net::IMAP::ESearchResult.new("A1", true, []).tag&.upcase
+Net::IMAP::VanishedData.new(uids: [1, 2], earlier: true).uids.numbers.sum
+Net::IMAP::VanishedData.new("1:3", false).earlier
+
+# ResponseTooLargeError
+too_large = Net::IMAP::ResponseTooLargeError.new(max_response_size: 10, bytes_read: 3, literal_size: 100)
+too_large.bytes_read&.succ
+Net::IMAP::ResponseTooLargeError.new("too large").message.upcase
+
+# Config with a block
+Net::IMAP::Config.new { |c| c.open_timeout = 1 }.open_timeout.succ
+Net::IMAP::Config.new(Net::IMAP::Config.global) { |c| c.debug = true }.debug?
 # This method sends commands to a server, so it is only defined here.
 def use_sequence_set_and_handle_errors(imap)
   imap.fetch(Net::IMAP::SequenceSet[1, 2, 3], "UID")
