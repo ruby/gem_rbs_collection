@@ -97,3 +97,18 @@ parsed_array = "a,b".parse_csv(col_sep: ",")
 table = CSV.readlines("example.csv", headers: true)
 table = CSV.table("example.csv")
 table = CSV.table("example.csv", header_converters: nil)
+
+# `header_row` is an optional positional argument
+header_row = CSV::Row.new(["a"], ["a"], true)
+header_row.header_row?
+
+# `MalformedCSVError` takes a message and a line number
+malformed_error = CSV::MalformedCSVError.new("Illegal quoting", 3)
+malformed_error.line_number + 1
+malformed_error.lineno + 1
+
+# `add_row` and `puts` are aliases of `<<`
+CSV.open("example.csv", "w") do |writer|
+  writer.add_row(["a", "b"])
+  writer.puts(["c", "d"])
+end
