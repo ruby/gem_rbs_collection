@@ -112,3 +112,25 @@ CSV.open("example.csv", "w") do |writer|
   writer.add_row(["a", "b"])
   writer.puts(["c", "d"])
 end
+
+# `generate_line` and `generate_lines` return a String
+# @type var line: String
+line = CSV.generate_line(["a", "b"], col_sep: ";")
+# @type var lines: String
+lines = CSV.generate_lines([["a", "b"], ["c", "d"]])
+
+# `filter` reads from the input and writes each row to the output
+CSV.filter("a,b\n1,2\n", +"", in_col_sep: ",", out_col_sep: ";") { |row| row }
+
+# `InvalidEncodingError` is a `MalformedCSVError`
+invalid_encoding_error = CSV::InvalidEncodingError.new(Encoding::UTF_8, 3)
+invalid_encoding_error.encoding.name
+invalid_encoding_error.line_number + 1
+# @type var malformed: CSV::MalformedCSVError
+malformed = invalid_encoding_error
+
+# `CSV::Row` supports pattern matching
+pattern_row = CSV::Row.new(["a"], ["1"])
+pattern_row.deconstruct.size
+pattern_row.deconstruct_keys(nil).size
+pattern_row.deconstruct_keys([:a]).size
