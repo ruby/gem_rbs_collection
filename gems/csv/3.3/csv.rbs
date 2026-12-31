@@ -2405,6 +2405,10 @@ class CSV[out Elem = Array[String?] | CSV::Row, out Rows = Array[Array[String?]]
   #
   def <<: (::Array[untyped] | CSV::Row row) -> void
 
+  alias add_row <<
+
+  alias puts <<
+
   # <!--
   #   rdoc-file=lib/csv.rb
   #   - generate(csv_string, **options) {|csv| ... }
@@ -2465,6 +2469,12 @@ class CSV[out Elem = Array[String?] | CSV::Row, out Rows = Array[Array[String?]]
   #     CSV.generate(0)
   #
   def self.generate: (?String str, **untyped options) { (CSV csv) -> void } -> String
+
+  def self.generate_line: (::Array[untyped] | CSV::Row row, **untyped options) -> String
+
+  def self.generate_lines: (_Each[::Array[untyped] | CSV::Row] rows, **untyped options) -> String
+
+  def self.filter: (?(String | IO | StringIO)? input, ?(String | IO | StringIO)? output, **untyped options) { (untyped row) -> void } -> void
 
   # <!--
   #   rdoc-file=lib/csv.rb
@@ -2635,7 +2645,7 @@ class CSV::Row < Object
   #     row.field_row? # => false
   #     row.header_row? # => true
   #
-  def initialize: (Array[untyped] headers, Array[untyped] fields, ?header_row: bool) -> void
+  def initialize: (Array[untyped] headers, Array[untyped] fields, ?bool header_row) -> void
 
   # <!--
   #   rdoc-file=lib/csv/row.rb
@@ -3153,6 +3163,10 @@ class CSV::Row < Object
   #
   alias to_hash to_h
 
+  def deconstruct: () -> ::Array[untyped]
+
+  def deconstruct_keys: (::Array[untyped]? keys) -> ::Hash[untyped, untyped]
+
   # <!--
   #   rdoc-file=lib/csv/row.rb
   #   - to_s(**options)
@@ -3175,6 +3189,19 @@ end
 # The error thrown when the parser encounters illegal CSV formatting.
 #
 class CSV::MalformedCSVError < RuntimeError
+  attr_reader line_number: Integer
+
+  alias lineno line_number
+
+  def initialize: (String message, Integer line_number) -> void
+end
+
+# The error thrown when the parser encounters invalid encoding in CSV.
+#
+class CSV::InvalidEncodingError < CSV::MalformedCSVError
+  attr_reader encoding: ::Encoding
+
+  def initialize: (::Encoding encoding, Integer line_number) -> void
 end
 
 # <!-- rdoc-file=lib/csv/table.rb -->
