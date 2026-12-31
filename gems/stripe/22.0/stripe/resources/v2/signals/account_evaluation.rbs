@@ -1,0 +1,107 @@
+module Stripe
+  module V2
+    module Signals
+      class AccountEvaluation < APIResource
+        class AccountActivityDetails < ::Stripe::StripeObject
+          def account_activity: () -> String?
+        end
+
+        class AccountDetails < ::Stripe::StripeObject
+          class Data < ::Stripe::StripeObject
+            class Defaults < ::Stripe::StripeObject
+              class Profile < ::Stripe::StripeObject
+                def business_url: () -> String
+
+                def doing_business_as: () -> String?
+
+                def product_description: () -> String?
+              end
+
+              def profile: () -> Profile
+            end
+
+            class Identity < ::Stripe::StripeObject
+              class BusinessDetails < ::Stripe::StripeObject
+                def registered_name: () -> String?
+              end
+
+              def business_details: () -> BusinessDetails
+            end
+
+            def contact_email: () -> String?
+
+            def defaults: () -> Defaults?
+
+            def identity: () -> Identity?
+          end
+
+          def account: () -> String?
+
+          def customer: () -> String?
+
+          def data: () -> Data?
+        end
+
+        class EvaluatedSignals < ::Stripe::StripeObject
+          class FraudulentWebsite < ::Stripe::StripeObject
+            class AdditionalDetails < ::Stripe::StripeObject
+              def explanation: () -> String
+            end
+
+            def additional_details: () -> AdditionalDetails?
+
+            def evaluated_at: () -> String?
+
+            def risk_level: () -> String
+
+            def signal: () -> String?
+          end
+
+          class UserAccountSharing < ::Stripe::StripeObject
+            def evaluated_at: () -> String?
+
+            def risk_level: () -> String
+
+            def score: () -> BigDecimal?
+
+            def signal: () -> String?
+          end
+
+          class UserMultiAccounting < ::Stripe::StripeObject
+            def evaluated_at: () -> String?
+
+            def risk_level: () -> String
+
+            def score: () -> BigDecimal?
+
+            def signal: () -> String?
+          end
+
+          def fraudulent_website: () -> FraudulentWebsite?
+
+          def user_account_sharing: () -> UserAccountSharing?
+
+          def user_multi_accounting: () -> UserMultiAccounting?
+        end
+
+        def account_activity_details: () -> AccountActivityDetails?
+
+        def account_details: () -> AccountDetails
+
+        def created: () -> String
+
+        def evaluated_signals: () -> EvaluatedSignals?
+
+        def id: () -> String
+
+        def livemode: () -> bool
+
+        def object: () -> String
+
+        def pending_signals: () -> ::Array[String]
+
+        def requested_signals: () -> ::Array[String]
+      end
+    end
+  end
+end

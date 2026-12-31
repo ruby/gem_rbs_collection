@@ -1,0 +1,77 @@
+module Stripe
+  module V2
+    module Signals
+      class AccountSignal < APIResource
+        class AccountDetails < ::Stripe::StripeObject
+          def account: () -> String?
+
+          def customer: () -> String?
+        end
+
+        class FraudulentMerchant < ::Stripe::StripeObject
+          class AdditionalDetails < ::Stripe::StripeObject
+            class Indicator < ::Stripe::StripeObject
+              def explanation: () -> String
+
+              def impact: () -> String
+
+              def indicator: () -> String
+            end
+
+            def indicators: () -> ::Array[Indicator]
+          end
+
+          def additional_details: () -> AdditionalDetails?
+
+          def probability: () -> BigDecimal?
+
+          def risk_level: () -> String
+        end
+
+        class FraudulentWebsite < ::Stripe::StripeObject
+          class AdditionalDetails < ::Stripe::StripeObject
+            def explanation: () -> String
+          end
+
+          def additional_details: () -> AdditionalDetails?
+
+          def risk_level: () -> String
+        end
+
+        class UserAccountSharing < ::Stripe::StripeObject
+          def risk_level: () -> String
+
+          def score: () -> BigDecimal?
+        end
+
+        class UserMultiAccounting < ::Stripe::StripeObject
+          def risk_level: () -> String
+
+          def score: () -> BigDecimal?
+        end
+
+        def account_details: () -> AccountDetails?
+
+        def account_evaluation: () -> String?
+
+        def created: () -> String
+
+        def fraudulent_merchant: () -> FraudulentMerchant?
+
+        def fraudulent_website: () -> FraudulentWebsite?
+
+        def id: () -> String
+
+        def livemode: () -> bool
+
+        def object: () -> String
+
+        def type: () -> String
+
+        def user_account_sharing: () -> UserAccountSharing?
+
+        def user_multi_accounting: () -> UserMultiAccounting?
+      end
+    end
+  end
+end

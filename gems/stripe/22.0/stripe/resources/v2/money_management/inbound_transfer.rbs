@@ -1,0 +1,82 @@
+module Stripe
+  module V2
+    module MoneyManagement
+      class InboundTransfer < APIResource
+        class From < ::Stripe::StripeObject
+          class PaymentMethod < ::Stripe::StripeObject
+            def type: () -> String
+
+            def us_bank_account: () -> String?
+          end
+
+          def debited: () -> ::Stripe::V2::Amount
+
+          def payment_method: () -> PaymentMethod
+        end
+
+        class To < ::Stripe::StripeObject
+          def credited: () -> ::Stripe::V2::Amount
+
+          def financial_account: () -> String
+        end
+
+        class TransferHistory < ::Stripe::StripeObject
+          class BankDebitFailed < ::Stripe::StripeObject
+            def failure_reason: () -> String
+          end
+
+          class BankDebitProcessing < ::Stripe::StripeObject
+          end
+
+          class BankDebitQueued < ::Stripe::StripeObject
+          end
+
+          class BankDebitReturned < ::Stripe::StripeObject
+            def return_reason: () -> String
+          end
+
+          class BankDebitSucceeded < ::Stripe::StripeObject
+          end
+
+          def bank_debit_failed: () -> BankDebitFailed?
+
+          def bank_debit_processing: () -> BankDebitProcessing?
+
+          def bank_debit_queued: () -> BankDebitQueued?
+
+          def bank_debit_returned: () -> BankDebitReturned?
+
+          def bank_debit_succeeded: () -> BankDebitSucceeded?
+
+          def created: () -> String
+
+          def effective_at: () -> String
+
+          def id: () -> String
+
+          def type: () -> String
+        end
+
+        def amount: () -> ::Stripe::V2::Amount
+
+        def created: () -> String
+
+        def description: () -> String
+
+        def from: () -> From
+
+        def id: () -> String
+
+        def livemode: () -> bool
+
+        def metadata: () -> ::Stripe::StripeObject?
+
+        def object: () -> String
+
+        def to: () -> To
+
+        def transfer_history: () -> ::Array[TransferHistory]
+      end
+    end
+  end
+end

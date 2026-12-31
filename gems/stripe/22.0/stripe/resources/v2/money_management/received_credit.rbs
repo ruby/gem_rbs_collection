@@ -1,0 +1,123 @@
+module Stripe
+  module V2
+    module MoneyManagement
+      class ReceivedCredit < APIResource
+        class BalanceTransfer < ::Stripe::StripeObject
+          def from_account: () -> String?
+
+          def outbound_payment: () -> String?
+
+          def outbound_transfer: () -> String?
+
+          def payout: () -> String?
+
+          def transfer: () -> String?
+
+          def type: () -> String
+        end
+
+        class BankTransfer < ::Stripe::StripeObject
+          class OriginatingBankAccount < ::Stripe::StripeObject
+            class Aba < ::Stripe::StripeObject
+              def account_holder_name: () -> String?
+
+              def bank_name: () -> String?
+
+              def last4: () -> String?
+
+              def routing_number: () -> String?
+            end
+
+            class Iban < ::Stripe::StripeObject
+              def account_holder_name: () -> String?
+
+              def bank_name: () -> String?
+
+              def bic: () -> String?
+
+              def country: () -> String?
+
+              def iban: () -> String?
+            end
+
+            class SortCode < ::Stripe::StripeObject
+              def account_holder_name: () -> String?
+
+              def bank_name: () -> String?
+
+              def last4: () -> String?
+
+              def sort_code: () -> String?
+            end
+
+            def aba: () -> Aba?
+
+            def iban: () -> Iban?
+
+            def sort_code: () -> SortCode?
+
+            def type: () -> String
+          end
+
+          def financial_address: () -> String
+
+          def network: () -> String
+
+          def originating_bank_account: () -> OriginatingBankAccount
+
+          def statement_descriptor: () -> String?
+        end
+
+        class StatusDetails < ::Stripe::StripeObject
+          class Failed < ::Stripe::StripeObject
+            def reason: () -> String
+          end
+
+          class Returned < ::Stripe::StripeObject
+            def reason: () -> String
+          end
+
+          def failed: () -> Failed?
+
+          def returned: () -> Returned?
+        end
+
+        class StatusTransitions < ::Stripe::StripeObject
+          def failed_at: () -> String?
+
+          def returned_at: () -> String?
+
+          def succeeded_at: () -> String?
+        end
+
+        def amount: () -> ::Stripe::V2::Amount
+
+        def amount_received: () -> ::Stripe::V2::Amount
+
+        def balance_transfer: () -> BalanceTransfer?
+
+        def bank_transfer: () -> BankTransfer?
+
+        def created: () -> String
+
+        def description: () -> String?
+
+        def financial_account: () -> String
+
+        def id: () -> String
+
+        def livemode: () -> bool
+
+        def object: () -> String
+
+        def status: () -> String
+
+        def status_details: () -> StatusDetails?
+
+        def status_transitions: () -> StatusTransitions?
+
+        def type: () -> String
+      end
+    end
+  end
+end
