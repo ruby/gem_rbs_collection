@@ -305,6 +305,24 @@ def untype_getters(decls)
   end
 end
 
+# The RBI leaves these as T.untyped, but the endpoint returns a cash_balance.
+UNTYPED_IN_RBI = {
+  RBS::TypeName.parse("::Stripe::Customer") => {
+    retrieve_cash_balance: RBS::TypeName.parse("::Stripe::CashBalance"),
+    update_cash_balance: RBS::TypeName.parse("::Stripe::CashBalance"),
+  },
+}.freeze
+
+def type_untyped_returns(decls)
+  map_containers(decls) do |d, name|
+    returns = UNTYPED_IN_RBI[name] or next d
+    d.update(members: d.members.map do |m|
+      next m unless m.is_a?(M::MethodDefinition) && (type = returns[m.name])
+      map_method_types(m) { |mt| mt.update(type: mt.type.with_return_type(class_type(type))) }
+    end)
+  end
+end
+
 ## OpenAPI
 
 class Spec
@@ -532,7 +550,7 @@ with_src_dir(opts) do |src|
   Dir.glob("#{src}/lib/stripe/events/*.rb").sort.each do |path|
     files["stripe/events/#{File.basename(path, ".rb")}.rbs"] = event_decls(path)
   end
-  files.transform_values! { boolish_block_returns(untype_getters(hash_fields_as_stripe_object(type_opts(drop_non_public(_1))))) }
+  files.transform_values! { boolish_block_returns(type_untyped_returns(untype_getters(hash_fields_as_stripe_object(type_opts(drop_non_public(_1)))))) }
 
   documenter = Documenter.new(spec)
   files.each_key do |rel|

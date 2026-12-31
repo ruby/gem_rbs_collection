@@ -109,3 +109,5 @@ end
 handler.on_v1_balance_available do |notification, _client|
   notification.related_object.url
 end
+
+Stripe::Customer.retrieve_cash_balance("cus_12345").settings.reconciliation_mode.upcase
