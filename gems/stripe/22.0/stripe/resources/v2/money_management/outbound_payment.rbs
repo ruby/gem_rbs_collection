@@ -1,0 +1,133 @@
+module Stripe
+  module V2
+    module MoneyManagement
+      class OutboundPayment < APIResource
+        class From < ::Stripe::StripeObject
+          def debited: () -> ::Stripe::V2::Amount
+
+          def financial_account: () -> String
+        end
+
+        class RecipientNotification < ::Stripe::StripeObject
+          def setting: () -> String
+        end
+
+        class StatusDetails < ::Stripe::StripeObject
+          class Failed < ::Stripe::StripeObject
+            def reason: () -> String
+          end
+
+          class Processing < ::Stripe::StripeObject
+            def reason: () -> String
+          end
+
+          class Returned < ::Stripe::StripeObject
+            def reason: () -> String
+          end
+
+          def failed: () -> Failed?
+
+          def processing: () -> Processing?
+
+          def returned: () -> Returned?
+        end
+
+        class StatusTransitions < ::Stripe::StripeObject
+          def canceled_at: () -> String?
+
+          def failed_at: () -> String?
+
+          def posted_at: () -> String?
+
+          def returned_at: () -> String?
+        end
+
+        class To < ::Stripe::StripeObject
+          class PayoutMethodOptions < ::Stripe::StripeObject
+            class BankAccount < ::Stripe::StripeObject
+              class PreferredNetworkOptions < ::Stripe::StripeObject
+                class Ach < ::Stripe::StripeObject
+                  def submission: () -> String?
+
+                  def transaction_purpose: () -> String?
+                end
+
+                def ach: () -> Ach?
+              end
+
+              def preferred_network_options: () -> PreferredNetworkOptions?
+
+              def preferred_networks: () -> ::Array[String]?
+            end
+
+            def bank_account: () -> BankAccount?
+          end
+
+          def credited: () -> ::Stripe::V2::Amount
+
+          def payout_method: () -> String?
+
+          def payout_method_options: () -> PayoutMethodOptions?
+
+          def recipient: () -> String
+        end
+
+        class TrackingDetails < ::Stripe::StripeObject
+          class BankAccount < ::Stripe::StripeObject
+            def trace_id: () -> String?
+          end
+
+          class Card < ::Stripe::StripeObject
+            def retrieval_reference: () -> String?
+          end
+
+          def bank_account: () -> BankAccount?
+
+          def card: () -> Card?
+
+          def status: () -> String
+
+          def type: () -> String
+        end
+
+        def amount: () -> ::Stripe::V2::Amount
+
+        def cancelable: () -> bool
+
+        def created: () -> String
+
+        def description: () -> String?
+
+        def expected_arrival_date: () -> String?
+
+        def from: () -> From
+
+        def id: () -> String
+
+        def livemode: () -> bool
+
+        def metadata: () -> ::Stripe::StripeObject?
+
+        def object: () -> String
+
+        def payout_intent: () -> String?
+
+        def recipient_notification: () -> RecipientNotification
+
+        def recipient_verification: () -> String?
+
+        def statement_descriptor: () -> String
+
+        def status: () -> String
+
+        def status_details: () -> StatusDetails?
+
+        def status_transitions: () -> StatusTransitions?
+
+        def to: () -> To
+
+        def tracking_details: () -> TrackingDetails?
+      end
+    end
+  end
+end
