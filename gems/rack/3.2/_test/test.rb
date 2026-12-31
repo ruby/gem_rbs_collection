@@ -149,3 +149,8 @@ rewindable&.length
 
 handler = Class.new { include Rack::Events::Abstract }.new
 Rack::Events.new(app, [handler])
+
+Rack::QueryParser::DEFAULT_SEP.source
+Rack::QueryParser::COMMON_SEP.fetch(";").source
+Rack::Utils::DEFAULT_SEP.source
+Rack::Utils::COMMON_SEP.fetch(";").source
